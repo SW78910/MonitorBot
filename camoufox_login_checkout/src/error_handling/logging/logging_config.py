@@ -1,22 +1,46 @@
+"""Logging setup helpers.
+
+This module exposes `setup_logger()` which returns a named logger configured to emit
+JSON logs to stdout using `JsonFormatter`. The function is idempotent (won't add
+duplicate handlers) and disables propagation so logs don't also appear on the root
+logger.
+"""
+
 import logging
 import sys
+from error_handling.logging.json_formatter import JsonFormatter
 
-def get_logger(name: str) -> logging.Logger:
-    """Return a configured stdout logger."""
+
+def setup_logger(name: str, level: str = "INFO") -> logging.Logger:
+    """
+    Create (or retrieve) a named logger that writes JSON logs to stdout.
+
+    - Returns a logger for `name` and configures it once (idempotent: if a handler
+      already exists, the logger is returned unchanged to avoid duplicate output).
+    - Sets the logger's threshold to `level` (e.g., "DEBUG", "INFO", "WARNING",
+      or an int like `logging.INFO`).
+    - Attaches a `StreamHandler(sys.stdout)` with `JsonFormatter` for structured,
+      Docker-friendly output.
+    - Sets `propagate=False` so records don’t bubble up to the root logger (prevents
+      duplicate lines if the root is also configured).
+
+    Parameters -
+    name: str - The logger name (use a package/module name, e.g. "app.worker").
+    level: str - Minimum severity to emit (default "INFO").
+
+    Returns -
+    logging.Logger - The configured logger instance for `name`.
+    """
     logger = logging.getLogger(name)
+
     if logger.handlers:
         return logger
-    logger.setLevel(logging.INFO)
 
-    # Include process info so multi-process logs are easy to attribute.
-    # Example:
-    # [2025-08-08 16:50:31,123] [INFO] [ForkPoolWorker-1:12345] camoform.runner: message
-    h = logging.StreamHandler(sys.stdout)
-    h.setFormatter(logging.Formatter(
-        "[%(asctime)s] [%(levelname)s] [%(processName)s:%(process)d] %(name)s: %(message)s"
-    ))
-    logger.addHandler(h)
+    logger.setLevel(level)
 
-    # Keep logs single-sourced per-logger (avoid root duplication).
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(JsonFormatter())
+    logger.addHandler(handler)
+
     logger.propagate = False
     return logger

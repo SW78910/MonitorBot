@@ -7,11 +7,10 @@ from schemas.config.config_loader import load_config_from_yaml
 
 
 class TestLoadConfigFromYamlWithSample(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.sample_path = Path(__file__).parent / "sample_config.yml"
-        if not cls.sample_path.exists():
-            raise RuntimeError(f"Sample config file missing: {cls.sample_path}")
+    def setUp(self):
+        self.sample_path = Path(__file__).parent / "sample_config.yml"
+        if not self.sample_path.exists():
+            raise RuntimeError(f"Sample config file missing: {self.sample_path}")
 
     def test_load_valid_sample(self):
         config = load_config_from_yaml(self.sample_path)
