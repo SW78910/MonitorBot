@@ -31,7 +31,7 @@ class TestCamoufoxConfig(unittest.TestCase):
                 block_images=True,
                 navigation_timeout_ms=-1,
             )
-    
+
     def test_headless_virtual_allowed(self):
         cfg = CamoufoxConfig(
             headless="virtual",
@@ -64,6 +64,8 @@ class TestTask(unittest.TestCase):
             exp_date="12/30",
             cvv=SecretStr("123"),
             proxy="127.0.0.1:8080",
+            url="https://example.com",
+            ticket_quantity=2,
         )
 
     def test_valid_task(self):
@@ -111,6 +113,16 @@ class TestTask(unittest.TestCase):
         with self.assertRaises(SchemaValidationError):
             Task(**bad_data)
 
+    def test_invalid_url_fails(self):
+        bad_data = dict(self.valid_data, url="not-a-url")
+        with self.assertRaises(ValueError):
+            Task(**bad_data)
+
+    def test_ticket_quantity_too_low(self):
+        bad_data = dict(self.valid_data, ticket_quantity=0)
+        with self.assertRaises(ValueError):
+            Task(**bad_data)
+
 
 class TestTaskConfig(unittest.TestCase):
     def test_non_empty_tasks(self):
@@ -123,6 +135,8 @@ class TestTaskConfig(unittest.TestCase):
             exp_date="12/30",
             cvv=SecretStr("123"),
             proxy="127.0.0.1:8080",
+            url="https://example.com",
+            ticket_quantity=2,
         )
         cfg = TaskConfig(tasks=[task])
         self.assertEqual(len(cfg.tasks), 1)
@@ -134,16 +148,16 @@ class TestTaskConfig(unittest.TestCase):
 
 class TestCoreConfig(unittest.TestCase):
     def test_valid_config(self):
-        cfg = CoreConfig(url="https://example.com", ticket_quantity=2, retries_per_task=1)
-        self.assertEqual(str(cfg.url), "https://example.com/")
+        cfg = CoreConfig(retries_per_task=1, script_type="guest_checkout")
+        self.assertEqual(cfg.retries_per_task, 1)
 
-    def test_invalid_url_fails(self):
+    def test_negative_retries_fails(self):
         with self.assertRaises(ValueError):
-            CoreConfig(url="not-a-url", ticket_quantity=2, retries_per_task=1)
+            CoreConfig(retries_per_task=-1, script_type="guest_checkout")
 
-    def test_negative_ticket_quantity_fails(self):
-        with self.assertRaises(ValueError):
-            CoreConfig(url="https://example.com", ticket_quantity=0, retries_per_task=1)
+    def test_invalid_script_type_fails(self):
+        with self.assertRaises(SchemaValidationError):
+            CoreConfig(retries_per_task=0, script_type="not_a_real_type")
 
 
 class TestConfigSchema(unittest.TestCase):
@@ -164,9 +178,11 @@ class TestConfigSchema(unittest.TestCase):
             exp_date="12/30",
             cvv=SecretStr("123"),
             proxy="127.0.0.1:8080",
+            url="https://example.com",
+            ticket_quantity=2,
         )
         task_cfg = TaskConfig(tasks=[task])
-        core_cfg = CoreConfig(url="https://example.com", ticket_quantity=2, retries_per_task=1)
+        core_cfg = CoreConfig(retries_per_task=1, script_type="guest_checkout")
 
         cfg = ConfigSchema(
             camoufox_config=camoufox,
@@ -182,6 +198,7 @@ class TestConfigSchema(unittest.TestCase):
                 task_config="bad",
                 core_config="bad",
             )
+
 
 
 if __name__ == "__main__":

@@ -34,10 +34,11 @@ class TestLoadConfigFromYamlWithSample(unittest.TestCase):
         # Proxy should be parsed/validated fine
         self.assertEqual(task.proxy, "89.33.69.152:60099:6tM1rY5jCn:3bQ9kZ7vEx")
 
+        self.assertIsInstance(task.url, HttpUrl)
+        self.assertEqual(str(task.url), "https://example.com/")
+        self.assertEqual(task.ticket_quantity, 2)
+
         # --- Core config ---
-        self.assertIsInstance(config.core_config.url, HttpUrl)
-        self.assertEqual(str(config.core_config.url), "https://example.com/")
-        self.assertEqual(config.core_config.ticket_quantity, 2)
         self.assertEqual(config.core_config.retries_per_task, 2)
 
 

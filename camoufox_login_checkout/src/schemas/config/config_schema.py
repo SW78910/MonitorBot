@@ -7,6 +7,7 @@ from typing import List, Optional, Literal
 from error_handling.custom_errors.schema_validation_error import SchemaValidationError
 from pydantic import BaseModel, Field, EmailStr, HttpUrl, SecretStr, ConfigDict, field_validator
 from schemas.config.utils import _luhn_ok, _validate_exp_date, _validate_proxy_format
+from schemas.config.browser_script_types import BrowserScriptTypes
 
 
 class BaseModelSchema(BaseModel):
@@ -68,6 +69,8 @@ class Task(BaseModelSchema):
     exp_date: str
     cvv: SecretStr
     proxy: str
+    url: HttpUrl
+    ticket_quantity: int = Field(ge=1)
 
     # -------- Field-level validators (simple, fast) --------
 
@@ -134,9 +137,22 @@ class TaskConfig(BaseModelSchema):
 class CoreConfig(BaseModelSchema):
     """Core runtime configuration."""
 
-    url: HttpUrl
-    ticket_quantity: int = Field(ge=1)
     retries_per_task: int = Field(0, ge=0)
+    script_type: BrowserScriptTypes = Field(..., description="Type of browser script to run.")
+
+    @field_validator("script_type", mode="before")
+    @classmethod
+    def _coerce_script_type(cls, v):
+        """
+        Convert a string into a BrowserScriptTypes enum before model validation.
+        Accepts enum members directly or case-insensitive strings with hyphen/underscore normalization.
+        """
+        if isinstance(v, BrowserScriptTypes):
+            return v
+        if isinstance(v, str):
+            return BrowserScriptTypes.from_str(v)
+
+        raise ValueError(f"Invalid script_type: {v!r}")
 
 
 class ConfigSchema(BaseModelSchema):
