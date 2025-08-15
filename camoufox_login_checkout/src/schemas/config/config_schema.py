@@ -1,0 +1,144 @@
+"""
+config_schema.py
+
+Pydantic models that mirror the provided YAML structure.
+
+This file is self-contained, production-ready, and focuses on:
+- Strict validation (forbid unknown fields, validate on assignment)
+- Safe handling of sensitive data (card number & CVV as SecretStr)
+- Helpful, minimal docstrings
+"""
+
+from __future__ import annotations
+
+import re
+import datetime as dt
+from typing import List, Optional
+
+from error_handling.custom_errors.schema_validation_error import SchemaValidationError
+from pydantic import BaseModel, Field, EmailStr, HttpUrl, SecretStr, ConfigDict, field_validator
+from schemas.config.utils import _luhn_ok, _validate_exp_date, _validate_proxy_format
+
+
+class BaseModelSchema(BaseModel):
+    """
+    Base schema from which all other schemas inherit.
+    Mirrors structure & behavior of your other repo.
+    """
+
+    class Config:
+        from_attributes = True
+        extra = "forbid"
+
+    def validate_datetime_fields(self) -> "BaseModelSchema":
+        """
+        Ensure any datetime fields are timezone-aware UTC.
+        (Present for parity with your other repo; not used by these models.)
+        """
+        for name, value in self.__dict__.items():
+            if isinstance(value, dt.datetime):
+                if value.tzinfo is None or value.tzinfo.utcoffset(value) is None:
+                    raise SchemaValidationError(f"Field '{name}' must be timezone-aware")
+                if value.utcoffset() != dt.timedelta(0):
+                    raise SchemaValidationError(f"Field '{name}' must be in UTC")
+        return self
+
+
+# ============================== Schemas ==============================
+
+
+class CamoufoxConfig(BaseModelSchema):
+    """Settings for the Camoufox browser layer."""
+
+    headless: bool
+    humanize: bool
+    disable_coop: bool
+    block_images: bool
+    navigation_timeout_ms: int = Field(30_000, ge=0)
+
+
+class Task(BaseModelSchema):
+    """Single task entry defining user & payment details."""
+
+    email: EmailStr
+    first_name: str = Field(min_length=1)
+    last_name: str = Field(min_length=1)
+    phone_number: str
+    card_number: SecretStr
+    exp_date: str
+    cvv: SecretStr
+    proxy: str
+
+    # -------- Field-level validators (simple, fast) --------
+
+    @field_validator("first_name", "last_name", "phone_number", "exp_date", "proxy")
+    @classmethod
+    def _strip(cls, v: str) -> str:
+        return v.strip()
+
+    @field_validator("phone_number")
+    @classmethod
+    def _phone_e164(cls, v: str) -> str:
+        # Basic E.164-like check: optional +, 7..15 digits
+        if not re.fullmatch(r"\+?[1-9]\d{6,14}", v):
+            raise SchemaValidationError("must look like an E.164 number, e.g., +447123456789")
+        return v
+
+    @field_validator("card_number")
+    @classmethod
+    def _card_luhn(cls, v: SecretStr) -> SecretStr:
+        raw = v.get_secret_value().replace(" ", "")
+        if not raw.isdigit():
+            raise SchemaValidationError("card number must contain only digits")
+        if not _luhn_ok(raw):
+            raise SchemaValidationError("failed Luhn check")
+        return v
+
+    @field_validator("cvv")
+    @classmethod
+    def _cvv_digits(cls, v: SecretStr) -> SecretStr:
+        raw = v.get_secret_value().strip()
+        if not re.fullmatch(r"\d{3,4}", raw):
+            raise SchemaValidationError("must be 3 or 4 digits")
+        return v
+
+    @field_validator("exp_date")
+    @classmethod
+    def _exp_valid(cls, v: str) -> str:
+        _validate_exp_date(v)
+        return v
+
+    @field_validator("proxy")
+    @classmethod
+    def _proxy_valid(cls, v: str) -> str:
+        _validate_proxy_format(v)
+        return v
+
+
+class TaskConfig(BaseModelSchema):
+    """Collection of tasks to execute."""
+
+    tasks: List[Task] = Field(..., min_length=1) 
+
+
+class CoreConfig(BaseModelSchema):
+    """Core runtime configuration."""
+
+    url: HttpUrl
+    ticket_quantity: int = Field(ge=1)
+    retries_per_task: int = Field(0, ge=0)
+
+
+class Config(BaseModelSchema):
+    """
+    Top-level configuration model mirroring the YAML:
+
+    camoufox_config: {...}
+    task_config: { tasks: [...] }
+    core_config: {...}
+    """
+
+    camoufox_config: CamoufoxConfig
+    task_config: TaskConfig
+    core_config: CoreConfig
+

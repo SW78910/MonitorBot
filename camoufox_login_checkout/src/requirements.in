@@ -1,0 +1,5 @@
+pip-tools
+camoufox[geoip]>=0.2.0
+requests
+pydantic
+email-validator
