@@ -1,0 +1,25 @@
+# Camoufox Browser Config
+camoufox_config:
+  headless: True
+  humanize: True
+  disable_coop: False
+  block_images: False
+  navigation_timeout_ms: 30000
+
+# Task Config
+task_config:
+  tasks:
+    - email: sam.hillman399@gmail.com
+      first_name: Sam
+      last_name: Hillman
+      phone_number: "+447871781315"
+      card_number: "4165490063342162"
+      exp_date: "12/26"
+      cvv: "470"
+      proxy: 89.33.69.152:60099:6tM1rY5jCn:3bQ9kZ7vEx
+
+# Other core config
+core_config:
+  url: https://example.com
+  ticket_quantity: 2
+  retries_per_task: 2

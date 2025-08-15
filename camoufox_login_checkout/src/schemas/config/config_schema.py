@@ -1,19 +1,8 @@
-"""
-config_schema.py
-
-Pydantic models that mirror the provided YAML structure.
-
-This file is self-contained, production-ready, and focuses on:
-- Strict validation (forbid unknown fields, validate on assignment)
-- Safe handling of sensitive data (card number & CVV as SecretStr)
-- Helpful, minimal docstrings
-"""
-
 from __future__ import annotations
 
 import re
 import datetime as dt
-from typing import List, Optional
+from typing import List, Optional, Literal
 
 from error_handling.custom_errors.schema_validation_error import SchemaValidationError
 from pydantic import BaseModel, Field, EmailStr, HttpUrl, SecretStr, ConfigDict, field_validator
@@ -49,12 +38,23 @@ class BaseModelSchema(BaseModel):
 
 class CamoufoxConfig(BaseModelSchema):
     """Settings for the Camoufox browser layer."""
-
-    headless: bool
+    headless: bool | Literal["virtual"] = Field(description="True/False or the string 'virtual' (for XVFB headless mode).")
     humanize: bool
     disable_coop: bool
     block_images: bool
     navigation_timeout_ms: int = Field(30_000, ge=0)
+
+    @field_validator("headless", mode="before")
+    @classmethod
+    def _coerce_headless(cls, v):
+        # Accept bools as-is
+        if isinstance(v, bool):
+            return v
+        # Accept "virtual"
+        if isinstance(v, str) and v.strip().lower() == "virtual":
+            return "virtual"
+
+        raise SchemaValidationError("headless must be a boolean or 'virtual'")
 
 
 class Task(BaseModelSchema):
@@ -78,10 +78,17 @@ class Task(BaseModelSchema):
 
     @field_validator("phone_number")
     @classmethod
-    def _phone_e164(cls, v: str) -> str:
-        # Basic E.164-like check: optional +, 7..15 digits
-        if not re.fullmatch(r"\+?[1-9]\d{6,14}", v):
-            raise SchemaValidationError("must look like an E.164 number, e.g., +447123456789")
+    def _phone_uk(cls, v: str) -> str:
+        """
+        UK phone numbers in E.164 format:
+        - Must start with '+44'
+        - Must be followed by 9 or 10 digits (so total length 12–13)
+        - No spaces or dashes
+        """
+        if not re.fullmatch(r"\+44\d{9,10}", v):
+            raise SchemaValidationError(
+                "must be a UK phone number in +44 format, e.g., +447123456789"
+            )
         return v
 
     @field_validator("card_number")
@@ -96,10 +103,13 @@ class Task(BaseModelSchema):
 
     @field_validator("cvv")
     @classmethod
-    def _cvv_digits(cls, v: SecretStr) -> SecretStr:
+    def _cvv_uk(cls, v: SecretStr) -> SecretStr:
+        """
+        UK-issued cards always have a 3-digit CVV.
+        """
         raw = v.get_secret_value().strip()
-        if not re.fullmatch(r"\d{3,4}", raw):
-            raise SchemaValidationError("must be 3 or 4 digits")
+        if not re.fullmatch(r"\d{3}", raw):
+            raise SchemaValidationError("must be exactly 3 digits for UK cards")
         return v
 
     @field_validator("exp_date")
@@ -129,7 +139,7 @@ class CoreConfig(BaseModelSchema):
     retries_per_task: int = Field(0, ge=0)
 
 
-class Config(BaseModelSchema):
+class ConfigSchema(BaseModelSchema):
     """
     Top-level configuration model mirroring the YAML:
 
