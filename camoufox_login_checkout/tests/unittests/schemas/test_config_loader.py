@@ -2,8 +2,8 @@ import unittest
 from pathlib import Path
 from pydantic import HttpUrl
 
-from schemas.config.config_schema import ConfigSchema
-from schemas.config.config_loader import load_config_from_yaml  
+from schemas.config_schema import ConfigSchema
+from schemas.config_loader import load_config_from_yaml  
 
 
 class TestLoadConfigFromYamlWithSample(unittest.TestCase):

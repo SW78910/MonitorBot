@@ -1,7 +1,7 @@
 import yaml
 from pathlib import Path
 from pydantic import ValidationError
-from schemas.config.config_schema import ConfigSchema  
+from schemas.config_schema import ConfigSchema  
 from error_handling.custom_errors.schema_validation_error import SchemaValidationError
 
 

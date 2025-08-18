@@ -1,7 +1,7 @@
 import unittest
 from pydantic import SecretStr
 from error_handling.custom_errors.schema_validation_error import SchemaValidationError
-from schemas.config.config_schema import (
+from schemas.config_schema import (
     CamoufoxConfig,
     Task,
     TaskConfig,

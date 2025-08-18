@@ -6,8 +6,8 @@ from typing import List, Optional, Literal
 
 from error_handling.custom_errors.schema_validation_error import SchemaValidationError
 from pydantic import BaseModel, Field, EmailStr, HttpUrl, SecretStr, ConfigDict, field_validator
-from schemas.config.utils import _luhn_ok, _validate_exp_date, _validate_proxy_format
-from schemas.config.browser_script_types import BrowserScriptTypes
+from schemas.utils import _luhn_ok, _validate_exp_date, _validate_proxy_format
+from schemas.browser_script_types import BrowserScriptTypes
 
 
 class BaseModelSchema(BaseModel):

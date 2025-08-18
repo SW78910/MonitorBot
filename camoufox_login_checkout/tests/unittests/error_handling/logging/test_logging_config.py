@@ -56,7 +56,50 @@ class TestLoggingConfig(unittest.TestCase):
         self.assertEqual(parsed["context"]["task_id"], "abc123")
         self.assertIn("timestamp", parsed)
 
+    def test_exception_logging_includes_exc_fields_and_context(self):
+        """
+        Ensure that calling logger.exception(...) inside an except block:
+        - emits ERROR level
+        - includes exc_type, exc_message, and stack
+        - preserves custom extras in context (e.g., task_email)
+        - formats the message as passed (e.g., f-string including the error)
+        """
+        buffer = io.StringIO()
+        with patch.object(sys, "stdout", buffer):
+            logger = setup_logger("test.logger")
+            task_email = "user@example.com"
+
+            try:
+                # Trigger an exception we can assert on deterministically
+                raise ValueError("boom")
+            except Exception as e:
+                logger.exception(
+                    f"Camoufox browser instance failed - {e}",
+                    extra={"task_email": task_email}
+                )
+
+        output = buffer.getvalue().strip()
+        self.assertTrue(output, "Expected non-empty log output for exception")
+
+        parsed = json.loads(output)
+
+        # Base envelope
+        self.assertEqual(parsed["level"], "ERROR")
+        self.assertEqual(parsed["msg"], "Camoufox browser instance failed - boom")
+        self.assertIn("timestamp", parsed)
+        self.assertIn("logger", parsed)
+
+        # Custom context propagated under 'context'
+        self.assertIn("context", parsed)
+        self.assertEqual(parsed["context"]["task_email"], task_email)
+
+        # Exception details are present and correct
+        self.assertEqual(parsed["exc_type"], "ValueError")
+        self.assertIn("boom", parsed["exc_message"])
+        self.assertIsInstance(parsed.get("stack"), str)
+        self.assertIn("Traceback", parsed["stack"])
+        self.assertIn("ValueError: boom", parsed["stack"])
+
 
 if __name__ == "__main__":
     unittest.main()
-

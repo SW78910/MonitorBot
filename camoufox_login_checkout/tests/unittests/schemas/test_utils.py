@@ -2,7 +2,7 @@ import unittest
 import datetime as dt
 
 from error_handling.custom_errors.schema_validation_error import SchemaValidationError
-from schemas.config.utils import (
+from schemas.utils import (
     _luhn_ok,
     _validate_exp_date,
     _validate_proxy_format,

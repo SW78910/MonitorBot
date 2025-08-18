@@ -1,6 +1,6 @@
 import unittest
 from error_handling.custom_errors.schema_validation_error import SchemaValidationError
-from schemas.config.browser_script_types import BrowserScriptTypes
+from schemas.browser_script_types import BrowserScriptTypes
 
 
 class TestBrowserScriptTypes(unittest.TestCase):
