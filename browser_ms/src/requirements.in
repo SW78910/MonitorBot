@@ -1,0 +1,5 @@
+flask>=3.0
+flask-restful>=0.3.10
+pydantic>=2.7
+kameleo.local-api-client>=4.1.0
+python-dotenv>=1.0

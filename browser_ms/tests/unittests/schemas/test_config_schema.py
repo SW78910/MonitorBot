@@ -64,8 +64,14 @@ class TestTask(unittest.TestCase):
             exp_date="12/30",
             cvv=SecretStr("123"),
             proxy="127.0.0.1:8080",
-            url="https://example.com",
-            ticket_quantity=2,
+            listing_info={
+                "url": "https://example.com",
+                "listing_id": "10025730781",
+                "event_id": "155368481",
+                "category_id": "11655",
+                "min_price": 870,
+                "ticket_quantity": 2,
+            },
         )
 
     def test_valid_task(self):
@@ -114,12 +120,18 @@ class TestTask(unittest.TestCase):
             Task(**bad_data)
 
     def test_invalid_url_fails(self):
-        bad_data = dict(self.valid_data, url="not-a-url")
+        bad_data = dict(
+            self.valid_data,
+            listing_info=dict(self.valid_data["listing_info"], url="not-a-url"),
+        )
         with self.assertRaises(ValueError):
             Task(**bad_data)
 
     def test_ticket_quantity_too_low(self):
-        bad_data = dict(self.valid_data, ticket_quantity=0)
+        bad_data = dict(
+            self.valid_data,
+            listing_info=dict(self.valid_data["listing_info"], ticket_quantity=0),
+        )
         with self.assertRaises(ValueError):
             Task(**bad_data)
 
@@ -135,8 +147,14 @@ class TestTaskConfig(unittest.TestCase):
             exp_date="12/30",
             cvv=SecretStr("123"),
             proxy="127.0.0.1:8080",
-            url="https://example.com",
-            ticket_quantity=2,
+            listing_info={
+                "url": "https://example.com",
+                "listing_id": "10025730781",
+                "event_id": "155368481",
+                "category_id": "11655",
+                "min_price": 870,
+                "ticket_quantity": 2,
+            },
         )
         cfg = TaskConfig(tasks=[task])
         self.assertEqual(len(cfg.tasks), 1)
@@ -178,8 +196,14 @@ class TestConfigSchema(unittest.TestCase):
             exp_date="12/30",
             cvv=SecretStr("123"),
             proxy="127.0.0.1:8080",
-            url="https://example.com",
-            ticket_quantity=2,
+            listing_info={
+                "url": "https://example.com",
+                "listing_id": "10025730781",
+                "event_id": "155368481",
+                "category_id": "11655",
+                "min_price": 870,
+                "ticket_quantity": 2,
+            },
         )
         task_cfg = TaskConfig(tasks=[task])
         core_cfg = CoreConfig(retries_per_task=1, script_type="guest_checkout")
@@ -198,7 +222,6 @@ class TestConfigSchema(unittest.TestCase):
                 task_config="bad",
                 core_config="bad",
             )
-
 
 
 if __name__ == "__main__":

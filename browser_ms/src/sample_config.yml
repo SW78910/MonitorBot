@@ -17,8 +17,13 @@ task_config:
       exp_date: "12/26"
       cvv: "470"
       proxy: 89.33.69.152:60099:6tM1rY5jCn:3bQ9kZ7vEx
-      url: https://example.com
-      ticket_quantity: 2
+      listing_info:
+        url: https://example.com
+        listing_id: "10025730781"
+        event_id: "155368481"
+        category_id: "11655"
+        min_price: 870
+        ticket_quantity: 2
 
 # Core config
 core_config:
