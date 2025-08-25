@@ -3,7 +3,8 @@ from typing import List, Optional, Dict, Any, Tuple
 from kameleo.local_api_client import KameleoLocalApiClient
 from kameleo.local_api_client.models import (
     CreateProfileRequest, UpdateProfileRequest,
-    ProxyChoice, Server, FingerprintPreview, ProfileResponse
+    ProxyChoice, Server, FingerprintPreview, ProfileResponse,
+    ExportProfileRequest, ImportProfileRequest
 )
 from error_handling.logging.logging_config import setup_logger
 from error_handling.custom_errors.browser_client_error import BrowserClientError
@@ -163,6 +164,67 @@ class KameleoProfileService:
             self.client_status.log_exception(f"Failed to upgrade profile - {e}")
             raise BrowserClientError(f"Failed to upgrade profile - {e}")
 
+    def export_profile(self, profile_uuid: str, path: str) -> ClientStatusResponse:
+        """
+        Export a virtual browser profile to a .kameleo file at the given path.
+        We raise here because this is a helper method, so we want errors to bubble up.
+        """
+        try:
+            req = ExportProfileRequest(path=path)
+            self.client.profile.export_profile(profile_uuid, req)
+            self.client_status.current_status = ClientState.SUCCESS
+            self.client_status.action = "export_profile"
+            self.client_status.profile_uuid = profile_uuid
+            self.client_status.log_success(
+                message="Exported profile success",
+                extra={
+                    "export_path": path,
+                }
+            )
+            return self.client_status
+
+        except Exception as e:
+            self.client_status.current_status = ClientState.FAILURE
+            self.client_status.action = "export_profile"
+            self.client_status.profile_uuid = profile_uuid
+            self.client_status.log_exception(
+                message=f"Failed to export profile - {e}",
+                extra={
+                    "export_path": path,
+                }
+            )
+            raise BrowserClientError(f"Failed to export profile - {e}")
+
+
+    def import_profile(self, path: str) -> ClientStatusResponse:
+        """
+        Import a virtual browser profile from a .kameleo file at the given path.
+        We raise here because this is a helper method, so we want errors to bubble up.
+        """
+        try:
+            imported: ProfileResponse = self.client.profile.import_profile(ImportProfileRequest(path=path))
+
+            self.client_status.current_status = ClientState.SUCCESS
+            self.client_status.action = "import_profile"
+            self.client_status.profile_uuid = getattr(imported, "id", None)
+            self.client_status.profile_name = getattr(imported, "name", None)
+            self.client_status.log_success(
+                message="Imported profile success",
+                extra={
+                    "original_import_path": path,
+                    "imported_profile": imported.to_dict()
+                }
+            )
+            return self.client_status
+
+        except Exception as e:
+            self.client_status.current_status = ClientState.FAILURE
+            self.client_status.action = "import_profile"
+            self.client_status.log_exception(
+                message=f"Failed to import profile - {e}",
+                extra={"original_import_path": path}
+            )
+            raise BrowserClientError(f"Failed to import profile - {e}")
 
     def delete_profile(self, profile_uuid: str) -> ClientStatusResponse:
         """
