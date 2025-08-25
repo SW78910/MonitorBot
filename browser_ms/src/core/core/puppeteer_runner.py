@@ -36,3 +36,54 @@ class PuppeteerRunner:
         #     raise BrowserInstanceError(f"Puppeteer script failed: {e}") from e
 
         return 0
+
+    # def start_profile_return_ws(self, profile_id: str) -> str:
+    # """
+    # Start profile, optionally with headless + preferences & args.
+    # Returns the Puppeteer WS endpoint for CDP attach.
+    # """
+    # # To do - start options
+    # self.client.profile.start_profile(profile_id)
+
+    # ws = f"{KAMELEO_WS_ENDPOINT}/puppeteer/{profile_id}"
+    # return WS
+
+
+    # def stop_profile(self, profile_id: str) -> None:
+    #     self.client.profile.stop_profile(profile_id)
+
+# class BrowserManager:
+#     """
+#     Orchestrates Kameleo profile lookup/start/stop and returns a CDP WS endpoint for Puppeteer.
+#     """
+
+#     def __init__(self, service: Optional[KameleoService] = None):
+#         self.service = service or KameleoService()
+
+#     def get_profile_id_from_input(self, *, profile_id: Optional[str], profile_tag: Optional[str]) -> str:
+#         if profile_id:
+#             return profile_id
+#         if not profile_tag:
+#             raise BrowserInstanceError("Must supply either profile_id or profile_tag")
+#         matches = self.service.find_profiles_by_tag(profile_tag)
+#         if not matches:
+#             raise BrowserInstanceError(f"No profiles found with tag '{profile_tag}'")
+#         # choose first terminated/created (not running), else first
+#         chosen = None
+#         for p in matches:
+#             st = getattr(p, "status", None)
+#             state = getattr(st, "lifetime_state", None) if st else None
+#             if state in ("terminated", "created", None):
+#                 chosen = p
+#                 break
+#         chosen = chosen or matches[0]
+#         return chosen.id
+
+#     def start_and_get_ws(self, profile_id: str, *, headless: bool = False, preferences: Optional[Dict[str, Any]] = None, args: Optional[List[str]] = None) -> str:
+#         ws = self.service.start_profile(profile_id, headless=headless, preferences=preferences, args=args)
+#         log.info("Started profile", extra={"profile_id": profile_id, "ws": ws})
+#         return ws
+
+#     def stop(self, profile_id: str) -> None:
+#         self.service.stop_profile(profile_id)
+#         log.info("Stopped profile", extra={"profile_id": profile_id})

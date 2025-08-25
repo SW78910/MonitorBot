@@ -1,5 +1,6 @@
 import json, logging, sys, datetime as dt
 
+
 class JsonFormatter(logging.Formatter):
     """
     A logging formatter that renders each record as a single JSON line.

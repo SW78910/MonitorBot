@@ -2,6 +2,7 @@ from enum import Enum
 from typing import Dict, Any, Optional
 from schemas.browser_script_types import BrowserScriptTypes
 
+
 class TaskStatus(Enum):
     PENDING = "pending"
     FAILURE = "failure"

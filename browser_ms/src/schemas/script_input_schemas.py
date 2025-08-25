@@ -2,7 +2,8 @@ from __future__ import annotations
 import re
 from typing import Optional
 from pydantic import BaseModel, Field, EmailStr, HttpUrl, SecretStr, field_validator
-from schemas.utils import luhn_ok, validate_exp_date, validate_proxy_format
+from schemas.utils import validate_proxy_format
+from error_handling.custom_errors.schema_validation_error import SchemaValidationError
 
 class ListingInfo(BaseModel):
     url: HttpUrl
@@ -16,7 +17,7 @@ class ListingInfo(BaseModel):
     @classmethod
     def _numeric(cls, v: str) -> str:
         if not re.fullmatch(r"\d+", v):
-            raise ValueError("must be numeric string")
+            raise SchemaValidationError("must be numeric string")
         return v
 
 class ScriptCommon(BaseModel):

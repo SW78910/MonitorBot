@@ -1,6 +1,6 @@
-class BrowserInstanceError(Exception):
+class BrowserScriptError(Exception):
     """
-    The BrowserInstanceError. This encapsulates all errors to do with 
+    The BrowserScriptError. This encapsulates all errors to do with 
     camoufox browser instances running.
     """
     def __init__(self, message: str):
