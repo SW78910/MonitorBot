@@ -52,7 +52,7 @@ SCRIPTS_DIR: str = os.getenv("SCRIPTS_DIR", "./browser_scripts")
 FINGERPRINT_CONFIG: Dict[str, List[str]] = {
     "device_type": ["desktop"],
     "os_family": ["windows", "macos", "linux", "android", "ios"],
-    "browser_product": ["chrome", "edge", "firefox", "safari"]
+    "browser_product": ["chrome", "edge", "firefox"]
 }
 
 # Spoofing settings for a profile when creating a profile

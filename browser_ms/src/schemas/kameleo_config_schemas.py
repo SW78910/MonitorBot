@@ -14,13 +14,12 @@ from kameleo.local_api_client.models import (
     HardwareConcurrencySpoofingType,
     ProfileStorageLocation,
 )
-from typing import Optional, Type, Any, Dict
+from typing import Optional, Type, Any, Dict, List, Literal
 from error_handling.custom_errors.schema_validation_error import SchemaValidationError
 from kameleo.local_api_client.models.fingerprint import DeviceType, BrowserProduct 
 from kameleo.local_api_client.models.os import OsFamily 
 
 
-# MAKE THESE TRUE VALIDATIONS AND CORRECT THEM???
 # -------- Spoofing Config -------- 
 
 class SpoofingConfig(BaseModel):
@@ -69,10 +68,12 @@ class SpoofingConfig(BaseModel):
 
 # -------- Fingerprint Config --------
 
-class FingerprintSearch(BaseModel):
-    """
-    Filters passed to Kameleo fingerprint search.
-    """
-    device_type: Literal["desktop"] = "desktop"
-    os_family: Literal["windows", "macos", "linux"] = "macos"
-    browser_product: Literal["chrome", "edge", "firefox", "safari"] = "chrome"
+Device = Literal["desktop", "mobile"]
+OS = Literal["windows", "macos", "linux", "android", "ios"]
+Browser = Literal["chrome", "edge", "firefox", "safari"]
+
+class FingerprintConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # optional, to block unknown keys
+    device_type: List[Device] = Field(default_factory=list)
+    os_family: List[OS] = Field(default_factory=list)
+    browser_product: List[Browser] = Field(default_factory=list)

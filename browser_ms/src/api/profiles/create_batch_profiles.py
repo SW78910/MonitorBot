@@ -1,30 +1,50 @@
 from flask.views import MethodView, request
 from pydantic import ValidationError
 from error_handling.logging.logging_config import setup_logger
-from error_handling.custom_errors.browser_instance_error import BrowserInstanceError
-from schemas.profile_create_schema import CreateBatchBody
-from core.kameleo_service import KameleoService
+from error_handling.custom_errors.browser_client_error import BrowserClientError
+from error_handling.custom_errors.api_error_handling import handle_server_errors
+from schemas.profile_create_schema import CreateBatchProfilesSchema
+from kameleo_core.kameleo_service import KameleoProfileService
 
-log = setup_logger("api.profiles.create_batch")
+
+log = setup_logger("api.create_batch_profiles")
 
 class ProfilesCreateBatchPost(MethodView):
+
+    @handle_server_errors
     def post(self):
         """
-        Create N profiles in one shot with the same tag & options.
+        Create a batch of profiles. We don't yet export profiles, this we can do in the future.
         """
+        data = request.json
         try:
-            payload = request.get_json(force=True, silent=False)
-            body = CreateBatchBody.model_validate(payload)
-        except ValidationError as e:
-            log.error("Validation failed", extra={"errors": e.errors()})
-            return {"error": "Validation failed", "details": e.errors()}, 400
+            schema = CreateBatchProfilesSchema.model_validate(data)
+        except Exception as e:
+            log.exception(f"Validation of incoming create batch profiles failed - {e}")
+            return {f"Validation of incoming create batch profiles failed - {e}"}, 404
 
-        svc = KameleoService()
-        created = []
-        for i in range(body.count):
-            result = svc.create_profile(body.profile)
-            profile = result["profile"]
-            created.append({"profile_id": profile.id, "name": profile.name})
+        # Setup these vars
+        kameleo_service = KameleoProfileService()
+        num_fps_needed = len(schema.profiles_to_create)
+        fingerprints = []
 
-        log.info("Batch created", extra={"count": body.count, "tag": body.profile.tag})
-        return {"created": created, "count": len(created)}, 201
+        # Create fingerprints
+        while len(fingerprints) < num_fps_needed:
+            new_fps = kameleo_service.search_fingerprints()
+            if not new_fps:
+                break
+            fingerprints.extend(new_fps)
+
+        # Create profiles
+        paired = list(zip(fingerprints, profiles))
+        created_profiles = []
+        for fingerprint, profile_to_create in paired:
+            # Create profile
+            new_profile = kameleo_service.create_profile(
+                body=profile_to_create,
+                fingerprint=fingerprint
+            )
+            created_profiles.append(new_profile.to_json())
+            kameleo_service.client_status.wipe_self()
+                
+        return {"created_profiles": created_profiles}, 201

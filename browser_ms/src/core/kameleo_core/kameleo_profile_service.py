@@ -10,7 +10,8 @@ from error_handling.logging.logging_config import setup_logger
 from error_handling.custom_errors.browser_client_error import BrowserClientError
 from error_handling.logging.response_types.client_status import ClientStatusResponse, ClientState
 from config import KAMELEO_HTTP_ENDPOINT, KAMELEO_WS_ENDPOINT, FINGERPRINT_CONFIG, SPOOFING_DICT
-from schemas.profile_create_schema import CreateProfileBody, CreateBatchBody, FingerprintSearch
+from schemas.profile_create_schema import CreateProfileSchema
+from schemas.kameleo_config_schemas import FingerprintConfig, SpoofingConfig
 
 
 class KameleoProfileService:
@@ -18,26 +19,25 @@ class KameleoProfileService:
     Thin wrapper around KameleoLocalApiClient for profile lifecycle and starting/stopping.
     """
 
-    def __init__(self, endpoint: Optional[str] = None):
+    def __init__(self):
         self.client = KameleoLocalApiClient(endpoint=KAMELEO_HTTP_ENDPOINT)
         self.client_status = ClientStatusResponse()
 
     # ---------- Fingerprint Helper ----------
 
-    def search_fingerprints(self, fingerprint: FingerprintSearch) -> List[FingerprintPreview]:
+    def search_fingerprints(self) -> List[FingerprintPreview]:
         """
         Return a list of fingerprint objects using SDK's `search_fingerprints`.
         This SDK generates a random list of 25 fingerprints based on the options you provide.
         We raise here because this is a helper method, so we want errors to bubble up.
         """
         try:
-            fingerprint = body.fingerprint if body.fingerprint else FINGERPRINT_CONFIG
-            validated_fingerprint_config = FingerprintSearch.model_validate(fp).model_dump() # May remove this
-            fps = self.search_fingerprints(fingerprint=fingerprint)
+            validated_fingerprint_config = FingerprintConfig.model_validate(FINGERPRINT_CONFIG).model_dump() # May remove this
+            fps = self.client.earch_fingerprints(fingerprint=fingerprint)
             return fps
 
         except Exception as e:
-            self.client_status.current_status = ClientState.failure
+            self.client_status.current_status = ClientState.FAILURE
             self.client_status.action = "searching fingerprints"
             self.client_status.log_exception(message=f"Failure searching fingerprints - {e}")
             self.client_status.wipe_self()
@@ -45,16 +45,16 @@ class KameleoProfileService:
 
     # ---------- Profile Helpers ----------
 
-    def create_profile(self, body: CreateProfileBody, fingerprint: FingerprintPreview) -> ClientStatusResponse:
+    def create_profile(self, body: CreateProfileSchema, fingerprint: FingerprintPreview) -> ClientStatusResponse:
         """
         Creates a browser profile. We raise here because this is a helper method, 
         so we want errors to bubble up.
         """
         try: 
             profile_name = f"{body.customer_name}_{body.profile_email}"
-            validated_spoofing_dict = SpoofingConfig.model_validate(SPOOFING_DICT).model_dump() # May remove this
+            validated_spoofing_dict = SpoofingConfig.model_validate(SPOOFING_DICT).model_dump() 
             req = CreateProfileRequest(
-                fingerprint_id=chosen_fp.id,
+                fingerprint_id=fingerprint.id,
                 name=profile_name,
                 **validated_spoofing_dict,
             )
@@ -67,9 +67,11 @@ class KameleoProfileService:
             }
             self.client_status.current_status = ClientState.SUCCESS
             self.client_status.action = "creating_profile"
+            self.client_status.profile_uuid = profile.id
+            self.client_status.profile_name = profile.name
             self.client_status.log_success(
                 message="Created profile success", 
-                extra=profile_extra_info
+                extra=logging_extra_info
             )
 
             return self.client_status
@@ -195,7 +197,6 @@ class KameleoProfileService:
             )
             raise BrowserClientError(f"Failed to export profile - {e}")
 
-
     def import_profile(self, path: str) -> ClientStatusResponse:
         """
         Import a virtual browser profile from a .kameleo file at the given path.
@@ -236,6 +237,7 @@ class KameleoProfileService:
             self.client_status.action = "delete_profile"
             self.client_status.profile_uuid = profile_uuid
             self.client_status.log_success("Deleted profile")
+            return self.client_status
 
         except Exception as e:
             self.client_status.current_status = ClientState.FAILURE
