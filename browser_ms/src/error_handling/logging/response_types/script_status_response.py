@@ -1,73 +1,127 @@
 from enum import Enum
 from typing import Dict, Any, Optional
+from uuid import UUID
+
+from error_handling.custom_errors.browser_script_error import BrowserScriptError
+from error_handling.logging.logging_config import setup_logger
 from schemas.browser_script_types import BrowserScriptTypes
 
+log = setup_logger("browser.script_status_response")
 
-class TaskStatus(Enum):
+
+class ScriptStatus(Enum):
+    """
+    Possible states of ScriptStatusResponse.
+    """
     PENDING = "pending"
     FAILURE = "failure"
     SUCCESS = "success"
 
     @classmethod
-    def from_str(cls, value: str) -> "TaskStatus":
+    def from_str(cls, value: str) -> "ScriptStatus":
         if not isinstance(value, str):
-            raise ValueError(f"TaskStatus expects str, got {type(value).__name__}")
+            raise ValueError(f"ScriptStatus expects str, got {type(value).__name__}")
         normalized = value.strip().lower()
         for member in cls:
             if member.value == normalized:
                 return member
-        raise ValueError(f"Unknown TaskStatus value - {value}")
+        raise ValueError(f"Unknown ScriptStatus value - {value}")
 
 
-class BrowserTaskStatus:
+class ScriptStatusResponse:
     """
     Standardized, exhaustive log context for any browser/script task run.
-    Use `.to_json()` to attach `extra=...` to every log line.
+    Use in two ways:
+
+    1) As a helper to simplify logging — all script-run logs go through this.
+    2) As a return value to callers (endpoints, workers) when you want a structured status.
+
+    Extra will contain both info about the script - such as listing info. Or it will
+    contain fingerprint/proxy info.
     """
-    def __init__(
-        self,
-        current_status: TaskStatus,
-        script_type: BrowserScriptTypes,
-        retry_number: int,
-        task_number: int,
-        profile_id: Optional[str] = None,
-        profile_tag: Optional[str] = None,
-        proxy: Optional[str] = None,
-        email: Optional[str] = None,
-        url: Optional[str] = None,
-        ticket_quantity: Optional[int] = None,
-        last_four_digits: Optional[str] = None,
-        listing_info: Optional[Dict[str, Any]] = None,
-        extra: Optional[Dict[str, Any]] = None,
-    ) -> None:
-        self.current_status = current_status
-        self.script_type = script_type
-        self.retry_number = retry_number
-        self.task_number = task_number
-        self.profile_id = profile_id
-        self.profile_tag = profile_tag
-        self.proxy = proxy
-        self.email = email
-        self.url = url
-        self.ticket_quantity = ticket_quantity
-        self.last_four_digits = last_four_digits
-        self.listing_info = listing_info or {}
-        self.extra = extra or {}
+
+    def __init__(self) -> None:
+        self.current_status: Optional[ScriptStatus] = None
+        self.script_type: Optional[BrowserScriptTypes] = None
+        self.retry_number: Optional[int] = None
+        self.profile_uuid: Optional[str] = None
+        self.profile_name: Optional[str] = None
+        self.email: Optional[str] = None
+        self.extra: Optional[Dict[str, Any]] = None
+
+    # -------- core --------
+
+    def wipe_self(self) -> None:
+        """
+        Wipes self. Intended to be reused per operation.
+        """
+        self.current_status = None
+        self.script_type = None
+        self.retry_number = None
+        self.profile_uuid = None
+        self.profile_name = None
+        self.email = None
+        self.extra = None
 
     def to_json(self) -> Dict[str, Any]:
-        payload = {
-            "status": self.current_status.value,
+        """
+        Requires main fields to be set.
+        """
+        if (
+            self.current_status is None
+            or self.script_type is None
+            or self.retry_number is None
+            or self.profile_uuid is None
+            or self.profile_name is None
+            or self.email is None
+        ):
+            raise BrowserScriptError(
+                "ScriptStatusResponse.to_json requires current_status, action, and script_type to be set"
+            )
+
+        payload: Dict[str, Any] = {
+            "current_status": self.current_status.value,
             "script_type": self.script_type.value,
             "retry_number": self.retry_number,
-            "task_number": self.task_number,
-            "profile_id": self.profile_id,
-            "profile_tag": self.profile_tag,
-            "proxy": self.proxy,
-            "task_email": self.email,
-            "url": self.url,
-            "ticket_quantity": self.ticket_quantity,
-            "last_four_digits": self.last_four_digits,
-            "listing_info": self.listing_info or None,
+            "profile_uuid": self.profile_uuid,
+            "profile_name": self.profile_name,
+            "email": self.email,
+            "extra": self.extra or None,
         }
-        payload.update({k: v for k, v in self.extra.items() if v is not None})
+
         return payload
+
+    # -------- logging helpers --------
+
+    def log_exception(self, message: str, **extra: Dict[str, Any]) -> None:
+        """
+        Emit an ERROR log with traceback (call inside except block).
+        Equivalent to logger.error(..., exc_info=True). Your JsonFormatter
+        will include exc_type, exc_message, and stack.
+        """
+        log.exception(message, extra=self._create_response(extra))
+
+    def log_failure(self, message: str, **extra: Dict[str, Any]) -> None:
+        """
+        Emit a structured ERROR log for non-exception failures (no traceback).
+        If you want a stack, use log_exception() or pass exc_info=True yourself.
+        """
+        log.error(message, extra=self._create_response(extra))
+
+    def log_success(self, message: str, **extra: Dict[str, Any]) -> None:
+        """
+        Emit a structured INFO log for success.
+        """
+        log.info(message, extra=self._create_response(extra))
+
+    # -------- internals --------
+
+    def _create_response(self, extra: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        """
+        Merge extra args into the final dict. We overwrite the current extra as this
+        instance is to be refreshed on a per use basis.
+        """
+        if extra:
+            self.extra = extra
+        ctx = self.to_json()
+        return ctx

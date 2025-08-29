@@ -1,7 +1,7 @@
 from __future__ import annotations
 import re
 from typing import Optional
-from pydantic import BaseModel, Field, EmailStr, HttpUrl, SecretStr, field_validator
+from pydantic import BaseModel, Field, EmailStr, HttpUrl, SecretStr, field_validator, uuid
 from schemas.utils import validate_proxy_format
 from error_handling.custom_errors.schema_validation_error import SchemaValidationError
 
@@ -21,20 +21,11 @@ class ListingInfo(BaseModel):
         return v
 
 class ScriptCommon(BaseModel):
-    profile_id: Optional[str] = None
-    profile_tag: Optional[str] = None
+    profile_uuid: uuid.UUID
+    profile_name: str
     email: EmailStr
     password: SecretStr
-    proxy_override: Optional[str] = Field(default=None, description="Optional proxy override for run")
     retries: int = Field(default=0, ge=0)
-
-    @field_validator("proxy_override")
-    @classmethod
-    def _validate_proxy(cls, v: Optional[str]) -> Optional[str]:
-        if v is None:
-            return None
-        validate_proxy_format(v)
-        return v
 
 class VGGLoginBody(ScriptCommon):
     """Inputs for VGG_LOGIN. Either profile_id or profile_tag is required (validated server-side)."""
