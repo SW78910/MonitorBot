@@ -97,7 +97,7 @@ class KameleoProfileService:
         Mirrors error-handling/logging style of the helpers above.
         """
         try:
-            current = self.client.profile.get_profile(profile_uuid) 
+            current = self.client.profile.read_profile(profile_uuid) 
             req = UpdateProfileRequest(id=profile_uuid, name=current.name, proxy=new_proxy)
             resp = self.client.profile.update_profile(profile_uuid, req)
 

@@ -1,0 +1,81 @@
+from typing import Any, Dict
+from error_handling.logging.response_types.script_status import ScriptStatusResponse
+from error_handling.custom_errors.schema_validation_error import SchemaValidationError
+from schemas.pydantic.script_schemas import VGGLoginBody, VGGCheckoutBody
+from schemas.mapping.browser_script_types import BrowserScriptTypes
+from config import VGG_LOGIN_SCRIPT_PATH, VGG_CHECKOUT_SCRIPT_PATH
+
+
+class ScriptModelMapper:
+    """
+    Allows you to map between script types and input data.
+
+    This class HOLDS:
+      - `script_type`: a BrowserScriptTypes enum value
+      - `model`: a Pydantic instance (ALREADY validated elsewhere)
+                 either VGGLoginBody or VGGCheckoutBody
+
+    Simplicity rules:
+      - Direct attribute access (we assume prevalidation)
+      - Minimal branching by script type
+      - Error handling mirrors the original pattern
+    """
+
+    def __init__(self, script_type: BrowserScriptTypes, model: VGGLoginBody | VGGCheckoutBody):
+        self.script_type: BrowserScriptTypes = script_type
+        self.model: VGGLoginBody | VGGCheckoutBody = model
+
+    def str_script_type(self) -> str:
+        """String form of the script type for logs/serialization."""
+        return self.script_type.value
+
+    def create_status_response(self) -> ScriptStatusResponse:
+        """
+        Build and return a fresh ScriptStatusResponse from held data.
+        Assumes keys like 'profile_uuid', 'profile_name', 'email' exist due to prior validation.
+        """
+        status = ScriptStatusResponse()
+
+        try:
+            m = self.model
+            status.script_type = self.str_script_type()
+            status.profile_uuid = str(m.profile_uuid)
+            status.profile_name = m.profile_name
+            status.email = m.email
+
+            if self.script_type.value == "VGG_CHECKOUT" and isinstance(m, VGGCheckoutBody):
+                extra = {
+                    "listing_info": m.listing_info,
+                    "last_four_digits": m.last_four_digits,
+                }
+                status.extra = extra
+
+        except Exception as e:
+            raise SchemaValidationError(
+                f"ScriptModelMapper error when parsing data into ScriptStatusResponse despite using prevalidated data - {e}"
+            )
+
+        return status
+
+    def return_script_args(self) -> Dict[str, Any]:
+        if self.script_type.value == "VGG_CHECKOUT" and isinstance(self.model, VGGCheckoutBody):
+            m: VGGCheckoutBody = self.model  # type: ignore[assignment]
+            return {
+                "profile_uuid": str(m.profile_uuid),
+                "listing_info": m.listing_info,
+                "last_four_digits": m.last_four_digits,
+                "email": m.email,
+                "password": m.password,
+            }
+        elif self.script_type.value == "VGG_LOGIN" and isinstance(self.model, VGGLoginBody):
+            m: VGGLoginBody = self.model  # type: ignore[assignment]
+            return {
+                "profile_uuid": str(m.profile_uuid),
+                "email": m.email,
+                "password": m.password,
+            }
+        else:
+            raise SchemaValidationError(
+                f"Unknown script type for return_script_args - {self.script_type}"
+            )
+

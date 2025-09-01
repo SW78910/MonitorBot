@@ -1,5 +1,4 @@
 from typing import Dict, Any
-from pydantic import BaseModel
 
 from error_handling.custom_errors.browser_script_error import BrowserScriptError
 from error_handling.logging.response_types.script_status import ScriptStatusResponse, ScriptStatus
@@ -11,54 +10,54 @@ class ScriptTaskManager:
     """
     Orchestrates execution + retries and returns a ScriptStatusResponse.
     - No schema validation here (inputs are pre-validated).
-    - No status stored on self (built via enum instance method).
+    - No status stored on self (status is built from the mapper).
     """
 
     def __init__(self):
-        self.runner = PlaywrightScriptRunner()
+        pass
 
-    def run_script_task(self, script_type: BrowserScriptTypes, script_model_mapper: ScriptModelMapper) -> ScriptStatusResponse:
-        # Build status once (so logs accumulate)
-        status = script_type.create_status_response(input_model)
-
-        # Prepare runner arguments 
-        args: Dict[str, Any] = script_model_mapper.return_script_args()
-
-        # Core details
-        profile_uuid = str(getattr(input_model, "profile_uuid"))
-        script_path = script_type.script_path
-        retries = getattr(input_model, "retries", 0)
+    def run_script_task(
+        self,
+        script_model_mapper: ScriptModelMapper
+    ) -> ScriptStatusResponse:
+        """
+        Loops through retries, calls playwright runner, runs the script appropriately.
+        """
+        # Build an instance of the playwright script runner
+        playwright_script_runner = PlaywrightScriptRunner(script_type=script_model_mapper.script_type)
+        # Build status from the mapper (prevalidated model)
+        status = script_model_mapper.create_status_response()
+        # Retries come from the validated model (default 0 if absent)
+        retries = getattr(script_model_mapper.model, "retries", 2)
 
         try:
-            for attempt in range(retries + 1):
+            for attempt in range(1, retries):
                 status.retry_number = attempt
                 status.current_status = ScriptStatus.PENDING
-                status.log_success(f"Starting script execution attempt {attempt + 1}/{retries + 1}")
+                status.log_success(f"Starting script execution - Attempt {attempt} of {retries} retries")
 
                 try:
-                    result = self.runner.run_script(
-                        profile_uuid=profile_uuid,
-                        script_path=script_path,
-                        args=args,
+                    # TO DO => Hardcode headless for now - make dynamic in future
+                    result = playwright_script_runner.run_script(
+                        headless=False, 
+                        extra_preval_args=script_model_mapper.return_script_args()
                     )
+                    if result["success"] != True:
+                        raise BrowserScriptError("Script runner run_script fn didn't throw but didn't return success dict")
+
                     status.current_status = ScriptStatus.SUCCESS
-                    status.extra = status.extra or {}
-                    status.extra["result"] = result
-                    status.log_success("Script executed successfully")
+                    status.log_success(f"Script executed successfully - Attempt {attempt} of {retries} retries")
                     return status
 
-                except BrowserScriptError as e:
+                except Exception as e:
                     status.current_status = ScriptStatus.FAILURE
-                    status.log_failure(f"Attempt {attempt + 1} failed: {e}")
+                    status.log_exception(f"Script execution failed - Attempt {attempt} of {retries} retries")
                     if attempt == retries:
-                        # Return the failure status after max retries
-                        return status
+                        raise BrowserScriptError(f"Retry loop exhausted and no task succeeded - {e}")
 
-            # Defensive: loop should have returned
-            raise BrowserScriptError("Retry loop exhausted unexpectedly")
+            raise BrowserScriptError("Unknown Error - Retry loop exhausted with throwing or passing")
 
         except Exception as e:
             status.current_status = ScriptStatus.FAILURE
-            status.log_exception(f"Unexpected error in task orchestration: {e}")
-            # Raise for upstream handling, but status carries the logs
-            raise BrowserScriptError(f"Unexpected error in script task manager: {e}")
+            status.log_exception(f"Unexpected error in task orchestration - {e}")
+            raise BrowserScriptError(f"Unexpected error in script task manager - {e}")
