@@ -1,7 +1,7 @@
 from enum import Enum
 from typing import Dict, Any, Optional
 from error_handling.custom_errors.browser_client_error import BrowserClientError
-from error_handling.logging.logging_config import setup_logger
+from error_handling.logging.core_logging.logging_config import setup_logger
 
 log = setup_logger("browser.client_status_response")
 

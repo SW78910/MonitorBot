@@ -1,8 +1,9 @@
 from typing import Dict, Any
 
 from error_handling.custom_errors.browser_script_error import BrowserScriptError
-from error_handling.logging.response_types.script_status import ScriptStatusResponse, ScriptStatus
-from schemas.browser_script_types import BrowserScriptTypes, ScriptModelMapper
+from error_handling.logging.response_types.script_status_response import ScriptStatusResponse, ScriptStatus
+from schemas.mapping.browser_script_types import BrowserScriptTypes
+from schemas.mapping.script_model_mapper import ScriptModelMapper
 from playwright_script_runner import PlaywrightScriptRunner
 
 

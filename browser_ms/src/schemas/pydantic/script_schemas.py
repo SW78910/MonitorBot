@@ -1,9 +1,9 @@
-from __future__ import annotations
 import re
 from typing import Optional
-from pydantic import BaseModel, Field, EmailStr, HttpUrl, SecretStr, field_validator, uuid
-from schemas.utils import validate_proxy_format
+import uuid
+from pydantic import BaseModel, Field, EmailStr, HttpUrl, SecretStr, field_validator
 from error_handling.custom_errors.schema_validation_error import SchemaValidationError
+
 
 class ListingInfo(BaseModel):
     url: HttpUrl

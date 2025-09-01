@@ -6,12 +6,14 @@ from kameleo.local_api_client.models import (
     ProxyChoice, Server, FingerprintPreview, ProfileResponse,
     ExportProfileRequest, ImportProfileRequest
 )
-from error_handling.logging.logging_config import setup_logger
-from error_handling.custom_errors.browser_client_error import BrowserClientError
-from error_handling.logging.response_types.client_status import ClientStatusResponse, ClientState
 from config import KAMELEO_HTTP_ENDPOINT, KAMELEO_WS_ENDPOINT, FINGERPRINT_CONFIG, SPOOFING_DICT
-from schemas.profile_create_schema import CreateProfileSchema
-from schemas.kameleo_config_schemas import FingerprintConfig, SpoofingConfig
+
+from error_handling.logging.core_logging.logging_config import setup_logger
+from error_handling.custom_errors.browser_client_error import BrowserClientError
+from error_handling.logging.response_types.client_status_response import ClientStatusResponse, ClientState
+
+from schemas.pydantic.profile_schemas import CreateProfileSchema
+from schemas.pydantic.kameleo_config_schemas import FingerprintConfig, SpoofingConfig
 
 
 class KameleoProfileService:

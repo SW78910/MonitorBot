@@ -5,8 +5,8 @@ import sys
 import json
 from unittest.mock import patch
 
-from error_handling.logging.json_formatter import JsonFormatter
-from error_handling.logging.logging_config import setup_logger
+from error_handling.logging.core_logging.json_formatter import JsonFormatter
+from error_handling.logging.core_logging.logging_config import setup_logger
 
 
 class TestLoggingConfig(unittest.TestCase):

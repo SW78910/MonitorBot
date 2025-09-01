@@ -1,4 +1,3 @@
-from __future__ import annotations
 from pydantic import BaseModel, Field, ConfigDict, field_validator
 from kameleo.local_api_client.models import (
     CanvasSpoofingType,
@@ -16,8 +15,6 @@ from kameleo.local_api_client.models import (
 )
 from typing import Optional, Type, Any, Dict, List, Literal
 from error_handling.custom_errors.schema_validation_error import SchemaValidationError
-from kameleo.local_api_client.models.fingerprint import DeviceType, BrowserProduct 
-from kameleo.local_api_client.models.os import OsFamily 
 
 
 # -------- Spoofing Config -------- 
@@ -55,7 +52,7 @@ class SpoofingConfig(BaseModel):
     web_rtc: WebRtcSpoofingType = Field(default=WebRtcSpoofingType.AUTOMATIC, alias="webRtc")
     screen: ScreenSpoofingType = Field(default=ScreenSpoofingType.AUTOMATIC)
     fonts: FontSpoofingType = Field(default=FontSpoofingType.AUTOMATIC)
-    audio: AudioSpoofingType = Field(default=AudioSpoofingType.AUTOMATIC)
+    audio: AudioSpoofingType = Field(default=AudioSpoofingType.NOISE)
 
     # Profile storage location (local/cloud)
     storage: ProfileStorageLocation = Field(default=ProfileStorageLocation.LOCAL)

@@ -1,8 +1,10 @@
 from typing import Optional, Literal, List, Dict, Any
-from pydantic import BaseModel, Field, field_validator, EmailStr, model_validate, uuid
+import uuid
+from pydantic import BaseModel, Field, field_validator, EmailStr, model_validator
 from error_handling.custom_errors.schema_validation_error import SchemaValidationError
-from schemas.utils import validate_proxy_format
+from schemas.pydantic.proxy_utils import parse_proxy_to_choice
 from pathlib import Path
+from kameleo.local_api_client.models import ProxyChoice
 
 
 class CreateProfileSchema(BaseModel):
@@ -24,7 +26,7 @@ class CreateBatchProfilesSchema(BaseModel):
     """
     The schema to create batch profiles.
     """
-    profiles_to_create: List[CreateProfile] = Field(min_length=1)
+    profiles_to_create: List[CreateProfileSchema] = Field(min_length=1)
 
 class DeleteBatchProfilesSchema(BaseModel):
     """

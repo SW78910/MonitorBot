@@ -1,5 +1,5 @@
 from typing import Any, Dict
-from error_handling.logging.response_types.script_status import ScriptStatusResponse
+from error_handling.logging.response_types.script_status_response import ScriptStatusResponse
 from error_handling.custom_errors.schema_validation_error import SchemaValidationError
 from schemas.pydantic.script_schemas import VGGLoginBody, VGGCheckoutBody
 from schemas.mapping.browser_script_types import BrowserScriptTypes

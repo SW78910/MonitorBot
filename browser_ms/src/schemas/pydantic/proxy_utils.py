@@ -1,5 +1,3 @@
-# schemas/proxy_utils.py
-from __future__ import annotations
 from typing import Any, Mapping, Optional
 from urllib.parse import urlparse
 from kameleo.local_api_client.models import ProxyChoice, Server

@@ -3,8 +3,8 @@ from typing import Dict, Any, Optional
 from uuid import UUID
 
 from error_handling.custom_errors.browser_script_error import BrowserScriptError
-from error_handling.logging.logging_config import setup_logger
-from schemas.browser_script_types import BrowserScriptTypes
+from error_handling.logging.core_logging.logging_config import setup_logger
+from schemas.mapping.browser_script_types import BrowserScriptTypes
 
 log = setup_logger("browser.script_status_response")
 

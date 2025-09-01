@@ -8,7 +8,7 @@ logger.
 
 import logging
 import sys
-from error_handling.logging.json_formatter import JsonFormatter
+from error_handling.logging.core_logging.json_formatter import JsonFormatter
 
 
 def setup_logger(name: str, level: str = "INFO") -> logging.Logger:

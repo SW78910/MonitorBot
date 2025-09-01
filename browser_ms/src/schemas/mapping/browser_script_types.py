@@ -16,7 +16,7 @@ class BrowserScriptTypes(Enum):
             raise SchemaValidationError(f"expected string, got {type(value).__name__}")
         normalized = value.strip().lower()
         for m in cls:
-            if m.value == normalized:
+            if m.value.lower() == normalized:
                 return m
         raise SchemaValidationError(f"Unknown BrowserScriptTypes value - {value}")
 
