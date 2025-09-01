@@ -15,6 +15,7 @@ class TestScriptModelMapper(unittest.TestCase):
         self.email = "test@example.com"
         self.password = SecretStr("password123")
         self.last_four = "4242"
+        self.cvv = "123"
         self.listing_info = ListingInfo(
             url=HttpUrl("https://example.com/listing"),
             listing_id="10025730781",
@@ -35,6 +36,7 @@ class TestScriptModelMapper(unittest.TestCase):
             email=self.email,
             password=self.password,
             last_four_digits=self.last_four,
+            cvv=self.cvv,
             listing_info=self.listing_info,
         )
 
@@ -104,6 +106,7 @@ class TestScriptModelMapper(unittest.TestCase):
         self.assertEqual(args["profile_uuid"], str(self.profile_uuid))
         self.assertEqual(args["listing_info"].model_dump(), self.listing_info.model_dump())
         self.assertEqual(args["last_four_digits"], self.last_four)
+        self.assertEqual(args["cvv"], self.cvv)
         self.assertEqual(args["email"], self.email)
         self.assertEqual(args["password"], self.password)
 

@@ -49,6 +49,8 @@ pyee==13.0.0
     # via playwright
 python-dateutil==2.9.0.post0
     # via kameleo-local-api-client
+python-dotenv==1.1.1
+    # via -r src/requirements.in
 pytz==2025.2
     # via flask-restful
 six==1.17.0

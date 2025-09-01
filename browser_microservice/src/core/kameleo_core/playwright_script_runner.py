@@ -12,7 +12,9 @@ from error_handling.custom_errors.browser_script_error import BrowserScriptError
 from schemas.mapping.browser_script_types import BrowserScriptTypes
 from config import KAMELEO_HTTP_ENDPOINT, KAMELEO_WS_ENDPOINT, PW_BRIDGE_PATH
 from kameleo.local_api_client.models import BrowserSettings
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, Page
+
+from core.browser_scripts.vgg.vgg_login import VggLoginScript
 
 
 class PlaywrightScriptRunner:
@@ -58,24 +60,44 @@ class PlaywrightScriptRunner:
             )
         else:
             self.client.profile.start_profile(profile_id=profile_uuid)
-    
+
     def call_correct_script(
+        self, 
+        page: Page, 
+        script_type: BrowserScriptTypes, 
+        script_args: Dict[str, Any]
+    ) -> None:
+        """
+        Runs the correct script with the correct args. 
+        Raising an error is fine because it will be handled by the parent.
+        """ 
+        if script_type == BrowserScriptTypes.VGG_LOGIN:
+            script_class = VggLoginScript(
+                page=page,
+                email=script_args["email"],
+                password=script_args["password"]
+                profile_uuid=script_args["profile_uuid"]
+            )
+            script_class.run()
+
+        elif script_type == BrowserScriptTypes.VGG_CHECKOUT:
+
+    
+    def spawn_browser(
             self,
             playwright_url: str,
-            script_type: BrowserScriptTypes, 
-            browser_type: Literal["chrome", "firefox"]
-        ):
+            browser_type: Literal["chrome", "firefox"],
+        ) -> Page:
         """
-        This calls the correct module depending on the script type/browser type.
-        This may raise, that's file, our `run_script` method will catch it.
+        Spawns the browser and returns the page object for later use. 
+        Raising is fine - the parent handles it.
         """
         with sync_playwright() as playwright:
             if browser_type is "chrome":
                 browser = playwright.chromium.connect_over_cdp(endpoint_url=playwright_url)
                 context = browser.contexts[0]
                 page = context.new_page()
-
-                # TO DO => Logic to call correct method
+                return page
 
             elif browser_type is "firefox":
                 # The Playwright framework is not designed to connect to already running
@@ -97,10 +119,9 @@ class PlaywrightScriptRunner:
                 # Note - DO NOT recommend using multiple browser contexts, as this might interfere
                 # with Kameleo's browser fingerprint modification features.
                 page = browser.new_page()
+                return page
 
-                # TO DO => Logic to call correct method
-
-    def run_script(self, headless: bool, extra_preval_args: Dict[str, Any]) -> Dict[str, bool]:
+    def run_script(self, script_type: BrowserScriptTypes, headless: bool, extra_preval_args: Dict[str, Any]) -> Dict[str, bool]:
         """
         extra_preval_args contains the args for the playwright script and varies depending on script type.
         It's prevalidated because it comes from the logic in ScriptTaskManager.
@@ -108,14 +129,20 @@ class PlaywrightScriptRunner:
         try:
             # Get the browser type of the profile
             browser_type = self.get_browser_type(profile_uuid=extra_preval_args["profile_uuid"])
+
             # Start profile
             self.start_profile(headless=headless, profile_uuid=extra_preval_args["profile_uuid"])
+
             # Run script
             playwright_url = f"{KAMELEO_WS_ENDPOINT}/playwright/{extra_preval_args['profile_uuid']}"
-            self.call_correct_script(
+            page = self.spawn_browser(
                 playwright_url=playwright_url,
-                script_type=self.script_type,
                 browser_type=browser_type
+            )
+            self.call_correct_script(
+                page=page,
+                script_type=script_type,
+                script_args=extra_preval_args
             )
 
             return {

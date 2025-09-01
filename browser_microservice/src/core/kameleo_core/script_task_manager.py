@@ -41,11 +41,13 @@ class ScriptTaskManager:
                 try:
                     if PRODUCTION:
                         result = playwright_script_runner.run_script(
+                            script_type=script_model_mapper.script_type,
                             headless=True, 
                             extra_preval_args=script_model_mapper.return_script_args()
                         )
                     else:
                         result = playwright_script_runner.run_script(
+                            script_type=script_model_mapper.script_type,
                             headless=False, 
                             extra_preval_args=script_model_mapper.return_script_args()
                         )

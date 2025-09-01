@@ -44,6 +44,7 @@ class ScriptModelMapper:
             status.email = m.email
 
             if self.script_type.value == "VGG_CHECKOUT" and isinstance(m, VGGCheckoutBody):
+                # Omit cvv for safety reasons
                 extra = {
                     "listing_info": m.listing_info,
                     "last_four_digits": m.last_four_digits,
@@ -64,6 +65,7 @@ class ScriptModelMapper:
                 "profile_uuid": str(m.profile_uuid),
                 "listing_info": m.listing_info,
                 "last_four_digits": m.last_four_digits,
+                "cvv": m.cvv,
                 "email": m.email,
                 "password": m.password,
             }

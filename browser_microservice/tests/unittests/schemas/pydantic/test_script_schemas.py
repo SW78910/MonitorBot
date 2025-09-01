@@ -189,9 +189,11 @@ class TestVGGCheckoutBody(unittest.TestCase):
             email="test@example.com",
             password=SecretStr("password123"),
             last_four_digits="4242",
+            cvv="123",
             listing_info=self.listing_info
         )
         self.assertEqual(cb.last_four_digits, "4242")
+        self.assertEqual(cb.cvv, "123")
         self.assertEqual(cb.listing_info, self.listing_info)
         self.assertEqual(cb.retries, 0)
 
@@ -202,6 +204,7 @@ class TestVGGCheckoutBody(unittest.TestCase):
             email="test@example.com",
             password=SecretStr("password123"),
             last_four_digits="4242",
+            cvv="123",
             listing_info=self.listing_info,
             retries=1
         )
@@ -215,6 +218,7 @@ class TestVGGCheckoutBody(unittest.TestCase):
                 email="test@example.com",
                 password=SecretStr("password123"),
                 last_four_digits="123",
+                cvv="123",
                 listing_info=self.listing_info
             )
 
@@ -226,6 +230,43 @@ class TestVGGCheckoutBody(unittest.TestCase):
                 email="test@example.com",
                 password=SecretStr("password123"),
                 last_four_digits="12345",
+                cvv="123",
+                listing_info=self.listing_info
+            )
+
+    def test_invalid_cvv_short(self):
+        with self.assertRaises(ValidationError):
+            VGGCheckoutBody(
+                profile_uuid=uuid.uuid4(),
+                profile_name="test_profile",
+                email="test@example.com",
+                password=SecretStr("password123"),
+                last_four_digits="4242",
+                cvv="12",
+                listing_info=self.listing_info
+            )
+
+    def test_invalid_cvv_long(self):
+        with self.assertRaises(ValidationError):
+            VGGCheckoutBody(
+                profile_uuid=uuid.uuid4(),
+                profile_name="test_profile",
+                email="test@example.com",
+                password=SecretStr("password123"),
+                last_four_digits="4242",
+                cvv="1234",
+                listing_info=self.listing_info
+            )
+
+    def test_invalid_cvv_non_digit(self):
+        with self.assertRaises(SchemaValidationError):
+            VGGCheckoutBody(
+                profile_uuid=uuid.uuid4(),
+                profile_name="test_profile",
+                email="test@example.com",
+                password=SecretStr("password123"),
+                last_four_digits="4242",
+                cvv="abc",
                 listing_info=self.listing_info
             )
 

@@ -32,6 +32,14 @@ class VGGLoginBody(ScriptCommon):
     pass
 
 class VGGCheckoutBody(ScriptCommon):
-    """Inputs for VGG_CHECKOUT, including card last-4 and listing info."""
+    """Inputs for VGG_CHECKOUT, including card last-4, cvv and listing info."""
     last_four_digits: str = Field(min_length=4, max_length=4)
+    cvv: str = Field(min_length=3, max_length=3)
     listing_info: ListingInfo
+
+    @field_validator("cvv")
+    @classmethod
+    def _validate_cvv(cls, v: str) -> str:
+        if not re.fullmatch(r"\d{3}", v):
+            raise SchemaValidationError("must be exactly 3 digits (0-9)")
+        return v

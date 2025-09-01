@@ -9,7 +9,7 @@ In our `./src/core/kameleo_core`, our `KameleoProfileService` wraps all the kame
 
 Then in the endpoint, we log specifc endpoint errors such as a validation error, but generally leave the hardcode logging to core. 
 
-The Kameleo SDK will raise automatically if the underlying api call returns a non 2xx code.
+The Kameleo SDK will raise automatically if the underlying api call returns a non 2xx code. When we have helper classes e.g. `PlaywrightScriptRunner` any helper methods we leave errors unhandled, and wrap caller code in a try/except to minimise need for error handling.
 
 ## Testing
 So everything is unittested outside of the core Kameleo modules which use the Kameleo SDK. So the `KameleoProfileService` and `PlaywrightScriptRunner`, and our Playwright scripts we don't unittest. We just run integration tests on these. This could be changed in the future.
@@ -29,3 +29,4 @@ A list of things to add -
 - Upgrade profile endpoint (browser version).
 - Kernels, folders, cleaning a workspace (more Kameleo features).
 - A script to generate sample Kameleo logs.
+- Could have playwright scripts return a success message and return that in endpoint?
