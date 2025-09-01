@@ -24,6 +24,8 @@ KAMELEO_WS_ENDPOINT: str = f"ws://{KAMELEO_IP}:{KAMELEO_PORT}"
 # Prefix string to tag and identify application-created profiles.
 APP_PROFILE_PREFIX: str = os.getenv("APP_PROFILE_PREFIX", "APP")
 
+PW_BRIDGE_PATH: Optional[str = os.getenv("PW_BRIDGE_PATH", None)]
+
 # -------------------- Scripts --------------------
 # Base directory for your browser automation scripts.
 SCRIPTS_DIR: str = os.getenv("SCRIPTS_DIR", "./core/browser_scripts")
