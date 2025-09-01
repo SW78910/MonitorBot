@@ -22,6 +22,8 @@ flask==3.1.2
     #   flask-restful
 flask-restful==0.3.10
     # via -r src/requirements.in
+greenlet==3.2.4
+    # via playwright
 idna==3.10
     # via email-validator
 itsdangerous==2.2.0
@@ -35,12 +37,16 @@ markupsafe==3.0.2
     #   flask
     #   jinja2
     #   werkzeug
+playwright==1.55.0
+    # via -r src/requirements.in
 pydantic[email]==2.11.7
     # via
     #   -r src/requirements.in
     #   kameleo-local-api-client
 pydantic-core==2.33.2
     # via pydantic
+pyee==13.0.0
+    # via playwright
 python-dateutil==2.9.0.post0
     # via kameleo-local-api-client
 pytz==2025.2
@@ -54,6 +60,7 @@ typing-extensions==4.14.1
     #   kameleo-local-api-client
     #   pydantic
     #   pydantic-core
+    #   pyee
     #   typing-inspection
 typing-inspection==0.4.1
     # via pydantic

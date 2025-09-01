@@ -74,6 +74,7 @@ class JsonFormatter(logging.Formatter):
         if record.exc_info:
             data["exc_type"] = record.exc_info[0].__name__
             data["exc_message"] = str(record.exc_info[1])
-            data["stack"] = self.formatException(record.exc_info)
+            # Remove stack for now as it bloats the log
+            # data["stack"] = self.formatException(record.exc_info)
 
         return json.dumps(data, ensure_ascii=False, default=str)

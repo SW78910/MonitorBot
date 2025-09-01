@@ -4,7 +4,8 @@ from error_handling.custom_errors.browser_script_error import BrowserScriptError
 from error_handling.logging.response_types.script_status_response import ScriptStatusResponse, ScriptStatus
 from schemas.mapping.browser_script_types import BrowserScriptTypes
 from schemas.mapping.script_model_mapper import ScriptModelMapper
-from playwright_script_runner import PlaywrightScriptRunner
+from core.kameleo_core.playwright_script_runner import PlaywrightScriptRunner
+from config import PRODUCTION
 
 
 class ScriptTaskManager:
@@ -38,11 +39,17 @@ class ScriptTaskManager:
                 status.log_success(f"Starting script execution - Attempt {attempt} of {retries} retries")
 
                 try:
-                    # TO DO => Hardcode headless for now - make dynamic in future
-                    result = playwright_script_runner.run_script(
-                        headless=False, 
-                        extra_preval_args=script_model_mapper.return_script_args()
-                    )
+                    if PRODUCTION:
+                        result = playwright_script_runner.run_script(
+                            headless=True, 
+                            extra_preval_args=script_model_mapper.return_script_args()
+                        )
+                    else:
+                        result = playwright_script_runner.run_script(
+                            headless=False, 
+                            extra_preval_args=script_model_mapper.return_script_args()
+                        )
+                        
                     if result["success"] != True:
                         raise BrowserScriptError("Script runner run_script fn didn't throw but didn't return success dict")
 
@@ -52,7 +59,7 @@ class ScriptTaskManager:
 
                 except Exception as e:
                     status.current_status = ScriptStatus.FAILURE
-                    status.log_exception(f"Script execution failed - Attempt {attempt} of {retries} retries")
+                    status.log_exception(f"Script execution failed - Attempt {attempt} of {retries} retries - {e}")
                     if attempt == retries:
                         raise BrowserScriptError(f"Retry loop exhausted and no task succeeded - {e}")
 

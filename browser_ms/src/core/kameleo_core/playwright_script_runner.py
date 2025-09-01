@@ -77,7 +77,7 @@ class PlaywrightScriptRunner:
 
                 # TO DO => Logic to call correct method
 
-            else if browser_type is "firefox":
+            elif browser_type is "firefox":
                 # The Playwright framework is not designed to connect to already running
                 # browsers. To overcome this limitation, a tool bundled with Kameleo, named
                 # pw-bridge will bridge the communication gap between the running Firefox

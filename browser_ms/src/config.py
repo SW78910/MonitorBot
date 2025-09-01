@@ -1,4 +1,3 @@
-# config.py
 """
 This file manages configuration throughout the application.
 
@@ -7,11 +6,14 @@ environment. Use these constants directly anywhere in the app.
 """
 
 import os
-from typing import Dict, List
+from typing import Dict, List, Optional
 from dotenv import load_dotenv
 
 # Idempotent load of environment variables from `.env` (if present)
 load_dotenv()
+
+# -------------------- App --------------------
+PRODUCTION: bool = os.getenv("PRODUCTION", False)
 
 # -------------------- Kameleo --------------------
 KAMELEO_PORT: str = os.getenv("KAMELEO_PORT", "5050")
@@ -24,7 +26,8 @@ KAMELEO_WS_ENDPOINT: str = f"ws://{KAMELEO_IP}:{KAMELEO_PORT}"
 # Prefix string to tag and identify application-created profiles.
 APP_PROFILE_PREFIX: str = os.getenv("APP_PROFILE_PREFIX", "APP")
 
-PW_BRIDGE_PATH: Optional[str = os.getenv("PW_BRIDGE_PATH", None)]
+# The pw bridge path when running a firefox client
+PW_BRIDGE_PATH: Optional[str] = os.getenv("PW_BRIDGE_PATH", None)
 
 # -------------------- Scripts --------------------
 # Base directory for your browser automation scripts.

@@ -37,7 +37,7 @@ class TestScriptStatusFromStr(unittest.TestCase):
 
 class TestScriptStatusResponse(unittest.TestCase):
     def setUp(self):
-        self.script_type = BrowserScriptTypes.VGG_CHECKOUT  # Example enum value
+        self.script_type = BrowserScriptTypes.VGG_CHECKOUT.value  
         self.retry_number = 2
         self.profile_uuid = "prof-123"
         self.profile_name = "MYPROFILE"
@@ -118,7 +118,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         out = ssr.to_json()
 
         self.assertEqual(out["current_status"], ScriptStatus.SUCCESS.value)
-        self.assertEqual(out["script_type"], self.script_type.value)
+        self.assertEqual(out["script_type"], self.script_type)
         self.assertEqual(out["retry_number"], self.retry_number)
         self.assertEqual(out["profile_uuid"], self.profile_uuid)
         self.assertEqual(out["profile_name"], self.profile_name)
@@ -137,7 +137,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         out = ssr.to_json()
 
         self.assertEqual(out["current_status"], ScriptStatus.PENDING.value)
-        self.assertEqual(out["script_type"], self.script_type.value)
+        self.assertEqual(out["script_type"], self.script_type)
         self.assertEqual(out["retry_number"], self.retry_number)
         self.assertEqual(out["profile_uuid"], self.profile_uuid)
         self.assertEqual(out["profile_name"], self.profile_name)
@@ -157,7 +157,7 @@ class TestScriptStatusResponse(unittest.TestCase):
 
                 out = ssr.to_json()
                 self.assertEqual(out["current_status"], status.value)
-                self.assertEqual(out["script_type"], self.script_type.value)
+                self.assertEqual(out["script_type"], self.script_type)
 
     def test_create_response_merges_extra(self):
         ssr = ScriptStatusResponse()
@@ -172,7 +172,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         ctx = ssr._create_response(extra)
 
         self.assertEqual(ctx["current_status"], ScriptStatus.SUCCESS.value)
-        self.assertEqual(ctx["script_type"], self.script_type.value)
+        self.assertEqual(ctx["script_type"], self.script_type)
         self.assertEqual(ctx["retry_number"], self.retry_number)
         self.assertEqual(ctx["profile_uuid"], self.profile_uuid)
         self.assertEqual(ctx["profile_name"], self.profile_name)
@@ -192,7 +192,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         ctx = ssr._create_response(None)
 
         self.assertEqual(ctx["current_status"], ScriptStatus.SUCCESS.value)
-        self.assertEqual(ctx["script_type"], self.script_type.value)
+        self.assertEqual(ctx["script_type"], self.script_type)
         self.assertEqual(ctx["retry_number"], self.retry_number)
         self.assertEqual(ctx["profile_uuid"], self.profile_uuid)
         self.assertEqual(ctx["profile_name"], self.profile_name)
@@ -220,7 +220,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         self.assertEqual(record.msg, message)
         self.assertEqual(record.levelname, "INFO")
         self.assertEqual(record.current_status, ScriptStatus.SUCCESS.value)
-        self.assertEqual(record.script_type, self.script_type.value)
+        self.assertEqual(record.script_type, self.script_type)
         self.assertEqual(record.retry_number, self.retry_number)
         self.assertEqual(record.profile_uuid, self.profile_uuid)
         self.assertEqual(record.profile_name, self.profile_name)
@@ -248,7 +248,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         self.assertEqual(record.levelname, "ERROR")
         self.assertIsNone(record.exc_info)
         self.assertEqual(record.current_status, ScriptStatus.FAILURE.value)
-        self.assertEqual(record.script_type, self.script_type.value)
+        self.assertEqual(record.script_type, self.script_type)
         self.assertEqual(record.retry_number, self.retry_number)
         self.assertEqual(record.profile_uuid, self.profile_uuid)
         self.assertEqual(record.profile_name, self.profile_name)
@@ -281,7 +281,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         self.assertEqual(record.exc_info[0], ValueError)
         self.assertEqual(str(record.exc_info[1]), "Test error")
         self.assertEqual(record.current_status, ScriptStatus.FAILURE.value)
-        self.assertEqual(record.script_type, self.script_type.value)
+        self.assertEqual(record.script_type, self.script_type)
         self.assertEqual(record.retry_number, self.retry_number)
         self.assertEqual(record.profile_uuid, self.profile_uuid)
         self.assertEqual(record.profile_name, self.profile_name)

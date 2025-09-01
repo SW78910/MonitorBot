@@ -42,7 +42,7 @@ class ScriptStatusResponse:
 
     def __init__(self) -> None:
         self.current_status: Optional[ScriptStatus] = None
-        self.script_type: Optional[BrowserScriptTypes] = None
+        self.script_type: Optional[str] = None
         self.retry_number: Optional[int] = None
         self.profile_uuid: Optional[str] = None
         self.profile_name: Optional[str] = None
@@ -81,7 +81,7 @@ class ScriptStatusResponse:
 
         payload: Dict[str, Any] = {
             "current_status": self.current_status.value,
-            "script_type": self.script_type.value,
+            "script_type": self.script_type,
             "retry_number": self.retry_number,
             "profile_uuid": self.profile_uuid,
             "profile_name": self.profile_name,

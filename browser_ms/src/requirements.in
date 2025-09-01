@@ -2,3 +2,4 @@ flask>=3.0
 flask-restful>=0.3.10
 pydantic[email]>=2.7
 kameleo.local-api-client>=4.1.0
+playwright>=1.55.0
