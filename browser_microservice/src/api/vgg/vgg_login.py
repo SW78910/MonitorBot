@@ -1,13 +1,11 @@
 from flask.views import MethodView, request
 from pydantic import ValidationError
-from error_handling.logging.logging_config import setup_logger
-from error_handling.logging.task_status import BrowserTaskStatus, TaskStatus
-from error_handling.custom_errors.browser_instance_error import BrowserInstanceError
-from core.kameleo_core.script_task_manager import ScriptTaskManager
-from schemas.script_input_schemas import VGGLoginBody
-from schemas.mapping.browser_script_types import BrowserScriptTypes
-from schemas.mapping.script_model_mapper import ScriptModelMapper
-from error_handling.custom_errors.api_error_handling import handle_server_errors
+from src.error_handling.logging.core_logging.logging_config import setup_logger
+from src.core.kameleo_core.script_task_manager import ScriptTaskManager
+from src.schemas.pydantic.script_schemas import VGGLoginBody
+from src.schemas.mapping.browser_script_types import BrowserScriptTypes
+from src.schemas.mapping.script_model_mapper import ScriptModelMapper
+from src.error_handling.custom_errors.api_error_handling import handle_server_errors
 
 log = setup_logger("api.vgg.login")
 
@@ -22,7 +20,7 @@ class VGGLoginPost(MethodView):
             schema = VGGLoginBody.model_validate(data)
         except Exception as e:
             log.exception(f"Validation of vgg checkout post schema failed - {e}")
-            return {f"Validation of vgg checkout post schema failed - {e}"}, 404
+            return {"Error": f"Validation of vgg checkout post schema failed - {e}"}, 404
 
         model_mapper = ScriptModelMapper(
             script_type=BrowserScriptTypes.VGG_LOGIN,

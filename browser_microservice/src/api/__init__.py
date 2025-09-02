@@ -30,7 +30,7 @@ def get_vgg_views() -> List[Tuple[Type[MethodView], str, str]]:
     ]
 
 
-def get_all_views() -> List[Tuple[Type[MethodView], str, str]]:
+def get_api_views() -> List[Tuple[Type[MethodView], str, str]]:
     """
     Aggregates all endpoint tuples for app registration.
     """

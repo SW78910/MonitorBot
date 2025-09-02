@@ -1,6 +1,6 @@
 from enum import Enum
 from typing import Any, Dict
-from error_handling.custom_errors.schema_validation_error import SchemaValidationError
+from src.error_handling.custom_errors.schema_validation_error import SchemaValidationError
 
 
 class BrowserScriptTypes(Enum):

@@ -1,8 +1,8 @@
 from typing import Optional, Literal, List, Dict, Any
 import uuid
 from pydantic import BaseModel, Field, field_validator, EmailStr, model_validator
-from error_handling.custom_errors.schema_validation_error import SchemaValidationError
-from schemas.pydantic.proxy_utils import parse_proxy_to_choice
+from src.error_handling.custom_errors.schema_validation_error import SchemaValidationError
+from src.schemas.pydantic.proxy_utils import parse_proxy_to_choice
 from pathlib import Path
 from kameleo.local_api_client.models import ProxyChoice
 

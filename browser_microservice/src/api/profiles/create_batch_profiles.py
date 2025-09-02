@@ -1,15 +1,15 @@
 from flask.views import MethodView, request
 from pydantic import ValidationError
-from error_handling.logging.logging_config import setup_logger
-from error_handling.custom_errors.browser_client_error import BrowserClientError
-from error_handling.custom_errors.api_error_handling import handle_server_errors
-from schemas.profile_create_schema import CreateBatchProfilesSchema
-from kameleo_core.kameleo_service import KameleoProfileService
+from src.error_handling.logging.core_logging.logging_config import setup_logger
+from src.error_handling.custom_errors.browser_client_error import BrowserClientError
+from src.error_handling.custom_errors.api_error_handling import handle_server_errors
+from src.schemas.pydantic.profile_schemas import CreateBatchProfilesSchema
+from src.core.kameleo_core.kameleo_profile_service import KameleoProfileService
 
 
-log = setup_logger("api.create_batch_profiles")
+log = setup_logger("api.profiles.create_batch_profiles")
 
-class ProfilesCreateBatchPost(MethodView):
+class CreateBatchProfilesPost(MethodView):
 
     @handle_server_errors
     def post(self):
@@ -21,7 +21,7 @@ class ProfilesCreateBatchPost(MethodView):
             schema = CreateBatchProfilesSchema.model_validate(data)
         except Exception as e:
             log.exception(f"Validation of incoming create batch profiles failed - {e}")
-            return {f"Validation of incoming create batch profiles failed - {e}"}, 404
+            return {"Error": f"Validation of incoming create batch profiles failed - {e}"}, 404
 
         # Setup these vars
         kameleo_service = KameleoProfileService()
@@ -36,7 +36,7 @@ class ProfilesCreateBatchPost(MethodView):
             fingerprints.extend(new_fps)
 
         # Create profiles
-        paired = list(zip(fingerprints, profiles))
+        paired = list(zip(fingerprints, schema.profiles_to_create))
         created_profiles = []
         for fingerprint, profile_to_create in paired:
             # Create profile

@@ -1,11 +1,11 @@
 from typing import Dict, Any
 
-from error_handling.custom_errors.browser_script_error import BrowserScriptError
-from error_handling.logging.response_types.script_status_response import ScriptStatusResponse, ScriptStatus
-from schemas.mapping.browser_script_types import BrowserScriptTypes
-from schemas.mapping.script_model_mapper import ScriptModelMapper
-from core.kameleo_core.playwright_script_runner import PlaywrightScriptRunner
-from config import PRODUCTION
+from src.error_handling.custom_errors.browser_script_error import BrowserScriptError
+from src.error_handling.logging.response_types.script_status_response import ScriptStatusResponse, ScriptStatus
+from src.schemas.mapping.browser_script_types import BrowserScriptTypes
+from src.schemas.mapping.script_model_mapper import ScriptModelMapper
+from src.core.kameleo_core.playwright_script_runner import PlaywrightScriptRunner
+from src.config import PRODUCTION
 
 
 class ScriptTaskManager:

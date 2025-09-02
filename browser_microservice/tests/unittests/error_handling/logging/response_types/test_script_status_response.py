@@ -2,9 +2,9 @@ import unittest
 from enum import Enum
 from typing import Dict, Any, Optional
 from uuid import UUID
-from error_handling.custom_errors.browser_script_error import BrowserScriptError
-from schemas.mapping.browser_script_types import BrowserScriptTypes
-from error_handling.logging.response_types.script_status_response import ScriptStatus, ScriptStatusResponse  
+from src.error_handling.custom_errors.browser_script_error import BrowserScriptError
+from src.schemas.mapping.browser_script_types import BrowserScriptTypes
+from src.error_handling.logging.response_types.script_status_response import ScriptStatus, ScriptStatusResponse  
 
 
 class TestScriptStatusFromStr(unittest.TestCase):

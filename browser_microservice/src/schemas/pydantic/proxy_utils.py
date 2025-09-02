@@ -1,7 +1,7 @@
 from typing import Any, Mapping, Optional
 from urllib.parse import urlparse
 from kameleo.local_api_client.models import ProxyChoice, Server
-from error_handling.custom_errors.schema_validation_error import SchemaValidationError
+from src.error_handling.custom_errors.schema_validation_error import SchemaValidationError
 
 # Only allow schemes commonly supported by providers/Kameleo
 _ALLOWED = {"http", "https", "socks", "socks5", "ssh"}

@@ -23,23 +23,8 @@ KAMELEO_PROTOCOL: str = os.getenv("KAMELEO_PROTOCOL", "http")
 KAMELEO_HTTP_ENDPOINT: str = f"http://{KAMELEO_IP}:{KAMELEO_PORT}"
 KAMELEO_WS_ENDPOINT: str = f"ws://{KAMELEO_IP}:{KAMELEO_PORT}"
 
-# Prefix string to tag and identify application-created profiles.
-APP_PROFILE_PREFIX: str = os.getenv("APP_PROFILE_PREFIX", "APP")
-
 # The pw bridge path when running a firefox client
 PW_BRIDGE_PATH: Optional[str] = os.getenv("PW_BRIDGE_PATH", None)
-
-# -------------------- Scripts --------------------
-# Base directory for your browser automation scripts.
-SCRIPTS_DIR: str = os.getenv("SCRIPTS_DIR", "./core/browser_scripts")
-
-# Explicit script paths (env-overridable)
-VGG_LOGIN_SCRIPT_PATH: str = os.getenv(
-    "VGG_LOGIN_SCRIPT_PATH", os.path.join(SCRIPTS_DIR, "vgg_login.py")
-)
-VGG_CHECKOUT_SCRIPT_PATH: str = os.getenv(
-    "VGG_CHECKOUT_SCRIPT_PATH", os.path.join(SCRIPTS_DIR, "vgg_checkout.py")
-)
 
 # -------------------- Fingerprint / Spoofing (unchanged) --------------------
 FINGERPRINT_CONFIG: Dict[str, List[str]] = {

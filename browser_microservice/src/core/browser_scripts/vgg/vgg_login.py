@@ -1,6 +1,6 @@
 from playwright.sync_api import Page, TimeoutError
-from error_handling.custom_errors.browser_script_error import BrowserScriptError
-from error_handling.logging.core_logging.logging_config import setup_logger
+from src.error_handling.custom_errors.browser_script_error import BrowserScriptError
+from src.error_handling.logging.core_logging.logging_config import setup_logger
 import uuid
 
 

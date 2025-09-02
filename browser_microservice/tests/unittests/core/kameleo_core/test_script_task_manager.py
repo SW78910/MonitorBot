@@ -2,12 +2,12 @@ import unittest
 from unittest.mock import MagicMock, patch
 import uuid
 from pydantic import SecretStr
-from error_handling.custom_errors.browser_script_error import BrowserScriptError
-from error_handling.logging.response_types.script_status_response import ScriptStatusResponse, ScriptStatus
-from schemas.mapping.browser_script_types import BrowserScriptTypes
-from schemas.mapping.script_model_mapper import ScriptModelMapper
-from schemas.pydantic.script_schemas import VGGLoginBody
-from core.kameleo_core.script_task_manager import ScriptTaskManager  
+from src.error_handling.custom_errors.browser_script_error import BrowserScriptError
+from src.error_handling.logging.response_types.script_status_response import ScriptStatusResponse, ScriptStatus
+from src.schemas.mapping.browser_script_types import BrowserScriptTypes
+from src.schemas.mapping.script_model_mapper import ScriptModelMapper
+from src.schemas.pydantic.script_schemas import VGGLoginBody
+from src.core.kameleo_core.script_task_manager import ScriptTaskManager  
 
 
 class TestScriptTaskManager(unittest.TestCase):
@@ -28,8 +28,8 @@ class TestScriptTaskManager(unittest.TestCase):
             model=self.model
         )
 
-    @patch('core.kameleo_core.script_task_manager.PRODUCTION', False)
-    @patch('core.kameleo_core.script_task_manager.PlaywrightScriptRunner')
+    @patch('src.core.kameleo_core.script_task_manager.PRODUCTION', False)
+    @patch('src.core.kameleo_core.script_task_manager.PlaywrightScriptRunner')
     def test_successful_run_first_attempt(self, MockRunner):
         mock_instance = MockRunner.return_value
         mock_instance.run_script.return_value = {"success": True}
@@ -49,8 +49,8 @@ class TestScriptTaskManager(unittest.TestCase):
             extra_preval_args=self.mapper.return_script_args()
         )
 
-    @patch('core.kameleo_core.script_task_manager.PRODUCTION', False)
-    @patch('core.kameleo_core.script_task_manager.PlaywrightScriptRunner')
+    @patch('src.core.kameleo_core.script_task_manager.PRODUCTION', False)
+    @patch('src.core.kameleo_core.script_task_manager.PlaywrightScriptRunner')
     def test_retry_success_on_second_attempt(self, MockRunner):
         mock_instance = MockRunner.return_value
         mock_instance.run_script.side_effect = [Exception("First failure"), {"success": True}]
@@ -62,8 +62,8 @@ class TestScriptTaskManager(unittest.TestCase):
         self.assertEqual(status.retry_number, 2)
         self.assertEqual(mock_instance.run_script.call_count, 2)
 
-    @patch('core.kameleo_core.script_task_manager.PRODUCTION', False)
-    @patch('core.kameleo_core.script_task_manager.PlaywrightScriptRunner')
+    @patch('src.core.kameleo_core.script_task_manager.PRODUCTION', False)
+    @patch('src.core.kameleo_core.script_task_manager.PlaywrightScriptRunner')
     def test_exhaust_retries_and_fail(self, MockRunner):
         mock_instance = MockRunner.return_value
         mock_instance.run_script.side_effect = Exception("Failure")

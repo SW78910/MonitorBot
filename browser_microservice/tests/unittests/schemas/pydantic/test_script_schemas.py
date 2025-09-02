@@ -2,8 +2,8 @@ import unittest
 from pydantic import ValidationError, SecretStr, HttpUrl
 import uuid
 import re
-from error_handling.custom_errors.schema_validation_error import SchemaValidationError
-from schemas.pydantic.script_schemas import ListingInfo, ScriptCommon, VGGLoginBody, VGGCheckoutBody
+from src.error_handling.custom_errors.schema_validation_error import SchemaValidationError
+from src.schemas.pydantic.script_schemas import ListingInfo, ScriptCommon, VGGLoginBody, VGGCheckoutBody
 
 
 class TestListingInfo(unittest.TestCase):

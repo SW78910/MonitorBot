@@ -8,14 +8,14 @@ from os import getenv, path
 from platform import system
 
 from kameleo.local_api_client import KameleoLocalApiClient
-from error_handling.custom_errors.browser_script_error import BrowserScriptError
-from schemas.mapping.browser_script_types import BrowserScriptTypes
-from config import KAMELEO_HTTP_ENDPOINT, KAMELEO_WS_ENDPOINT, PW_BRIDGE_PATH
+from src.error_handling.custom_errors.browser_script_error import BrowserScriptError
+from src.schemas.mapping.browser_script_types import BrowserScriptTypes
+from src.config import KAMELEO_HTTP_ENDPOINT, KAMELEO_WS_ENDPOINT, PW_BRIDGE_PATH
 from kameleo.local_api_client.models import BrowserSettings
 from playwright.sync_api import sync_playwright, Page
 
-from core.browser_scripts.vgg.vgg_login import VggLoginScript
-from core.browser_scripts.vgg.vgg_checkout import VggCheckoutScript
+from src.core.browser_scripts.vgg.vgg_login import VggLoginScript
+from src.core.browser_scripts.vgg.vgg_checkout import VggCheckoutScript
 
 
 class PlaywrightScriptRunner:

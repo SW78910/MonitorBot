@@ -2,7 +2,7 @@ from flask import Flask
 from flask_cors import CORS
 from flask_restful import Api
 from api import get_api_views  
-from error_handling.logging.logging_config import setup_logger
+from src.error_handling.logging.core_logging.logging_config import setup_logger
 
 app = Flask(__name__)
 api = Api(app)

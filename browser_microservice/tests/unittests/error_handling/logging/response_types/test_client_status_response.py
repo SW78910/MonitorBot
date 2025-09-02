@@ -1,8 +1,8 @@
 import unittest
 from enum import Enum
 from typing import Dict, Any, Optional
-from error_handling.custom_errors.browser_client_error import BrowserClientError
-from error_handling.logging.response_types.client_status_response import ClientState, ClientStatusResponse 
+from src.error_handling.custom_errors.browser_client_error import BrowserClientError
+from src.error_handling.logging.response_types.client_status_response import ClientState, ClientStatusResponse 
 
 
 class TestClientStatusResponse(unittest.TestCase):

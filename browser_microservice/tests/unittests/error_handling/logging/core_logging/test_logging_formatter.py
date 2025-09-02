@@ -4,8 +4,8 @@ import time
 import logging
 import sys
 from datetime import datetime, timezone
-from error_handling.logging.core_logging.json_formatter import JsonFormatter
-from error_handling.custom_errors.schema_validation_error import SchemaValidationError
+from src.error_handling.logging.core_logging.json_formatter import JsonFormatter
+from src.error_handling.custom_errors.schema_validation_error import SchemaValidationError
 
 
 class TestJsonFormatter(unittest.TestCase):

@@ -11,13 +11,25 @@ Then in the endpoint, we log specifc endpoint errors such as a validation error,
 
 The Kameleo SDK will raise automatically if the underlying api call returns a non 2xx code. When we have helper classes e.g. `PlaywrightScriptRunner` any helper methods we leave errors unhandled, and wrap caller code in a try/except to minimise need for error handling.
 
+## Kameleo Auth
+Kameleo auth is handled at the application level when you download Kameleo. You can download the GUI and login there, or download the CLI. 
+
+Authentication requires starting the CLI with your Kameleo account credentials (email and password). This logs you into your account, validates your license, and starts the local API server (typically on http://localhost:5050).
+
+On Windows you do this with the below -
+1. `cd C:\Users\<YOUR_USERNAME>\AppData\Local\Programs\Kameleo`
+2. `Kameleo.CLI.exe email=<YOUR_EMAIL> password=<YOUR_PASSWORD>`
+
+On MacOS you can do the below instead - 
+1. `cd /Applications/Kameleo.app/Contents/Resources/CLI/`
+2. `./Kameleo.CLI email=<YOUR_EMAIL> password=<YOUR_PASSWORD>`
+
 ## Testing
 So everything is unittested outside of the core Kameleo modules which use the Kameleo SDK. So the `KameleoProfileService` and `PlaywrightScriptRunner`, and our Playwright scripts we don't unittest. We just run integration tests on these. This could be changed in the future.
 
 ## Limitations
 A list of things to improve - 
 - We could unpack Kameleo errors into body, status before logging them. Currently we just log the `e`.
-- We need to direct the logs better with Systemd.
 - In our finally block of our playwright runner, we currently just print. We could log here, if we raise it overwrites the previous error.
 - Could have playwright scripts return a success message and return that in endpoint?
 
@@ -30,3 +42,7 @@ A list of things to add -
 - Upgrade profile endpoint (browser version).
 - Kernels, folders, cleaning a workspace (more Kameleo features).
 - A script to generate sample Kameleo logs.
+- We could add logging in into the checkout script. 
+- We need to direct the logs better with Systemd.
+- Add captcha logic to browser scripts
+

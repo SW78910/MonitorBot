@@ -1,9 +1,9 @@
 import unittest
 from pydantic import ValidationError
-from error_handling.custom_errors.schema_validation_error import SchemaValidationError
+from src.error_handling.custom_errors.schema_validation_error import SchemaValidationError
 from pathlib import Path
 import uuid
-from schemas.pydantic.profile_schemas import CreateProfileSchema, CreateBatchProfilesSchema, DeleteBatchProfilesSchema, UpdateProfileProxySchema, UpdateBatchProxiesSchema 
+from src.schemas.pydantic.profile_schemas import CreateProfileSchema, CreateBatchProfilesSchema, DeleteBatchProfilesSchema, UpdateProfileProxySchema, UpdateBatchProxiesSchema 
 from kameleo.local_api_client.models import ProxyChoice, Server
 
 

@@ -14,7 +14,7 @@ from kameleo.local_api_client.models import (
     ProfileStorageLocation,
 )
 from typing import Optional, Type, Any, Dict, List, Literal
-from error_handling.custom_errors.schema_validation_error import SchemaValidationError
+from src.error_handling.custom_errors.schema_validation_error import SchemaValidationError
 
 
 # -------- Spoofing Config -------- 

@@ -6,14 +6,14 @@ from kameleo.local_api_client.models import (
     ProxyChoice, Server, FingerprintPreview, ProfileResponse,
     ExportProfileRequest, ImportProfileRequest
 )
-from config import KAMELEO_HTTP_ENDPOINT, KAMELEO_WS_ENDPOINT, FINGERPRINT_CONFIG, SPOOFING_DICT
+from src.config import KAMELEO_HTTP_ENDPOINT, KAMELEO_WS_ENDPOINT, FINGERPRINT_CONFIG, SPOOFING_DICT
 
-from error_handling.logging.core_logging.logging_config import setup_logger
-from error_handling.custom_errors.browser_client_error import BrowserClientError
-from error_handling.logging.response_types.client_status_response import ClientStatusResponse, ClientState
+from src.error_handling.logging.core_logging.logging_config import setup_logger
+from src.error_handling.custom_errors.browser_client_error import BrowserClientError
+from src.error_handling.logging.response_types.client_status_response import ClientStatusResponse, ClientState
 
-from schemas.pydantic.profile_schemas import CreateProfileSchema
-from schemas.pydantic.kameleo_config_schemas import FingerprintConfig, SpoofingConfig
+from src.schemas.pydantic.profile_schemas import CreateProfileSchema
+from src.schemas.pydantic.kameleo_config_schemas import FingerprintConfig, SpoofingConfig
 
 
 class KameleoProfileService:
@@ -35,7 +35,7 @@ class KameleoProfileService:
         """
         try:
             validated_fingerprint_config = FingerprintConfig.model_validate(FINGERPRINT_CONFIG).model_dump() # May remove this
-            fps = self.client.earch_fingerprints(fingerprint=fingerprint)
+            fps = self.client.fingerprint.search_fingerprints(fingerprint=validated_fingerprint_config)
             return fps
 
         except Exception as e:

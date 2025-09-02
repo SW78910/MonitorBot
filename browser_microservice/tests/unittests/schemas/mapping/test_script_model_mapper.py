@@ -1,11 +1,11 @@
 import unittest
 import uuid
 from pydantic import SecretStr, HttpUrl
-from error_handling.logging.response_types.script_status_response import ScriptStatusResponse
-from error_handling.custom_errors.schema_validation_error import SchemaValidationError
-from schemas.pydantic.script_schemas import VGGLoginBody, VGGCheckoutBody, ListingInfo
-from schemas.mapping.browser_script_types import BrowserScriptTypes
-from schemas.mapping.script_model_mapper import ScriptModelMapper  
+from src.error_handling.logging.response_types.script_status_response import ScriptStatusResponse
+from src.error_handling.custom_errors.schema_validation_error import SchemaValidationError
+from src.schemas.pydantic.script_schemas import VGGLoginBody, VGGCheckoutBody, ListingInfo
+from src.schemas.mapping.browser_script_types import BrowserScriptTypes
+from src.schemas.mapping.script_model_mapper import ScriptModelMapper  
 
 
 class TestScriptModelMapper(unittest.TestCase):
