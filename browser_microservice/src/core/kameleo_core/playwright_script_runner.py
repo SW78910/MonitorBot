@@ -103,6 +103,7 @@ class PlaywrightScriptRunner:
 
     def spawn_browser(
             self,
+            playwright, # Playwright instance
             playwright_url: str,
             browser_type: Literal["chrome", "firefox"],
         ) -> Page:
@@ -110,34 +111,42 @@ class PlaywrightScriptRunner:
         Spawns the browser and returns the page object for later use. 
         Raising is fine - the parent handles it.
         """
-        with sync_playwright() as playwright:
-            if browser_type is "chrome":
-                browser = playwright.chromium.connect_over_cdp(endpoint_url=playwright_url)
-                context = browser.contexts[0]
-                page = context.new_page()
-                return page
+        if browser_type == "chrome":
+            browser = playwright.chromium.connect_over_cdp(endpoint_url=playwright_url)
+            # Wait for the default context (per Kameleo docs you should use the default one)
+            for _ in range(20):
+                if browser.contexts:
+                    break
+                time.sleep(0.25)
+            if not browser.contexts:
+                raise BrowserScriptError("No default context found after connecting via CDP")
+            context = browser.contexts[0]
+            return context.new_page()
 
-            elif browser_type is "firefox":
-                # The Playwright framework is not designed to connect to already running
-                # browsers. To overcome this limitation, a tool bundled with Kameleo, named
-                # pw-bridge will bridge the communication gap between the running Firefox
-                # instance and this playwright script.
-                # The exact path to the bridge executable is subject to change
-                if PW_BRIDGE_PATH == None and system() == 'Windows':
-                    pw_bridge_path = path.expandvars(r'%LOCALAPPDATA%\Programs\Kameleo\pw-bridge.exe')
-                elif PW_BRIDGE_PATH == None and system() == 'Darwin':
-                    pw_bridge_path = '/Applications/Kameleo.app/Contents/Resources/CLI/pw-bridge'
-                browser = playwright.firefox.launch_persistent_context(
-                    '',
-                    executable_path=pw_bridge_path,
-                    args=[f'-target {playwright_url}'],
-                    viewport=None)
+        elif browser_type == "firefox":
+            # The Playwright framework is not designed to connect to already running
+            # browsers. To overcome this limitation, a tool bundled with Kameleo, named
+            # pw-bridge will bridge the communication gap between the running Firefox
+            # instance and this playwright script.
+            # The exact path to the bridge executable is subject to change
+            if PW_BRIDGE_PATH == None and system() == 'Windows':
+                pw_bridge_path = path.expandvars(r'%LOCALAPPDATA%\Programs\Kameleo\pw-bridge.exe')
+            elif PW_BRIDGE_PATH == None and system() == 'Darwin':
+                pw_bridge_path = '/Applications/Kameleo.app/Contents/Resources/CLI/pw-bridge'
+            browser = playwright.firefox.launch_persistent_context(
+                '',
+                executable_path=pw_bridge_path,
+                args=[f'-target {playwright_url}'],
+                viewport=None)
 
-                # Kameleo will open the a new page in the default browser context.
-                # Note - DO NOT recommend using multiple browser contexts, as this might interfere
-                # with Kameleo's browser fingerprint modification features.
-                page = browser.new_page()
-                return page
+            # Kameleo will open the a new page in the default browser context.
+            # Note - DO NOT recommend using multiple browser contexts, as this might interfere
+            # with Kameleo's browser fingerprint modification features.
+            page = browser.new_page()
+            return page
+            
+        else:
+            raise BrowserScriptError(f"Unsupported browser_type: {browser_type}")
 
     def run_script(self, script_type: BrowserScriptTypes, headless: bool, extra_preval_args: Dict[str, Any]) -> Dict[str, bool]:
         """
@@ -153,15 +162,17 @@ class PlaywrightScriptRunner:
 
             # Run script
             playwright_url = f"{KAMELEO_WS_ENDPOINT}/playwright/{extra_preval_args['profile_uuid']}"
-            page = self.spawn_browser(
-                playwright_url=playwright_url,
-                browser_type=browser_type
-            )
-            success_message = self.call_correct_script(
-                page=page,
-                script_type=script_type,
-                script_args=extra_preval_args
-            )
+            with sync_playwright() as playwright:
+                page = self.spawn_browser(
+                    playwright=playwright,
+                    playwright_url=playwright_url,
+                    browser_type=browser_type
+                )
+                success_message = self.call_correct_script(
+                    page=page,
+                    script_type=script_type,
+                    script_args=extra_preval_args
+                )
 
             return {
                 "success": True,
