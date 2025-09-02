@@ -27,6 +27,6 @@ class VGGCheckoutPost(MethodView):
             model=schema
         )
         script_task_manager = ScriptTaskManager()
-        script_status_response = script_task_manager.run_script_task(script_model_mapper=model_mapper)
+        script_response = script_task_manager.run_script_task(script_model_mapper=model_mapper)
 
-        return {"status": script_status_response.to_json()}, 201
+        return script_response, 201

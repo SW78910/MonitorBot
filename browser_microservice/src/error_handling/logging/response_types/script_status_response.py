@@ -70,13 +70,13 @@ class ScriptStatusResponse:
         if (
             self.current_status is None
             or self.script_type is None
-            or self.retry_number is None
+            # or self.retry_number is None
             or self.profile_uuid is None
             or self.profile_name is None
             or self.email is None
         ):
             raise BrowserScriptError(
-                "ScriptStatusResponse.to_json requires current_status, action, and script_type to be set"
+                "ScriptStatusResponse.to_json requires required fields to be set"
             )
 
         payload: Dict[str, Any] = {

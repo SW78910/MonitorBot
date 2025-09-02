@@ -21,7 +21,7 @@ class ScriptTaskManager:
     def run_script_task(
         self,
         script_model_mapper: ScriptModelMapper
-    ) -> ScriptStatusResponse:
+    ) -> Dict[str, Any]:
         """
         Loops through retries, calls playwright runner, runs the script appropriately.
         """
@@ -33,7 +33,7 @@ class ScriptTaskManager:
         retries = getattr(script_model_mapper.model, "retries", 2)
 
         try:
-            for attempt in range(1, retries):
+            for attempt in range(1, retries + 1):
                 status.retry_number = attempt
                 status.current_status = ScriptStatus.PENDING
                 status.log_success(f"Starting script execution - Attempt {attempt} of {retries} retries")
@@ -52,12 +52,19 @@ class ScriptTaskManager:
                             extra_preval_args=script_model_mapper.return_script_args()
                         )
                         
-                    if result["success"] != True:
-                        raise BrowserScriptError("Script runner run_script fn didn't throw but didn't return success dict")
+                    if result["success"] != True or not result["success_message"]:
+                        raise BrowserScriptError("Script runner run_script fn didn't throw but didn't return correct success dict")
 
                     status.current_status = ScriptStatus.SUCCESS
-                    status.log_success(f"Script executed successfully - Attempt {attempt} of {retries} retries")
-                    return status
+                    status.log_success(
+                        f"Script executed successfully - Attempt {attempt} of {retries} retries",
+                    )
+                    return_dict = {
+                        "script_success_message": result["success_message"],
+                        "status_object": status.to_json()
+                    }
+                    status.wipe_self()
+                    return return_dict
 
                 except Exception as e:
                     status.current_status = ScriptStatus.FAILURE

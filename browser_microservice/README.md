@@ -27,11 +27,14 @@ On MacOS you can do the below instead -
 ## Testing
 So everything is unittested outside of the core Kameleo modules which use the Kameleo SDK. So the `KameleoProfileService` and `PlaywrightScriptRunner`, and our Playwright scripts we don't unittest. We just run integration tests on these. This could be changed in the future.
 
+When testing our scripts, as a prerequisite they require a setup kameleo profile, and of course a pre-existing account. Checkout requires the profile previously be logged into. Also, if PRODUCTION=FALSE we run the scripts in headful mode, and don't do the final checkout in the case of the checkout script.
+
+The tests require sensitive account info for the vgg account to be set in the env variables to run.
+
 ## Limitations
 A list of things to improve - 
 - We could unpack Kameleo errors into body, status before logging them. Currently we just log the `e`.
 - In our finally block of our playwright runner, we currently just print. We could log here, if we raise it overwrites the previous error.
-- Could have playwright scripts return a success message and return that in endpoint?
 
 ## Future to add
 A list of things to add -

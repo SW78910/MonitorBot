@@ -42,7 +42,7 @@ class PlaywrightScriptRunner:
         Should naturally raise, which is fine as it'll be caught in the try/except block of `run_script()`. 
         """
         profile_dict = self.client.profile.read_profile(profile_id=profile_uuid).to_dict()
-        browser_type = profile_dict["fingerprint"]["browser"]
+        browser_type = profile_dict["fingerprint"]["browser"]["product"]
         if browser_type not in ["chrome", "firefox"]:
             raise BrowserScriptError("Error when running script - Browser type of profile unknown")
         
@@ -67,10 +67,11 @@ class PlaywrightScriptRunner:
         page: Page, 
         script_type: BrowserScriptTypes, 
         script_args: Dict[str, Any]
-    ) -> None:
+    ) -> str:
         """
         Runs the correct script with the correct args. 
         Raising an error is fine because it will be handled by the parent.
+        Returns the finished message of the playwright script.
         """ 
         if script_type == BrowserScriptTypes.VGG_LOGIN:
             script_class = VggLoginScript(
@@ -156,14 +157,15 @@ class PlaywrightScriptRunner:
                 playwright_url=playwright_url,
                 browser_type=browser_type
             )
-            self.call_correct_script(
+            success_message = self.call_correct_script(
                 page=page,
                 script_type=script_type,
                 script_args=extra_preval_args
             )
 
             return {
-                "success": True
+                "success": True,
+                "success_message": success_message
             }
         
         except Exception as e:
