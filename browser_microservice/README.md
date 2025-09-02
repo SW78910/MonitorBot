@@ -19,6 +19,7 @@ A list of things to improve -
 - We could unpack Kameleo errors into body, status before logging them. Currently we just log the `e`.
 - We need to direct the logs better with Systemd.
 - In our finally block of our playwright runner, we currently just print. We could log here, if we raise it overwrites the previous error.
+- Could have playwright scripts return a success message and return that in endpoint?
 
 ## Future to add
 A list of things to add -
@@ -29,4 +30,3 @@ A list of things to add -
 - Upgrade profile endpoint (browser version).
 - Kernels, folders, cleaning a workspace (more Kameleo features).
 - A script to generate sample Kameleo logs.
-- Could have playwright scripts return a success message and return that in endpoint?

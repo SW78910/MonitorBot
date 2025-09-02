@@ -59,22 +59,31 @@ class ScriptModelMapper:
         return status
 
     def return_script_args(self) -> Dict[str, Any]:
+        """
+        This is how we return the script args from the input schemas. This is the only place we need to think about
+        converting between the two.
+        """
         if self.script_type.value == "VGG_CHECKOUT" and isinstance(self.model, VGGCheckoutBody):
             m: VGGCheckoutBody = self.model  # type: ignore[assignment]
             return {
                 "profile_uuid": str(m.profile_uuid),
-                "listing_info": m.listing_info,
                 "last_four_digits": m.last_four_digits,
                 "cvv": m.cvv,
                 "email": m.email,
-                "password": m.password,
+                "password": m.password.get_secret_value(),
+                "url": str(m.listing_info.url),
+                "listing_id": m.listing_info.listing_id,
+                "event_id": m.listing_info.event_id,
+                "category_id": m.listing_info.category_id,
+                "min_price": m.listing_info.min_price,
+                "ticket_quantity": m.listing_info.ticket_quantity
             }
         elif self.script_type.value == "VGG_LOGIN" and isinstance(self.model, VGGLoginBody):
             m: VGGLoginBody = self.model  # type: ignore[assignment]
             return {
                 "profile_uuid": str(m.profile_uuid),
                 "email": m.email,
-                "password": m.password,
+                "password": m.password.get_secret_value(),
             }
         else:
             raise SchemaValidationError(

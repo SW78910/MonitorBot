@@ -28,6 +28,7 @@ class TestScriptTaskManager(unittest.TestCase):
             model=self.model
         )
 
+    @patch('core.kameleo_core.script_task_manager.PRODUCTION', False)
     @patch('core.kameleo_core.script_task_manager.PlaywrightScriptRunner')
     def test_successful_run_first_attempt(self, MockRunner):
         mock_instance = MockRunner.return_value
@@ -42,8 +43,13 @@ class TestScriptTaskManager(unittest.TestCase):
         self.assertEqual(status.profile_uuid, str(self.profile_uuid))
         self.assertEqual(status.profile_name, self.profile_name)
         self.assertEqual(status.email, self.email)
-        mock_instance.run_script.assert_called_once_with(headless=False, extra_preval_args=self.mapper.return_script_args())
+        mock_instance.run_script.assert_called_once_with(
+            script_type=self.mapper.script_type,
+            headless=False, 
+            extra_preval_args=self.mapper.return_script_args()
+        )
 
+    @patch('core.kameleo_core.script_task_manager.PRODUCTION', False)
     @patch('core.kameleo_core.script_task_manager.PlaywrightScriptRunner')
     def test_retry_success_on_second_attempt(self, MockRunner):
         mock_instance = MockRunner.return_value
@@ -56,6 +62,7 @@ class TestScriptTaskManager(unittest.TestCase):
         self.assertEqual(status.retry_number, 2)
         self.assertEqual(mock_instance.run_script.call_count, 2)
 
+    @patch('core.kameleo_core.script_task_manager.PRODUCTION', False)
     @patch('core.kameleo_core.script_task_manager.PlaywrightScriptRunner')
     def test_exhaust_retries_and_fail(self, MockRunner):
         mock_instance = MockRunner.return_value

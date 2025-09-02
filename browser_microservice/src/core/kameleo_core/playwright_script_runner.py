@@ -15,6 +15,7 @@ from kameleo.local_api_client.models import BrowserSettings
 from playwright.sync_api import sync_playwright, Page
 
 from core.browser_scripts.vgg.vgg_login import VggLoginScript
+from core.browser_scripts.vgg.vgg_checkout import VggCheckoutScript
 
 
 class PlaywrightScriptRunner:
@@ -75,14 +76,30 @@ class PlaywrightScriptRunner:
             script_class = VggLoginScript(
                 page=page,
                 email=script_args["email"],
-                password=script_args["password"]
+                password=script_args["password"],
                 profile_uuid=script_args["profile_uuid"]
             )
             script_class.run()
 
         elif script_type == BrowserScriptTypes.VGG_CHECKOUT:
+            script_class = VggCheckoutScript(
+                page=page,
+                profile_uuid=script_args["profile_uuid"],
+                email=script_args["email"],
+                password=script_args["password"],
+                last_four_digits=script_args["last_four_digits"],
+                cvv=script_args["cvv"],
+                url=script_args["url"],
+                listing_id=script_args["listing_id"],
+                event_id=script_args["event_id"],
+                category_id=script_args["category_id"],
+                min_price=script_args["min_price"],
+                ticket_quantity=script_args["ticket_quantity"]
+            )
+            script_class.run()
+        
+        return
 
-    
     def spawn_browser(
             self,
             playwright_url: str,

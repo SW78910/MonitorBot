@@ -79,7 +79,7 @@ class TestScriptModelMapper(unittest.TestCase):
         self.assertIsNone(status.current_status)
         self.assertIsNone(status.retry_number)
         expected_extra = {
-            "listing_info": self.listing_info.model_dump(),
+            "listing_info": self.listing_info,
             "last_four_digits": self.last_four,
         }
         self.assertEqual(status.extra, expected_extra)
@@ -98,17 +98,22 @@ class TestScriptModelMapper(unittest.TestCase):
         args = mapper.return_script_args()
         self.assertEqual(args["profile_uuid"], str(self.profile_uuid))
         self.assertEqual(args["email"], self.email)
-        self.assertEqual(args["password"], self.password)
+        self.assertEqual(args["password"], self.password.get_secret_value())
 
     def test_return_script_args_checkout(self):
         mapper = ScriptModelMapper(BrowserScriptTypes.VGG_CHECKOUT, self.checkout_model)
         args = mapper.return_script_args()
         self.assertEqual(args["profile_uuid"], str(self.profile_uuid))
-        self.assertEqual(args["listing_info"].model_dump(), self.listing_info.model_dump())
         self.assertEqual(args["last_four_digits"], self.last_four)
         self.assertEqual(args["cvv"], self.cvv)
         self.assertEqual(args["email"], self.email)
-        self.assertEqual(args["password"], self.password)
+        self.assertEqual(args["password"], self.password.get_secret_value())
+        self.assertEqual(args["url"], str(self.listing_info.url))
+        self.assertEqual(args["listing_id"], self.listing_info.listing_id)
+        self.assertEqual(args["event_id"], self.listing_info.event_id)
+        self.assertEqual(args["category_id"], self.listing_info.category_id)
+        self.assertEqual(args["min_price"], self.listing_info.min_price)
+        self.assertEqual(args["ticket_quantity"], self.listing_info.ticket_quantity)
 
     def test_return_script_args_mismatch_raises(self):
         mapper = ScriptModelMapper(BrowserScriptTypes.VGG_CHECKOUT, self.login_model)
