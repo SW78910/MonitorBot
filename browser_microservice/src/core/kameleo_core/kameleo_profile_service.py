@@ -34,8 +34,11 @@ class KameleoProfileService:
         We raise here because this is a helper method, so we want errors to bubble up.
         """
         try:
-            validated_fingerprint_config = FingerprintConfig.model_validate(FINGERPRINT_CONFIG).model_dump() # May remove this
-            fps = self.client.fingerprint.search_fingerprints(fingerprint=validated_fingerprint_config)
+            config_dict = FingerprintConfig.model_validate(FINGERPRINT_CONFIG).model_dump()
+            for key, value in config_dict.items():
+                if isinstance(value, list):
+                    config_dict[key] = ','.join(value)
+            fps = self.client.fingerprint.search_fingerprints(**config_dict)
             return fps
 
         except Exception as e:
@@ -45,7 +48,7 @@ class KameleoProfileService:
             self.client_status.wipe_self()
             raise BrowserClientError(f"Failure searching fingerprints - {e}")
 
-    # ---------- Profile Helpers ----------
+    # ---------- Batch Profile Creation ----------
 
     def create_profile(self, body: CreateProfileSchema, fingerprint: FingerprintPreview) -> ClientStatusResponse:
         """
@@ -54,21 +57,48 @@ class KameleoProfileService:
         """
         try: 
             profile_name = f"{body.customer_name}_{body.profile_email}"
-            validated_spoofing_dict = SpoofingConfig.model_validate(SPOOFING_DICT).model_dump() 
+            validated_spoofing = SpoofingConfig.model_validate(SPOOFING_DICT)
+            spoofing_dict = validated_spoofing.model_dump(mode='json')
+
+            # Wrap choice fields with {'value': value}
+            choice_keys = {
+                'webgl_meta', 'timezone', 'geolocation', 'web_rtc', 'screen',
+                'device_memory', 'hardware_concurrency'
+            }
+            for key in choice_keys:
+                if key in spoofing_dict:
+                    spoofing_dict[key] = {'value': spoofing_dict[key]}
+
             req = CreateProfileRequest(
                 fingerprint_id=fingerprint.id,
                 name=profile_name,
-                **validated_spoofing_dict,
+                proxy=body.proxy,
+                **spoofing_dict,
             )
             profile: ProfileResponse = self.client.profile.create_profile(req)
+            profile_dict = profile.to_dict()
+
+            condensed_fingerprint = {
+                "id": profile_dict.get("fingerprint").get("id"),
+                "browser": profile_dict.get("fingerprint").get("browser"),
+                "os": profile_dict.get("fingerprint").get("os"),
+                "device": profile_dict.get("fingerprint").get("device"),
+                "resolution": profile_dict.get("fingerprint").get("resolution"),
+                "geoLocation": profile_dict.get("fingerprint").get("geoLocation"),
+                "userAgent": profile_dict.get("fingerprint").get("userAgent"),
+                "webglMeta": profile_dict.get("fingerprint").get("webglMeta"),
+                "version": profile_dict.get("fingerprint").get("version"),
+                "num_fonts": len(profile_dict.get("fingerprint").get("fonts", []))
+            }
+            profile_dict["fingerprint"] = condensed_fingerprint
 
             logging_extra_info = {
                 "customer_name": body.customer_name,
                 "profile_email": body.profile_email,
-                "created_profile": profile.to_dict()
+                "created_profile": profile_dict
             }
             self.client_status.current_status = ClientState.SUCCESS
-            self.client_status.action = "creating_profile"
+            self.client_status.action = "profile_creation"
             self.client_status.profile_uuid = profile.id
             self.client_status.profile_name = profile.name
             self.client_status.log_success(
@@ -80,18 +110,55 @@ class KameleoProfileService:
 
         except Exception as e:
             self.client_status.current_status = ClientState.FAILURE
-            self.client_status.action = "creating_profile"
+            self.client_status.action = "profile_creation"
             self.client_status.log_exception(
                 message=f"Failed to create profile - {e}",
                 extra={
                     "customer_name": body.customer_name,
                     "profile_email": body.profile_email,
                     "proxy": body.proxy.to_dict(),
-                    "fingerprint": fingerprint.to_dict()
+                    "fingerprint_info": {
+                        "id": fingerprint.to_dict().get("id"),
+                        "browser": fingerprint.to_dict().get("browser"),
+                        "os": fingerprint.to_dict().get("os"),
+                        "device": fingerprint.to_dict().get("device"),
+                        "resolution": fingerprint.to_dict().get("resolution"),
+                        "geoLocation": fingerprint.to_dict().get("geoLocation"),
+                        "userAgent": fingerprint.to_dict().get("userAgent"),
+                        "webglMeta": fingerprint.to_dict().get("webglMeta"),
+                        "version": fingerprint.to_dict().get("version"),
+                        "num_fonts": len(fingerprint.to_dict().get("fonts", []))
+                    }
                 }
             )
-            raise BrowserClientError(f"Failed to create profile - {e}")
+        raise BrowserClientError(f"Failed to create profile - {e}")
 
+    def create_batch_profiles(self, profiles_to_create: List[CreateProfileSchema]) -> List[Dict[str, Any]]:
+        """
+        Create a batch of profiles using fingerprints fetched in batches, taking the first 10 newest from each search.
+        """
+        num_needed = len(profiles_to_create)
+        fingerprints: List[FingerprintPreview] = []
+
+        while len(fingerprints) < num_needed:
+            new_fps = self.search_fingerprints()
+            if not new_fps:
+                break
+            fingerprints.extend(new_fps[:10])  # Take first 10 (newest versions first)
+
+        if len(fingerprints) < num_needed:
+            raise BrowserClientError(f"Could not fetch enough fingerprints. Got {len(fingerprints)}, needed {num_needed}")
+
+        # Pair and create
+        created_statuses: List[ClientStatusResponse] = []
+        for fp, body in zip(fingerprints, profiles_to_create):
+            status = self.create_profile(body=body, fingerprint=fp)
+            created_statuses.append(status.to_json())
+            self.client_status.wipe_self()
+
+        return created_statuses
+
+    # ---------- Profile Helpers ----------
 
     def update_profile_proxy(self, profile_uuid: str, new_proxy: ProxyChoice) -> ClientStatusResponse:
         """

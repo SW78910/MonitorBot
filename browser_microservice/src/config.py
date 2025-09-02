@@ -29,7 +29,7 @@ PW_BRIDGE_PATH: Optional[str] = os.getenv("PW_BRIDGE_PATH", None)
 # -------------------- Fingerprint / Spoofing (unchanged) --------------------
 FINGERPRINT_CONFIG: Dict[str, List[str]] = {
     "device_type": ["desktop"],
-    "os_family": ["windows", "macos", "linux", "android", "ios"],
+    "os_family": ["windows", "macos", "linux"],
     "browser_product": ["chrome", "firefox"],
 }
 

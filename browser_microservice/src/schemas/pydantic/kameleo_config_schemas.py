@@ -37,7 +37,7 @@ class SpoofingConfig(BaseModel):
             "webRtc": "automatic",
             "screen": "automatic",
             "fonts": "automatic",
-            "audio": "automatic",
+            "audio": "noise",
             "storage": "local",
             "deviceMemory": "automatic",
             "hardwareConcurrency": "automatic",

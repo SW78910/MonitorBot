@@ -114,6 +114,7 @@ class ClientStatusResponse:
         instance is to be refreshed on a per use basis.
         """
         if extra:
-            self.extra = extra
+            # Filter past "extra" key due to kwargs
+            self.extra = extra["extra"]
         ctx = self.to_json()
         return ctx
