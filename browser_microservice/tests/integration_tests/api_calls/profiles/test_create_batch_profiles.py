@@ -17,14 +17,11 @@ class TestProfilesCreateBatchPost(TestCase):
     """
     Integration tests for POST /v1/profiles/batch/create/post
     """
-
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.urls = URLs()
-        cls.endpoint = cls.urls.profiles + "/batch/create/post"
-        cls.helper = KameleoUtils()
-
     def setUp(self) -> None:
+        self.urls = URLs()
+        self.endpoint = self.urls.profiles + "/batch/create/post"
+        self.helper = KameleoUtils()
+
         try:
             self.helper.clean_workspace()
         except RuntimeError as e:

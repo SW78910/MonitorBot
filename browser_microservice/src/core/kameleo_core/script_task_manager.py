@@ -39,18 +39,19 @@ class ScriptTaskManager:
                 status.log_success(f"Starting script execution - Attempt {attempt} of {retries} retries")
 
                 try:
-                    if PRODUCTION:
-                        result = playwright_script_runner.run_script(
-                            script_type=script_model_mapper.script_type,
-                            headless=True, 
-                            extra_preval_args=script_model_mapper.return_script_args()
-                        )
-                    else:
-                        result = playwright_script_runner.run_script(
-                            script_type=script_model_mapper.script_type,
-                            headless=False, 
-                            extra_preval_args=script_model_mapper.return_script_args()
-                        )
+                    # Headful mode not maintained as well as headless
+                    # if PRODUCTION:
+                    #     result = playwright_script_runner.run_script(
+                    #         script_type=script_model_mapper.script_type,
+                    #         headless=True, 
+                    #         extra_preval_args=script_model_mapper.return_script_args()
+                    #     )
+                    # else:
+                    result = playwright_script_runner.run_script(
+                        script_type=script_model_mapper.script_type,
+                        headless=False, 
+                        extra_preval_args=script_model_mapper.return_script_args()
+                    )
                         
                     if result["success"] != True or not result["success_message"]:
                         raise BrowserScriptError("Script runner run_script fn didn't throw but didn't return correct success dict")

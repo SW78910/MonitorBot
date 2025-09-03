@@ -73,7 +73,6 @@ class ScriptModelMapper:
                 "url": str(m.listing_info.url),
                 "listing_id": m.listing_info.listing_id,
                 "event_id": m.listing_info.event_id,
-                "category_id": m.listing_info.category_id,
                 "min_price": m.listing_info.min_price,
                 "ticket_quantity": m.listing_info.ticket_quantity
             }

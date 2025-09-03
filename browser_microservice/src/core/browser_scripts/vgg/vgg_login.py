@@ -1,18 +1,26 @@
 from playwright.sync_api import Page, TimeoutError
 from src.error_handling.custom_errors.browser_script_error import BrowserScriptError
 from src.error_handling.logging.core_logging.logging_config import setup_logger
-import uuid
-import random
-import time
-
+import uuid, random, time, math
 
 log = setup_logger("browser_scripts.vgg.login")
 
+# ----------------------------
+# Human-ish timing parameters (all sub ~1.2s)
+# ----------------------------
+MICRO   = (0.07, 0.13)
+SHORT   = (0.14, 0.30)
+MEDIUM  = (0.24, 0.58)
+
+def _sleep(a_b): time.sleep(random.uniform(*a_b))
+def _maybe(p: float) -> bool: return random.random() < p
+def _ease_in_out_cubic(t: float) -> float:
+    return 4*t*t*t if t < 0.5 else 1 - pow(-2*t+2, 3)/2
+
 class VggLoginScript:
     """
-    Handles synchronous Playwright-based login to viagogo.co.uk.
-    Navigates, accepts cookies, checks login status, and performs login if needed.
-    Raises BrowserScriptError on failures.
+    Same flow/selectors. Humanized: slower, chunked typing; cookies before any scroll;
+    smooth segmented scrolls (quick), gentle mouse movement. No long idle waits.
     """
 
     def __init__(self, page: Page, email: str, password: str, profile_uuid: str) -> None:
@@ -21,172 +29,254 @@ class VggLoginScript:
         self.password = password
         self.profile_uuid = profile_uuid
         self.script_uuid = str(uuid.uuid4())
+        self._cursor = (random.uniform(20, 120), random.uniform(20, 120))
+
+    # ------------- human helpers -------------
+
+    def _type_natural(self, text: str, base_ms=(95, 165), chunk_pause=SHORT) -> None:
+        """
+        Slower, human-y typing:
+        - per-key delay 95–165ms (password a bit slower),
+        - small hesitations before '@' and '.',
+        - brief chunk pauses every 3–6 chars,
+        - micro jitter between some keys.
+        """
+        chunk_every = random.randint(3, 6)
+        for i, ch in enumerate(text, 1):
+            if ch in ("@", ".") and _maybe(0.55):
+                _sleep(MEDIUM)  # short hesitation for special chars
+            self.page.keyboard.type(ch, delay=random.randint(*base_ms))
+            if _maybe(0.18):
+                _sleep(MICRO)   # micro jitter between some keys
+            if i % chunk_every == 0 and _maybe(0.7):
+                _sleep(chunk_pause)
+                chunk_every = random.randint(3, 6)  # re-randomize chunking
+
+    def _move_mouse_to_box_center(self, box, jitter_ratio=0.25) -> None:
+        """Curve-ish movement in small hops; total motion sub ~0.6s."""
+        if not box: return
+        tx = box["x"] + box["width"]  * random.uniform(0.38, 0.62)
+        ty = box["y"] + box["height"] * random.uniform(0.38, 0.62)
+        sx, sy = self._cursor
+        mx = (sx + tx) / 2 + random.uniform(-36, 36)
+        my = (sy + ty) / 2 + random.uniform(-36, 36)
+
+        steps_1 = random.randint(10, 15)
+        steps_2 = random.randint(12, 18)
+        for i in range(steps_1):
+            t = _ease_in_out_cubic((i+1)/steps_1)
+            self.page.mouse.move(sx + (mx - sx)*t, sy + (my - sy)*t)
+            _sleep((0.01, 0.02))
+        for i in range(steps_2):
+            t = _ease_in_out_cubic((i+1)/steps_2)
+            self.page.mouse.move(mx + (tx - mx)*t, my + (ty - my)*t)
+            _sleep((0.01, 0.02))
+
+        if _maybe(0.35):  # tiny end jitter sometimes
+            for _ in range(random.randint(2, 3)):
+                jx = tx + random.uniform(-box["width"]*jitter_ratio*0.04,  box["width"]*jitter_ratio*0.04)
+                jy = ty + random.uniform(-box["height"]*jitter_ratio*0.04, box["height"]*jitter_ratio*0.04)
+                self.page.mouse.move(jx, jy); _sleep((0.01, 0.02))
+
+        self._cursor = (tx, ty)
+        _sleep(SHORT)
+
+    def _move_mouse_to(self, locator) -> None:
+        box = locator.bounding_box(timeout=5000)
+        if box: self._move_mouse_to_box_center(box)
+
+    def _smooth_wheel(self, total_delta: float) -> None:
+        """Segmented smooth wheel with bell-shaped micro-pauses; quick overall."""
+        steps = random.randint(14, 22)
+        per = total_delta / steps
+        for i in range(steps):
+            self.page.mouse.wheel(0, per)
+            phase = i / max(1, steps - 1)
+            base = 0.012 + 0.022 * (1 - abs(phase - 0.5) * 2)  # slightly longer mid-scroll
+            jitter = random.uniform(-0.006, 0.008)
+            time.sleep(max(0.0, base + jitter))
+        _sleep(SHORT)
+
+    def _human_scroll_sequence(self) -> None:
+        """
+        Down in short segments with small pauses, maybe another down,
+        tiny reverse nudge, then controlled return to top. Fast but human.
+        """
+        self._smooth_wheel(random.uniform(480, 840))
+        if _maybe(0.55): self._smooth_wheel(random.uniform(280, 620))
+        _sleep(SHORT)
+        if _maybe(0.33): self._smooth_wheel(random.uniform(-110, -230))
+        curr = self.page.evaluate("() => window.scrollY")
+        if curr and curr > 0:
+            remaining = -curr
+            for _ in range(random.randint(2, 3)):
+                part = remaining * random.uniform(0.4, 0.6)
+                self._smooth_wheel(part); remaining -= part
+            if abs(remaining) > 6: self._smooth_wheel(remaining)
+        _sleep(SHORT)
+
+    # ------------- flow -------------
 
     def navigate_to_site(self) -> None:
-        """Navigate to the viagogo homepage."""
-        log.info("Navigating to viagogo.co.uk", extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
-        self.page.goto("https://www.viagogo.co.uk/")
-        time.sleep(random.uniform(1, 2))  # Human-like pause after loading
-        self.random_scroll()
-
-    def random_scroll(self) -> None:
-        """Perform a random scroll to mimic human behavior."""
-        scroll_amount = random.uniform(50, 300)
-        self.page.evaluate(f"window.scrollBy(0, {scroll_amount});")
-        time.sleep(random.uniform(0.5, 1.5))
+        log.info("Navigating to viagogo.co.uk",
+                 extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+        # No scrolling here — we'll accept cookies first.
+        self.page.goto("https://www.viagogo.co.uk/", wait_until="domcontentloaded")
+        _sleep(SHORT)
 
     def accept_cookies(self) -> None:
-        """Accept cookies if the banner is present."""
-        log.info("Checking for cookie banner", extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
-        cookie_selector = 'button[data-testid="cookie-compliance-allow-all-button"]'
+        log.info("Checking for cookie banner",
+                 extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         try:
-            self.page.wait_for_selector(cookie_selector, timeout=10000)
-            cookie_locator = self.page.locator(cookie_selector)
-            self.simulate_mouse_move(cookie_locator)
-            cookie_locator.click()
-            log.info("Cookies accepted", extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+            cookie_selector = 'button[data-testid="cookie-compliance-allow-all-button"]'
+            self.page.wait_for_selector(cookie_selector, timeout=12000)
+            btn = self.page.locator(cookie_selector)
+            self._move_mouse_to(btn)
+            btn.click()
+            log.info("Cookies accepted",
+                     extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+            _sleep(SHORT)
         except TimeoutError:
-            log.info("No cookie banner found, proceeding", extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+            log.info("No cookie banner found, proceeding",
+                     extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
 
-    def simulate_mouse_move(self, locator) -> None:
-        """Simulate human-like mouse movement to the element."""
-        try:
-            box = locator.bounding_box(timeout=5000)
-            if box:
-                x = box['x'] + random.uniform(0, box['width'] / 2)
-                y = box['y'] + random.uniform(0, box['height'] / 2)
-                self.page.mouse.move(x, y, steps=random.randint(10, 30))
-                time.sleep(random.uniform(0.2, 0.5))
-        except Exception as e:
-            log.warning(f"Failed to simulate mouse move: {e}", extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+    def simulate_human_mouse_to_element(self, locator) -> None:
+        # keep public method for compatibility
+        self._move_mouse_to(locator)
 
     def check_if_logged_in(self) -> bool:
-        """Check if already logged in; if not, click sign in. Returns True if logged in."""
-        log.info("Checking login status", extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+        log.info("Checking login status",
+                 extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         try:
-            self.page.wait_for_selector('a[href="https://my.viagogo.co.uk/profile"]', timeout=5000)
-            log.info("Already logged in", extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+            self.page.wait_for_selector('a[href="https://my.viagogo.co.uk/profile"]', timeout=6000)
+            log.info("Already logged in",
+                     extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
             return True
         except TimeoutError:
             pass
 
         try:
+            # Only now do a small “orient” look
+            self._smooth_wheel(random.uniform(280, 560))
+            self._smooth_wheel(random.uniform(-180, -360))
+
             sign_in_selector = 'a[href^="/secure/login"]'
-            self.page.wait_for_selector(sign_in_selector, timeout=5000)
-            sign_in_locator = self.page.locator(sign_in_selector)
-            self.simulate_mouse_move(sign_in_locator)
-            sign_in_locator.click()
-            log.info("Clicked sign in", extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
-            time.sleep(random.uniform(1, 2))
+            self.page.wait_for_selector(sign_in_selector, timeout=6000)
+            sign_in = self.page.locator(sign_in_selector)
+            self._move_mouse_to(sign_in)
+            sign_in.click()
+            log.info("Clicked sign in",
+                     extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+            _sleep(MEDIUM)
             return False
         except TimeoutError as e:
             raise BrowserScriptError(f"Neither sign in nor profile button found - {e}")
 
     def detect_login_flow(self) -> bool:
-        """Detect if it's flow 2 (password field visible immediately). Returns True for flow 2."""
-        pwd_selector = 'input[name="password"]'
         try:
-            self.page.wait_for_selector(pwd_selector, timeout=3000)
+            self.page.wait_for_selector('input[name="password"]', timeout=4000)
             return True
         except TimeoutError:
             return False
 
     def fill_email(self) -> None:
-        """Fill email in the sign-in form."""
-        log.info("Filling email", extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
-        email_selector = 'form:has(#sign-in-button) input[name="email"]'
+        log.info("Filling email",
+                 extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+        sel = 'form:has(#sign-in-button) input[name="email"]'
         try:
-            email_locator = self.page.locator(email_selector)
-            email_locator.wait_for(timeout=10000)
-            self.simulate_mouse_move(email_locator)
-            email_locator.focus()
-            for char in self.email:
-                self.page.keyboard.press(char)
-                time.sleep(random.uniform(0.05, 0.15))
-            time.sleep(random.uniform(0.5, 1))  # Pause after typing
+            email = self.page.locator(sel)
+            email.wait_for(timeout=12000)
+            self._move_mouse_to(email)
+            email.focus(); _sleep(SHORT)
+            self._type_natural(self.email, base_ms=(105, 175), chunk_pause=SHORT)
+            _sleep(MEDIUM)
         except TimeoutError as e:
             raise BrowserScriptError(f"Email input not found - {e}")
 
     def click_continue(self) -> None:
-        """Click continue after filling email."""
-        log.info("Clicking continue", extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
-        continue_selector = '#sign-in-button button[type="submit"]:has-text("Continue"):visible'
+        log.info("Clicking continue",
+                 extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+        sel = '#sign-in-button button[type="submit"]:has-text("Continue"):visible'
         try:
-            continue_locator = self.page.locator(continue_selector)
-            continue_locator.wait_for(state="visible", timeout=10000)
-            self.simulate_mouse_move(continue_locator)
-            continue_locator.click()
-            time.sleep(random.uniform(1, 2))
+            btn = self.page.locator(sel)
+            btn.wait_for(state="visible", timeout=12000)
+            self._move_mouse_to(btn)
+            btn.click()
+            _sleep(MEDIUM)
         except TimeoutError as e:
             raise BrowserScriptError(f"Continue button not found or not visible - {e}")
 
     def click_use_password(self) -> None:
-        """Click 'Use password instead' in the popup."""
-        log.info("Clicking use password instead", extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
-        pwd_selector = 'button:has-text("Use password instead")'
+        log.info("Clicking use password instead",
+                 extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+        sel = 'button:has-text("Use password instead")'
         try:
-            pwd_locator = self.page.locator(pwd_selector)
-            pwd_locator.wait_for(timeout=10000)
-            self.simulate_mouse_move(pwd_locator)
-            pwd_locator.click()
-            time.sleep(random.uniform(1, 2))
+            btn = self.page.locator(sel)
+            btn.wait_for(timeout=12000)
+            self._move_mouse_to(btn)
+            btn.click()
+            _sleep(MEDIUM)
         except TimeoutError as e:
             raise BrowserScriptError(f"Use password button not found - {e}")
 
     def fill_password(self) -> None:
-        """Fill password in the form."""
-        log.info("Filling password", extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
-        pwd_selector = 'input[name="password"]'
+        log.info("Filling password",
+                 extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+        sel = 'input[name="password"]'
         try:
-            pwd_locator = self.page.locator(pwd_selector)
-            pwd_locator.wait_for(timeout=10000)
-            self.simulate_mouse_move(pwd_locator)
-            pwd_locator.focus()
-            for char in self.password:
-                self.page.keyboard.press(char)
-                time.sleep(random.uniform(0.05, 0.15))
-            time.sleep(random.uniform(0.5, 1))  # Pause after typing
+            pwd = self.page.locator(sel)
+            pwd.wait_for(timeout=12000)
+            self._move_mouse_to(pwd)
+            pwd.focus(); _sleep(SHORT)
+            # Slightly slower than email
+            self._type_natural(self.password, base_ms=(115, 190), chunk_pause=SHORT)
+            _sleep(MEDIUM)
         except TimeoutError as e:
             raise BrowserScriptError(f"Password input not found - {e}")
 
     def click_sign_in(self) -> None:
-        """Click sign in and wait for confirmation."""
-        log.info("Clicking sign in", extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
-        sign_in_selector = '#sign-in-button button[type="submit"]:has-text("Sign in"):visible'
+        log.info("Clicking sign in",
+                 extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+        sel = '#sign-in-button button[type="submit"]:has-text("Sign in"):visible'
         try:
-            sign_in_locator = self.page.locator(sign_in_selector)
-            sign_in_locator.wait_for(timeout=10000)
-            self.simulate_mouse_move(sign_in_locator)
-            sign_in_locator.click()
-            # Wait for profile button to confirm login success
-            self.page.wait_for_selector('a[href="https://my.viagogo.co.uk/profile"]', timeout=30000)
-            log.info("Sign in successful", extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+            btn = self.page.locator(sel)
+            btn.wait_for(timeout=12000)
+            self._move_mouse_to(btn)
+            btn.click()
+            self.page.wait_for_selector('a[href="https://my.viagogo.co.uk/profile"]', timeout=12000)
+            log.info("Sign in successful",
+                     extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         except TimeoutError as e:
             raise BrowserScriptError(f"Sign in failed or profile not loaded - {e}")
 
     def go_home(self) -> None:
-        """Navigate to the home page after login."""
-        log.info("Navigating to home page", extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
-        home_selector = 'a[href="https://www.viagogo.co.uk"]'
+        log.info("Navigating to home page",
+                 extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+        sel = 'a[href="https://www.viagogo.co.uk"]'
         try:
-            home_locator = self.page.locator(home_selector)
-            home_locator.wait_for(timeout=10000)
-            self.simulate_mouse_move(home_locator)
-            home_locator.click()
-            time.sleep(random.uniform(1, 2))
-            self.random_scroll()
-            log.info("Reached home page", extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+            link = self.page.locator(sel)
+            link.wait_for(timeout=12000)
+            self._move_mouse_to(link)
+            link.click()
+            _sleep(MEDIUM)
+            # one quick “browse” glance, then done
+            self._human_scroll_sequence()
+            log.info("Reached home page",
+                     extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         except TimeoutError as e:
             raise BrowserScriptError(f"Home link not found - {e}")
 
     def run(self) -> str:
-        """Run the full login sequence. Returns status message."""
         try:
             self.navigate_to_site()
-            self.accept_cookies()
+            self.accept_cookies()             # <- cookies before anything else
+            # (optional) a tiny look around once un-greyed:
+            self._human_scroll_sequence()
+
             if self.check_if_logged_in():
                 self.go_home()
-                return "Script success - browser already logged in, navigated to home"
+                return "Script success - already logged in, navigated home"
+
             is_flow2 = self.detect_login_flow()
             self.fill_email()
             if is_flow2:
@@ -198,7 +288,8 @@ class VggLoginScript:
                 self.fill_password()
                 self.click_sign_in()
             self.go_home()
-            return "Script success - logged browser in, navigated to home"
+            return "Script success - logged in, navigated home"
         except Exception as e:
-            log.exception(f"Error during viagogo login: {e}", extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+            log.exception(f"Error during viagogo login: {e}",
+                          extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
             raise BrowserScriptError(f"Viagogo login failed: {str(e)}")

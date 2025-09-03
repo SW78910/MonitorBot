@@ -9,11 +9,10 @@ class ListingInfo(BaseModel):
     url: HttpUrl
     listing_id: str
     event_id: str
-    category_id: str
-    min_price: int = Field(ge=0)
-    ticket_quantity: int = Field(ge=1)
+    min_price: str
+    ticket_quantity: str
 
-    @field_validator("listing_id", "event_id", "category_id")
+    @field_validator("listing_id", "event_id", "min_price", "ticket_quantity")
     @classmethod
     def _numeric(cls, v: str) -> str:
         if not re.fullmatch(r"\d+", v):

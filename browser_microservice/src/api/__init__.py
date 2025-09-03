@@ -6,9 +6,9 @@ def get_profiles_views() -> List[Tuple[Type[MethodView], str, str]]:
     """
     Creates Profiles endpoints.
     """
-    from api.profiles.create_batch_profiles import CreateBatchProfilesPost
-    from api.profiles.delete_batch_profiles import DeleteBatchProfilesPost
-    from api.profiles.update_batch_profiles_proxy import UpdateBatchProfilesProxyPost
+    from src.api.profiles.create_batch_profiles import CreateBatchProfilesPost
+    from src.api.profiles.delete_batch_profiles import DeleteBatchProfilesPost
+    from src.api.profiles.update_batch_profiles_proxy import UpdateBatchProfilesProxyPost
 
     return [
         (CreateBatchProfilesPost, "/v1/profiles/batch/create/post", "CreateBatchProfilesPost"),
@@ -21,8 +21,8 @@ def get_vgg_views() -> List[Tuple[Type[MethodView], str, str]]:
     """
     Creates VGG endpoints.
     """
-    from api.vgg.vgg_checkout import VGGCheckoutPost
-    from api.vgg.vgg_login import VGGLoginPost
+    from src.api.vgg.vgg_checkout import VGGCheckoutPost
+    from src.api.vgg.vgg_login import VGGLoginPost
 
     return [
         (VGGCheckoutPost, "/v1/vgg/checkout/post", "VGGCheckoutPost"),

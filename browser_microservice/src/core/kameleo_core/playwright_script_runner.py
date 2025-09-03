@@ -80,7 +80,8 @@ class PlaywrightScriptRunner:
                 password=script_args["password"],
                 profile_uuid=script_args["profile_uuid"]
             )
-            script_class.run()
+            result = script_class.run()
+            return result
 
         elif script_type == BrowserScriptTypes.VGG_CHECKOUT:
             script_class = VggCheckoutScript(
@@ -93,11 +94,11 @@ class PlaywrightScriptRunner:
                 url=script_args["url"],
                 listing_id=script_args["listing_id"],
                 event_id=script_args["event_id"],
-                category_id=script_args["category_id"],
                 min_price=script_args["min_price"],
                 ticket_quantity=script_args["ticket_quantity"]
             )
-            script_class.run()
+            result = script_class.run()
+            return result
         
         return
 

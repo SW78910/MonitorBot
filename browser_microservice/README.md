@@ -11,6 +11,8 @@ Then in the endpoint, we log specifc endpoint errors such as a validation error,
 
 The Kameleo SDK will raise automatically if the underlying api call returns a non 2xx code. When we have helper classes e.g. `PlaywrightScriptRunner` any helper methods we leave errors unhandled, and wrap caller code in a try/except to minimise need for error handling.
 
+We always run our browser instances in headful mode, as it's maintained better.
+
 ## Kameleo Auth
 Kameleo auth is handled at the application level when you download Kameleo. You can download the GUI and login there, or download the CLI. 
 
@@ -24,12 +26,27 @@ On MacOS you can do the below instead -
 1. `cd /Applications/Kameleo.app/Contents/Resources/CLI/`
 2. `./Kameleo.CLI email=<YOUR_EMAIL> password=<YOUR_PASSWORD>`
 
-## Testing
+## Production and Testing
+### General
 So everything is unittested outside of the core Kameleo modules which use the Kameleo SDK. So the `KameleoProfileService` and `PlaywrightScriptRunner`, and our Playwright scripts we don't unittest. We just run integration tests on these. This could be changed in the future.
 
-When testing our scripts, as a prerequisite they require a setup kameleo profile, and of course a pre-existing account. Checkout requires the profile previously be logged into. Also, if PRODUCTION=FALSE we run the scripts in headful mode, and don't do the final checkout in the case of the checkout script.
+When testing our scripts, as a prerequisite they require a setup kameleo profile, and of course a pre-existing account. Checkout requires the profile previously be logged into. Also, if PRODUCTION=FALSE we don't do the final checkout in the case of the checkout script.
 
-The tests require sensitive account info for the vgg account to be set in the env variables to run.
+All our kameleo tests also require you to set ISPs in our `./tests/integration_tests/test_isps.txt` file. The script tests require sensitive account info for the vgg account to be set in the env variables to run.
+
+### Integration Testing
+- Tests assume a server is already running at `http://127.0.0.1:5004` (don’t POST to `0.0.0.0`).
+- Use a shared `requests.Session` with **separate timeouts** and a long read window, e.g. `timeout=(5, 600)` (5s connect, 10m read).
+- Add a tiny retry and send `Connection: close` to avoid stale keep-alive reuse.
+- _Future option:_ we can switch tests to a tiny in-process WSGI (Werkzeug `make_server`) if we want the server lifecycle managed entirely by the test harness.
+
+### Production Notes
+- Serve Flask with a real WSGI server (e.g. Gunicorn); don’t use `app.run()` in prod.
+- Set the Gunicorn worker timeout above your worst-case runtime, e.g.  
+  `gunicorn app:app --workers 2 --threads 8 --timeout 600 --bind 0.0.0.0:5004`
+- If you sit behind a proxy/load balancer, raise its upstream/idle read timeout **or** stream periodic bytes (heartbeat) to keep the connection alive.
+- Preferably: offload long work to a queue and return **202 Accepted** with a `task_id`, then poll a status endpoint.
+
 
 ## Limitations
 A list of things to improve - 
