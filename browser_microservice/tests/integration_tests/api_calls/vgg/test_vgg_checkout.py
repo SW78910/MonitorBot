@@ -161,54 +161,54 @@ class TestVGGCheckoutPost(TestCase):
 
     # ---------- negative tests (no pre-login) ----------
 
-    # def test_vgg_checkout_validation_failure(self):
-    #     """Schema validation should fail with 404 when body is malformed."""
-    #     payload = {"invalid_key": "value"}
-    #     response = self.checkout_api_call(payload)
-    #     self.assertEqual(response.status_code, 404)
+    def test_vgg_checkout_validation_failure(self):
+        """Schema validation should fail with 404 when body is malformed."""
+        payload = {"invalid_key": "value"}
+        response = self.checkout_api_call(payload)
+        self.assertEqual(response.status_code, 404)
 
-    # def test_vgg_checkout_nonexistent_profile(self):
-    #     """Using a fake profile UUID should return a client error (400)."""
-    #     fake_uuid = str(uuid.uuid4())
-    #     payload = self.build_checkout_payload(
-    #         profile_uuid=fake_uuid,
-    #         profile_name="fake_profile",
-    #         email="user@example.com",
-    #         password="secret",
-    #         last4="1234",
-    #         cvv="123",
-    #         listing_url="https://example.com",
-    #         listing_id="123456",
-    #         event_id="789012",
-    #         min_price="660",
-    #         ticket_quantity="1",
-    #         retries=0,
-    #     )
-    #     response = self.checkout_api_call(payload)
-    #     self.assertEqual(response.status_code, 400)
+    def test_vgg_checkout_nonexistent_profile(self):
+        """Using a fake profile UUID should return a client error (400)."""
+        fake_uuid = str(uuid.uuid4())
+        payload = self.build_checkout_payload(
+            profile_uuid=fake_uuid,
+            profile_name="fake_profile",
+            email="user@example.com",
+            password="secret",
+            last4="1234",
+            cvv="123",
+            listing_url="https://example.com",
+            listing_id="123456",
+            event_id="789012",
+            min_price="660",
+            ticket_quantity="1",
+            retries=0,
+        )
+        response = self.checkout_api_call(payload)
+        self.assertEqual(response.status_code, 400)
 
-    # def test_vgg_checkout_invalid_schema_fields(self):
-    #     """Bad field shapes must 404 via schema errors."""
-    #     fake_uuid = str(uuid.uuid4())
-    #     payload = {
-    #         "script_uuid": str(uuid.uuid4()),
-    #         "profile_uuid": fake_uuid,
-    #         "profile_name": "fake_profile",
-    #         "email": "user@example.com",
-    #         "password": "secret",
-    #         "retries": 0,
-    #         "last_four_digits": "12",  # invalid
-    #         "cvv": "12",               # invalid
-    #         "listing_info": {
-    #             "url": "https://example.com",
-    #             "listing_id": "abc",       # invalid
-    #             "event_id": "xyz",         # invalid
-    #             "min_price": "660",
-    #             "ticket_quantity": "0",    # invalid (schema expects >=1)
-    #         },
-    #     }
-    #     response = self.checkout_api_call(payload)
-    #     self.assertEqual(response.status_code, 404)
+    def test_vgg_checkout_invalid_schema_fields(self):
+        """Bad field shapes must 404 via schema errors."""
+        fake_uuid = str(uuid.uuid4())
+        payload = {
+            "script_uuid": str(uuid.uuid4()),
+            "profile_uuid": fake_uuid,
+            "profile_name": "fake_profile",
+            "email": "user@example.com",
+            "password": "secret",
+            "retries": 0,
+            "last_four_digits": "12",  # invalid
+            "cvv": "12",               # invalid
+            "listing_info": {
+                "url": "https://example.com",
+                "listing_id": "abc",       # invalid
+                "event_id": "xyz",         # invalid
+                "min_price": "660",
+                "ticket_quantity": "0",    # invalid (schema expects >=1)
+            },
+        }
+        response = self.checkout_api_call(payload)
+        self.assertEqual(response.status_code, 404)
 
     # ---------- happy path (pre-login on same profile) ----------
 
