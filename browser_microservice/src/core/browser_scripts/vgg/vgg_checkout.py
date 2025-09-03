@@ -149,9 +149,8 @@ class VggCheckoutScript:
             self.select_saved_card()
             self.click_review_order()
             self.click_buy_now()
-            self.enter_cvv()
             if PRODUCTION:
-                # self.wait_for_3ds_or_confirmation() 
+                # Enter cvv and go through 3DS
                 pass
             else:
                 self._dev_pause()
@@ -437,52 +436,31 @@ class VggCheckoutScript:
 
     def click_buy_now(self) -> None:
         """
-        Find and click the final 'Buy Now' button, scrolling only after it exists.
+        Click the final 'Buy Now' button. Keep it simple: rely on Playwright's
+        actionability auto-waits and avoid brittle load-state waits.
         """
         extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
         log.info("Clicking buy now", extra=extra)
         try:
             self.check_for_reminder_popup()
 
-            # Primary: role-based accessible name (substring match by default).
-            buy = self.page.get_by_role("button", name=re.compile(r"\bBuy Now\b", re.I)).first
+            # Primary: ARIA role by accessible name (handles <button><span>Buy Now</span></button>).
+            buy = self.page.get_by_role("button", name=re.compile(r"\bBuy\s*Now\b", re.I)).first
 
-            # Wait for it to be in the DOM, then bring into view, then visible.
-            buy.wait_for(state="attached", timeout=20000)
-            buy.scroll_into_view_if_needed(timeout=5000)
-            buy.wait_for(state="visible", timeout=10000)
-
-            # Small settle helps with SPA hydration / enabling.
-            self.page.wait_for_timeout(150)
+            # Ensure it's present/visible; click() will then auto-wait for actionability.
+            buy.wait_for(state="visible", timeout=15000)
+            try:
+                buy.scroll_into_view_if_needed(timeout=2000)  # cheap nudge if it's off-screen
+            except Exception:
+                pass
 
             self._move_mouse_to(buy)
-            buy.click(timeout=15000)
+            buy.click(timeout=20000)
 
-            # In an SPA this won’t full-nav; use a conservative idle wait post-click.
-            self.page.wait_for_load_state("networkidle", timeout=15000)
-
+            # Do NOT wait for 'networkidle' here—let enter_cvv() wait for the next expected UI.
             log.info("Buy now clicked", extra=extra)
 
         except TimeoutError as e:
             raise BrowserScriptError(f"Timeout waiting for buy now button: {e}")
         except Exception as e:
             raise BrowserScriptError(f"Failed to click buy now: {e}")
-
-    def enter_cvv(self) -> None:
-        """
-        Enter CVV in the popup if PRODUCTION=True.
-        """
-        extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
-        log.info("Entering CVV", extra=extra)
-        try:
-            self.check_for_reminder_popup()
-            cvv = self.page.locator('input[name="cvv"]')
-            cvv.wait_for(state="visible", timeout=15000)
-            self._move_mouse_to(cvv)
-            cvv.fill(self.cvv)
-            _sleep(MICRO)
-            log.info("CVV entered", extra=extra)
-        except TimeoutError as e:
-            raise BrowserScriptError(f"Timeout waiting for CVV input: {e}")
-        except Exception as e:
-            raise BrowserScriptError(f"Failed to enter CVV: {e}")
