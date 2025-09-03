@@ -38,6 +38,7 @@ class ScriptModelMapper:
         try:
             m = self.model
             status.script_type = self.str_script_type()
+            status.script_uuid = str(m.script_uuid)
             status.profile_uuid = str(m.profile_uuid)
             status.profile_name = m.profile_name
             status.email = m.email
@@ -45,7 +46,13 @@ class ScriptModelMapper:
             if self.script_type.value == "VGG_CHECKOUT" and isinstance(m, VGGCheckoutBody):
                 # Omit cvv for safety reasons
                 extra = {
-                    "listing_info": m.listing_info,
+                    "listing_info": {
+                        "url": str(m.listing_info.url),
+                        "listing_id": m.listing_info.listing_id,
+                        "event_id": m.listing_info.event_id,
+                        "min_price": m.listing_info.min_price,
+                        "ticket_quantity": m.listing_info.ticket_quantity
+                    },
                     "last_four_digits": m.last_four_digits,
                 }
                 status.extra = extra
@@ -65,6 +72,7 @@ class ScriptModelMapper:
         if self.script_type.value == "VGG_CHECKOUT" and isinstance(self.model, VGGCheckoutBody):
             m: VGGCheckoutBody = self.model  # type: ignore[assignment]
             return {
+                "script_uuid": str(m.script_uuid),
                 "profile_uuid": str(m.profile_uuid),
                 "last_four_digits": m.last_four_digits,
                 "cvv": m.cvv,
@@ -79,6 +87,7 @@ class ScriptModelMapper:
         elif self.script_type.value == "VGG_LOGIN" and isinstance(self.model, VGGLoginBody):
             m: VGGLoginBody = self.model  # type: ignore[assignment]
             return {
+                "script_uuid": str(m.script_uuid),
                 "profile_uuid": str(m.profile_uuid),
                 "email": m.email,
                 "password": m.password.get_secret_value(),

@@ -23,12 +23,12 @@ class VggLoginScript:
     smooth segmented scrolls (quick), gentle mouse movement. No long idle waits.
     """
 
-    def __init__(self, page: Page, email: str, password: str, profile_uuid: str) -> None:
+    def __init__(self, page: Page, email: str, password: str, script_uuid: str, profile_uuid: str) -> None:
         self.page = page
         self.email = email
         self.password = password
+        self.script_uuid = script_uuid
         self.profile_uuid = profile_uuid
-        self.script_uuid = str(uuid.uuid4())
         self._cursor = (random.uniform(20, 120), random.uniform(20, 120))
 
     # ------------- human helpers -------------

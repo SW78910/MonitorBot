@@ -20,6 +20,7 @@ class ListingInfo(BaseModel):
         return v
 
 class ScriptCommon(BaseModel):
+    script_uuid: uuid.UUID
     profile_uuid: uuid.UUID
     profile_name: str
     email: EmailStr

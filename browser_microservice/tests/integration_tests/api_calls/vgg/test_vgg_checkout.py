@@ -13,7 +13,7 @@ import requests
 from tests.integration_tests.urls import URLs
 from tests.integration_tests.kameleo_utils import KameleoUtils
 from tests.integration_tests.proxy_loader import load_proxies
-from tests.integration_tests.test_server import ServerThread  
+from tests.integration_tests.test_server import ServerThread
 
 
 CONNECT_TIMEOUT_S = float(os.getenv("TEST_CONNECT_TIMEOUT_S", "5"))
@@ -32,16 +32,17 @@ class TestVGGCheckoutPost(TestCase):
 
     def setUp(self) -> None:
         self.urls = URLs()
-        self.endpoint = self.urls.vgg + "/checkout/post"    
+        self.checkout_endpoint = self.urls.vgg + "/checkout/post"
+        self.login_endpoint = self.urls.vgg + "/login/post"            
         self.create_endpoint = self.urls.profiles + "/batch/create/post"
 
         self.helper = KameleoUtils()
 
-        # creds for flows that need them (kept consistent with login tests)
+        # creds (same as login tests)
         self.test_email = os.getenv("VGG_TEST_EMAIL")
         self.test_password = os.getenv("VGG_TEST_PASSWORD")
 
-        # optional env for the happy-path checkout
+        # env for the happy-path checkout
         self.vgg_listing_url = os.getenv("VGG_TEST_LISTING_URL")
         self.vgg_listing_id = os.getenv("VGG_TEST_LISTING_ID")
         self.vgg_event_id = os.getenv("VGG_TEST_EVENT_ID")
@@ -65,30 +66,33 @@ class TestVGGCheckoutPost(TestCase):
             pass
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
-    def api_call(self, payload: Dict[str, Any]) -> requests.Response:
-        """
-        POST to /v1/vgg/checkout/post with:
-        - JSON body
-        - Connection: close (avoid reusing stale keep-alive)
-        - Separate connect/read timeouts (long read to allow long work)
-        """
+    # ---------- HTTP helpers ----------
+
+    def checkout_api_call(self, payload: Dict[str, Any]) -> requests.Response:
         return requests.post(
-            self.endpoint,
+            self.checkout_endpoint,
+            json=payload,
+            headers={"Connection": "close", "Content-Type": "application/json"},
+            timeout=(CONNECT_TIMEOUT_S, READ_TIMEOUT_S),
+        )
+
+    def login_api_call(self, payload: Dict[str, Any]) -> requests.Response:
+        return requests.post(
+            self.login_endpoint,
             json=payload,
             headers={"Connection": "close", "Content-Type": "application/json"},
             timeout=(CONNECT_TIMEOUT_S, READ_TIMEOUT_S),
         )
 
     def create_api_call(self, payload: Dict[str, Any]) -> requests.Response:
-        """
-        POST to /v1/profiles/batch/create/post with the same timeout model.
-        """
         return requests.post(
             self.create_endpoint,
             json=payload,
             headers={"Connection": "close", "Content-Type": "application/json"},
             timeout=(CONNECT_TIMEOUT_S, READ_TIMEOUT_S),
         )
+
+    # ---------- small utils ----------
 
     def poll_profiles(self, expected_count: int, timeout_s: float = 10.0) -> List[Any]:
         deadline = time.time() + timeout_s
@@ -112,6 +116,16 @@ class TestVGGCheckoutPost(TestCase):
         ]
         return {"profiles_to_create": profiles_to_create}
 
+    def build_login_payload(self, profile_uuid: str, profile_name: str, retries: int = 2) -> Dict[str, Any]:
+        return {
+            "script_uuid": str(uuid.uuid4()),
+            "profile_uuid": profile_uuid,
+            "profile_name": profile_name,
+            "email": self.test_email,
+            "password": self.test_password,
+            "retries": retries,
+        }
+
     def build_checkout_payload(
         self,
         profile_uuid: str,
@@ -127,11 +141,8 @@ class TestVGGCheckoutPost(TestCase):
         ticket_quantity: str,
         retries: int = 0,
     ) -> Dict[str, Any]:
-        """
-        Build payload matching VGGCheckoutBody schema:
-        - last_four_digits, cvv, listing_info{...}, plus common fields.
-        """
         return {
+            "script_uuid": str(uuid.uuid4()),
             "profile_uuid": profile_uuid,
             "profile_name": profile_name,
             "email": email,
@@ -148,20 +159,17 @@ class TestVGGCheckoutPost(TestCase):
             },
         }
 
+    # ---------- negative tests (no pre-login) ----------
+
     # def test_vgg_checkout_validation_failure(self):
     #     """Schema validation should fail with 404 when body is malformed."""
-    #     # Missing required fields to trigger pydantic validation error
     #     payload = {"invalid_key": "value"}
-    #     response = self.api_call(payload)
+    #     response = self.checkout_api_call(payload)
     #     self.assertEqual(response.status_code, 404)
 
     # def test_vgg_checkout_nonexistent_profile(self):
-    #     """
-    #     Using a fake profile UUID should return a client error (400),
-    #     matching the login test behavior.
-    #     """
+    #     """Using a fake profile UUID should return a client error (400)."""
     #     fake_uuid = str(uuid.uuid4())
-    #     # Provide syntactically valid schema values to ensure the failure is due to profile
     #     payload = self.build_checkout_payload(
     #         profile_uuid=fake_uuid,
     #         profile_name="fake_profile",
@@ -169,40 +177,40 @@ class TestVGGCheckoutPost(TestCase):
     #         password="secret",
     #         last4="1234",
     #         cvv="123",
-    #         listing_url="https://example.com",  # valid HttpUrl for schema purposes
+    #         listing_url="https://example.com",
     #         listing_id="123456",
     #         event_id="789012",
     #         min_price="660",
     #         ticket_quantity="1",
     #         retries=0,
     #     )
-    #     response = self.api_call(payload)
+    #     response = self.checkout_api_call(payload)
     #     self.assertEqual(response.status_code, 400)
 
     # def test_vgg_checkout_invalid_schema_fields(self):
-    #     """
-    #     Bad field shapes (e.g., non-numeric ids, wrong CVV length) must 404 via schema errors.
-    #     """
+    #     """Bad field shapes must 404 via schema errors."""
     #     fake_uuid = str(uuid.uuid4())
     #     payload = {
-    #         # wrong shapes on purpose
+    #         "script_uuid": str(uuid.uuid4()),
     #         "profile_uuid": fake_uuid,
     #         "profile_name": "fake_profile",
     #         "email": "user@example.com",
     #         "password": "secret",
     #         "retries": 0,
-    #         "last_four_digits": "12",                
-    #         "cvv": "12",                             
+    #         "last_four_digits": "12",  # invalid
+    #         "cvv": "12",               # invalid
     #         "listing_info": {
     #             "url": "https://example.com",
-    #             "listing_id": "abc",                
-    #             "event_id": "xyz",                  
-    #             "min_price": "660",                   
-    #             "ticket_quantity": "0",               
+    #             "listing_id": "abc",       # invalid
+    #             "event_id": "xyz",         # invalid
+    #             "min_price": "660",
+    #             "ticket_quantity": "0",    # invalid (schema expects >=1)
     #         },
     #     }
-    #     response = self.api_call(payload)
+    #     response = self.checkout_api_call(payload)
     #     self.assertEqual(response.status_code, 404)
+
+    # ---------- happy path (pre-login on same profile) ----------
 
     @skipIf(
         not (
@@ -220,9 +228,9 @@ class TestVGGCheckoutPost(TestCase):
     )
     def test_vgg_checkout_happy_path(self):
         """
-        Full flow with real listing info (skipped unless env is fully configured).
+        Create profile -> LOGIN on that profile -> run CHECKOUT on the SAME profile.
 
-        Expect 201 with status_object.success and a script_success_message.
+        Expect 201 with status_object.success and script_success_message for both steps.
         """
         # Create a profile
         create_payload = self.build_create_payload(n=1)
@@ -237,8 +245,18 @@ class TestVGGCheckoutPost(TestCase):
         profile_uuid = profile_entry["profile_uuid"]
         profile_name = profile_entry["profile_name"]
 
-        # Build checkout payload from env
-        payload = self.build_checkout_payload(
+        # LOGIN first on this profile (persisted cookies/localStorage in the same profile)
+        login_payload = self.build_login_payload(profile_uuid, profile_name, retries=2)
+        login_resp = self.login_api_call(login_payload)
+        self.assertEqual(login_resp.status_code, 201)
+
+        login_body = login_resp.json()
+        self.assertIn("status_object", login_body)
+        self.assertIn("script_success_message", login_body)
+        self.assertEqual(login_body["status_object"]["current_status"], "success")
+
+        # Now run CHECKOUT on the same profile
+        checkout_payload = self.build_checkout_payload(
             profile_uuid=profile_uuid,
             profile_name=profile_name,
             email=self.test_email,
@@ -252,17 +270,13 @@ class TestVGGCheckoutPost(TestCase):
             ticket_quantity=self.vgg_ticket_qty,
             retries=2,
         )
+        checkout_resp = self.checkout_api_call(checkout_payload)
+        self.assertEqual(checkout_resp.status_code, 201)
 
-        # Call endpoint
-        response = self.api_call(payload)
-        self.assertEqual(response.status_code, 201)
-
-        body = response.json()
+        body = checkout_resp.json()
         self.assertIn("status_object", body)
-        self.assertIn("script_success_message", body)  
-
-        status_obj = body["status_object"]
-        self.assertEqual(status_obj["current_status"], "success")
+        self.assertIn("script_success_message", body)
+        self.assertEqual(body["status_object"]["current_status"], "success")
 
         # Ensure the profile remains present
         profiles = self.poll_profiles(expected_count=1)

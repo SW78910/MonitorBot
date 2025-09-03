@@ -114,6 +114,7 @@
 
 #     def build_login_payload(self, profile_uuid: str, profile_name: str, retries: int = 2) -> Dict[str, Any]:
 #         return {
+#             "script_uuid": str(uuid.uuid4()),
 #             "profile_uuid": profile_uuid,
 #             "profile_name": profile_name,
 #             "email": self.test_email,
@@ -135,6 +136,7 @@
 
 #         # Use invalid creds
 #         payload = {
+#             "script_uuid": str(uuid.uuid4()),
 #             "profile_uuid": profile_uuid,
 #             "profile_name": profile_name,
 #             "email": "invalid@example.com",
@@ -154,6 +156,7 @@
 #         """Test with fake profile UUID."""
 #         fake_uuid = str(uuid.uuid4())
 #         payload = {
+#             "script_uuid": str(uuid.uuid4()),
 #             "profile_uuid": fake_uuid,
 #             "profile_name": "fake_name",
 #             "email": "test@example.com",

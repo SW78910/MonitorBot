@@ -78,6 +78,7 @@ class PlaywrightScriptRunner:
                 page=page,
                 email=script_args["email"],
                 password=script_args["password"],
+                script_uuid=script_args["script_uuid"],
                 profile_uuid=script_args["profile_uuid"]
             )
             result = script_class.run()
@@ -86,6 +87,7 @@ class PlaywrightScriptRunner:
         elif script_type == BrowserScriptTypes.VGG_CHECKOUT:
             script_class = VggCheckoutScript(
                 page=page,
+                script_uuid=script_args["script_uuid"],
                 profile_uuid=script_args["profile_uuid"],
                 email=script_args["email"],
                 password=script_args["password"],
