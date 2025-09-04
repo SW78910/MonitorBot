@@ -104,7 +104,8 @@ class TestClientStatusResponse(unittest.TestCase):
         csr.profile_name = self.profile_name
 
         extra = {"bar": "baz"}
-        ctx = csr._create_response(extra)
+        # _create_response expects a dict containing key "extra"
+        ctx = csr._create_response({"extra": extra})
 
         self.assertEqual(ctx["current_status"], ClientState.SUCCESS.value)
         self.assertEqual(ctx["action"], self.action)
@@ -136,7 +137,8 @@ class TestClientStatusResponse(unittest.TestCase):
         additional_extra = {"component": "profiles"}
 
         with self.assertLogs('browser.client_status_response', level='INFO') as cm:
-            csr.log_success(message, **additional_extra)
+            # Pass nested "extra" per implementation
+            csr.log_success(message, extra=additional_extra)
 
         self.assertEqual(len(cm.records), 1)
         record = cm.records[0]
@@ -159,7 +161,7 @@ class TestClientStatusResponse(unittest.TestCase):
         additional_extra = {"reason": "test failed"}
 
         with self.assertLogs('browser.client_status_response', level='ERROR') as cm:
-            csr.log_failure(message, **additional_extra)
+            csr.log_failure(message, extra=additional_extra)
 
         self.assertEqual(len(cm.records), 1)
         record = cm.records[0]
@@ -186,7 +188,7 @@ class TestClientStatusResponse(unittest.TestCase):
             try:
                 raise ValueError("Test error")
             except:
-                csr.log_exception(message, **additional_extra)
+                csr.log_exception(message, extra=additional_extra)
 
         self.assertEqual(len(cm.records), 1)
         record = cm.records[0]

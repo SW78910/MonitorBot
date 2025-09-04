@@ -13,6 +13,11 @@ The Kameleo SDK will raise automatically if the underlying api call returns a no
 
 We always run our browser instances in headful mode, as it's maintained better.
 
+## Calling this server
+One thing is that all our schemas take in str(ints). We like to have all script input info as a string.
+
+The other thing is that when calling with a listing, we expect to call with URL params so we can navigate to a page where a given listing ID is present.
+
 ## Kameleo Auth
 Kameleo auth is handled at the application level when you download Kameleo. You can download the GUI and login there, or download the CLI. 
 
@@ -46,7 +51,6 @@ All our kameleo tests also require you to set ISPs in our `./tests/integration_t
   `gunicorn app:app --workers 2 --threads 8 --timeout 600 --bind 0.0.0.0:5004`
 - If you sit behind a proxy/load balancer, raise its upstream/idle read timeout **or** stream periodic bytes (heartbeat) to keep the connection alive.
 - Preferably: offload long work to a queue and return **202 Accepted** with a `task_id`, then poll a status endpoint.
-
 
 ## Limitations
 A list of things to improve - 

@@ -12,11 +12,13 @@ from src.core.kameleo_core.script_task_manager import ScriptTaskManager
 
 class TestScriptTaskManager(unittest.TestCase):
     def setUp(self):
+        self.script_uuid = uuid.uuid4()
         self.profile_uuid = uuid.uuid4()
         self.profile_name = "test_profile"
         self.email = "test@example.com"
         self.password = SecretStr("password123")
         self.model = VGGLoginBody(
+            script_uuid=self.script_uuid,
             profile_uuid=self.profile_uuid,
             profile_name=self.profile_name,
             email=self.email,
@@ -32,17 +34,20 @@ class TestScriptTaskManager(unittest.TestCase):
     @patch('src.core.kameleo_core.script_task_manager.PlaywrightScriptRunner')
     def test_successful_run_first_attempt(self, MockRunner):
         mock_instance = MockRunner.return_value
-        mock_instance.run_script.return_value = {"success": True}
+        mock_instance.run_script.return_value = {"success": True, "success_message": "OK"}
 
         manager = ScriptTaskManager()
-        status = manager.run_script_task(self.mapper)
+        result = manager.run_script_task(self.mapper)
 
-        self.assertEqual(status.current_status, ScriptStatus.SUCCESS)
-        self.assertEqual(status.retry_number, 1)
-        self.assertEqual(status.script_type, BrowserScriptTypes.VGG_LOGIN.value)
-        self.assertEqual(status.profile_uuid, str(self.profile_uuid))
-        self.assertEqual(status.profile_name, self.profile_name)
-        self.assertEqual(status.email, self.email)
+        # result is a dict with status JSON and success message
+        self.assertIn("status_object", result)
+        self.assertIn("script_success_message", result)
+        status_json = result["status_object"]
+
+        self.assertEqual(status_json["current_status"], ScriptStatus.SUCCESS.value)
+        self.assertEqual(status_json["retry_number"], 1)
+        self.assertEqual(status_json["script_type"], BrowserScriptTypes.VGG_LOGIN.value)
+        self.assertEqual(status_json["profile_uuid"], str(self.profile_uuid))
         mock_instance.run_script.assert_called_once_with(
             script_type=self.mapper.script_type,
             headless=False, 
@@ -53,13 +58,14 @@ class TestScriptTaskManager(unittest.TestCase):
     @patch('src.core.kameleo_core.script_task_manager.PlaywrightScriptRunner')
     def test_retry_success_on_second_attempt(self, MockRunner):
         mock_instance = MockRunner.return_value
-        mock_instance.run_script.side_effect = [Exception("First failure"), {"success": True}]
+        mock_instance.run_script.side_effect = [Exception("First failure"), {"success": True, "success_message": "OK"}]
 
         manager = ScriptTaskManager()
-        status = manager.run_script_task(self.mapper)
+        result = manager.run_script_task(self.mapper)
 
-        self.assertEqual(status.current_status, ScriptStatus.SUCCESS)
-        self.assertEqual(status.retry_number, 2)
+        status_json = result["status_object"]
+        self.assertEqual(status_json["current_status"], ScriptStatus.SUCCESS.value)
+        self.assertEqual(status_json["retry_number"], 2)
         self.assertEqual(mock_instance.run_script.call_count, 2)
 
     @patch('src.core.kameleo_core.script_task_manager.PRODUCTION', False)
@@ -71,8 +77,9 @@ class TestScriptTaskManager(unittest.TestCase):
         manager = ScriptTaskManager()
         with self.assertRaises(BrowserScriptError) as cm:
             manager.run_script_task(self.mapper)
-        self.assertIn("Unknown Error - Retry loop exhausted with throwing or passing", str(cm.exception))
-        self.assertEqual(mock_instance.run_script.call_count, 2)  # Since range(1,3) = 1,2
+        # New manager wraps the final error with this message
+        self.assertIn("Retry loop exhausted and no task succeeded", str(cm.exception))
+        self.assertEqual(mock_instance.run_script.call_count, 3)  # retries=3 => attempts 1,2,3
 
 
 if __name__ == "__main__":

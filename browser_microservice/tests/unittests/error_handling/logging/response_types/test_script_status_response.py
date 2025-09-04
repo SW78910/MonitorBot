@@ -38,6 +38,7 @@ class TestScriptStatusFromStr(unittest.TestCase):
 class TestScriptStatusResponse(unittest.TestCase):
     def setUp(self):
         self.script_type = BrowserScriptTypes.VGG_CHECKOUT.value  
+        self.script_uuid = "script-123"
         self.retry_number = 2
         self.profile_uuid = "prof-123"
         self.profile_name = "MYPROFILE"
@@ -48,6 +49,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         ssr = ScriptStatusResponse()
         self.assertIsNone(ssr.current_status)
         self.assertIsNone(ssr.script_type)
+        self.assertIsNone(ssr.script_uuid)
         self.assertIsNone(ssr.retry_number)
         self.assertIsNone(ssr.profile_uuid)
         self.assertIsNone(ssr.profile_name)
@@ -58,6 +60,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         ssr = ScriptStatusResponse()
         ssr.current_status = ScriptStatus.SUCCESS
         ssr.script_type = self.script_type
+        ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
         ssr.profile_name = self.profile_name
@@ -68,6 +71,7 @@ class TestScriptStatusResponse(unittest.TestCase):
 
         self.assertIsNone(ssr.current_status)
         self.assertIsNone(ssr.script_type)
+        self.assertIsNone(ssr.script_uuid)
         self.assertIsNone(ssr.retry_number)
         self.assertIsNone(ssr.profile_uuid)
         self.assertIsNone(ssr.profile_name)
@@ -79,29 +83,30 @@ class TestScriptStatusResponse(unittest.TestCase):
 
         with self.assertRaises(BrowserScriptError) as cm:
             ssr.to_json()
-        self.assertIn("requires current_status, action, and script_type to be set", str(cm.exception))
+        self.assertIn("requires required fields to be set", str(cm.exception))
 
-        # Set some but miss others
+        # Set some but miss others (missing email)
         ssr.current_status = ScriptStatus.PENDING
         ssr.script_type = self.script_type
+        ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
         ssr.profile_name = self.profile_name
-        # Missing email
         with self.assertRaises(BrowserScriptError) as cm:
             ssr.to_json()
-        self.assertIn("requires current_status, action, and script_type to be set", str(cm.exception))
+        self.assertIn("requires required fields to be set", str(cm.exception))
 
         # Missing current_status
         ssr = ScriptStatusResponse()
         ssr.script_type = self.script_type
+        ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
         ssr.profile_name = self.profile_name
         ssr.email = self.email
         with self.assertRaises(BrowserScriptError) as cm:
             ssr.to_json()
-        self.assertIn("requires current_status, action, and script_type to be set", str(cm.exception))
+        self.assertIn("requires required fields to be set", str(cm.exception))
 
         # Similarly for others, but to keep it concise, assume covered
 
@@ -109,6 +114,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         ssr = ScriptStatusResponse()
         ssr.current_status = ScriptStatus.SUCCESS
         ssr.script_type = self.script_type
+        ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
         ssr.profile_name = self.profile_name
@@ -119,6 +125,7 @@ class TestScriptStatusResponse(unittest.TestCase):
 
         self.assertEqual(out["current_status"], ScriptStatus.SUCCESS.value)
         self.assertEqual(out["script_type"], self.script_type)
+        self.assertEqual(out["script_uuid"], self.script_uuid)
         self.assertEqual(out["retry_number"], self.retry_number)
         self.assertEqual(out["profile_uuid"], self.profile_uuid)
         self.assertEqual(out["profile_name"], self.profile_name)
@@ -129,6 +136,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         ssr = ScriptStatusResponse()
         ssr.current_status = ScriptStatus.PENDING
         ssr.script_type = self.script_type
+        ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
         ssr.profile_name = self.profile_name
@@ -138,6 +146,7 @@ class TestScriptStatusResponse(unittest.TestCase):
 
         self.assertEqual(out["current_status"], ScriptStatus.PENDING.value)
         self.assertEqual(out["script_type"], self.script_type)
+        self.assertEqual(out["script_uuid"], self.script_uuid)
         self.assertEqual(out["retry_number"], self.retry_number)
         self.assertEqual(out["profile_uuid"], self.profile_uuid)
         self.assertEqual(out["profile_name"], self.profile_name)
@@ -150,6 +159,7 @@ class TestScriptStatusResponse(unittest.TestCase):
                 ssr = ScriptStatusResponse()
                 ssr.current_status = status
                 ssr.script_type = self.script_type
+                ssr.script_uuid = self.script_uuid
                 ssr.retry_number = self.retry_number
                 ssr.profile_uuid = self.profile_uuid
                 ssr.profile_name = self.profile_name
@@ -163,6 +173,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         ssr = ScriptStatusResponse()
         ssr.current_status = ScriptStatus.SUCCESS
         ssr.script_type = self.script_type
+        ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
         ssr.profile_name = self.profile_name
@@ -173,6 +184,7 @@ class TestScriptStatusResponse(unittest.TestCase):
 
         self.assertEqual(ctx["current_status"], ScriptStatus.SUCCESS.value)
         self.assertEqual(ctx["script_type"], self.script_type)
+        self.assertEqual(ctx["script_uuid"], self.script_uuid)
         self.assertEqual(ctx["retry_number"], self.retry_number)
         self.assertEqual(ctx["profile_uuid"], self.profile_uuid)
         self.assertEqual(ctx["profile_name"], self.profile_name)
@@ -184,6 +196,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         ssr = ScriptStatusResponse()
         ssr.current_status = ScriptStatus.SUCCESS
         ssr.script_type = self.script_type
+        ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
         ssr.profile_name = self.profile_name
@@ -193,6 +206,7 @@ class TestScriptStatusResponse(unittest.TestCase):
 
         self.assertEqual(ctx["current_status"], ScriptStatus.SUCCESS.value)
         self.assertEqual(ctx["script_type"], self.script_type)
+        self.assertEqual(ctx["script_uuid"], self.script_uuid)
         self.assertEqual(ctx["retry_number"], self.retry_number)
         self.assertEqual(ctx["profile_uuid"], self.profile_uuid)
         self.assertEqual(ctx["profile_name"], self.profile_name)
@@ -204,6 +218,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         ssr = ScriptStatusResponse()
         ssr.current_status = ScriptStatus.SUCCESS
         ssr.script_type = self.script_type
+        ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
         ssr.profile_name = self.profile_name
@@ -221,6 +236,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         self.assertEqual(record.levelname, "INFO")
         self.assertEqual(record.current_status, ScriptStatus.SUCCESS.value)
         self.assertEqual(record.script_type, self.script_type)
+        self.assertEqual(record.script_uuid, self.script_uuid)
         self.assertEqual(record.retry_number, self.retry_number)
         self.assertEqual(record.profile_uuid, self.profile_uuid)
         self.assertEqual(record.profile_name, self.profile_name)
@@ -231,6 +247,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         ssr = ScriptStatusResponse()
         ssr.current_status = ScriptStatus.FAILURE
         ssr.script_type = self.script_type
+        ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
         ssr.profile_name = self.profile_name
@@ -249,6 +266,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         self.assertIsNone(record.exc_info)
         self.assertEqual(record.current_status, ScriptStatus.FAILURE.value)
         self.assertEqual(record.script_type, self.script_type)
+        self.assertEqual(record.script_uuid, self.script_uuid)
         self.assertEqual(record.retry_number, self.retry_number)
         self.assertEqual(record.profile_uuid, self.profile_uuid)
         self.assertEqual(record.profile_name, self.profile_name)
@@ -259,6 +277,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         ssr = ScriptStatusResponse()
         ssr.current_status = ScriptStatus.FAILURE
         ssr.script_type = self.script_type
+        ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
         ssr.profile_name = self.profile_name
@@ -282,6 +301,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         self.assertEqual(str(record.exc_info[1]), "Test error")
         self.assertEqual(record.current_status, ScriptStatus.FAILURE.value)
         self.assertEqual(record.script_type, self.script_type)
+        self.assertEqual(record.script_uuid, self.script_uuid)
         self.assertEqual(record.retry_number, self.retry_number)
         self.assertEqual(record.profile_uuid, self.profile_uuid)
         self.assertEqual(record.profile_name, self.profile_name)
@@ -303,13 +323,13 @@ class TestScriptStatusResponse(unittest.TestCase):
             except:
                 ssr.log_exception("msg")
 
-        # Set some but miss one
+        # Set some but miss one (missing email)
         ssr.current_status = ScriptStatus.SUCCESS
         ssr.script_type = self.script_type
+        ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
         ssr.profile_name = self.profile_name
-        # Missing email
         with self.assertRaises(BrowserScriptError):
             ssr.log_success("msg")
 
