@@ -1,0 +1,13 @@
+use serde::{Deserialize, Serialize};
+
+
+/// Struct representing a vgg account
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct VggAccount {
+    /// The kameleo profile to use with this account
+    kameleo_profile_uuid: String,
+    email: String,
+    password: String,
+    last_four_digits_cc: u16,
+    cvv: u16,
+}
