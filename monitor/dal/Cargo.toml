@@ -4,10 +4,9 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-sqlx = { workspace = true }
-db-pool-macro = { path = "../../crates/db-pool-macro" }
-db-tx = { path = "../../crates/db-tx" }
-kernel = { workspace = true, features = ["server"]}
+kernel = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true }

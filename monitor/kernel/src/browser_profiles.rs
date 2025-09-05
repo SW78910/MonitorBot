@@ -18,7 +18,7 @@ pub struct KameleoProxy {
     port: String,
     secret: String,
     /// e.g. "http"
-    web_protocol: String.
+    web_protocol: String,
 }
 
 /// This represents all fingerprint information for a kameleo browser profile.
@@ -62,9 +62,9 @@ pub struct KameleoFingerprint {
     screen: String,
 }
 
-/// This represents kameleo browser profile.
+/// This represents a full kameleo browser profile.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct KameleoBrowserProfile {
+pub struct FullKameleoBrowserProfile {
     /// The uuid for the profile which Kameleo recognises.
     kameleo_profile_uuid: String,
     /// The profile name kameleo recognises
@@ -81,5 +81,26 @@ pub struct KameleoBrowserProfile {
     /// Fingerprint for this profile
     fingerprint: KameleoFingerprint,
     /// Whether this profile is clipped or not
-    clipped: boolean,
+    clipped: bool,
+}
+
+/// This represents a shorthand representation of a kameleo browser profile.
+/// This is what we'll use to run sripts.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct TrimmedKameleoBrowserProfile {
+    /// The uuid for the profile which Kameleo recognises.
+    kameleo_profile_uuid: String,
+    /// The profile name kameleo recognises
+    kameleo_profile_name: String,
+    /// The name of my real customer who owns this profile e.g. Aaran
+    customer_name: String,
+    /// The email for the profile - this isn't registered with kameleo
+    /// This is the email of the account to use with this profile
+    profile_email: String,
+    /// Date this profile was last logged in on vgg
+    last_logged_in_vgg: NaiveDateTime,
+    /// The proxy for this profile as a single string to pass into requests
+    proxy_str: String,
+    /// Whether this profile is clipped or not
+    clipped: bool,
 }

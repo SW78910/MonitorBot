@@ -1,6 +1,6 @@
-//! Defines extracting config variables.
-use crate::errors::{NanoServiceError, NanoServiceErrorStatus};
+use crate::utils::errors::{NanoServiceError, NanoServiceErrorStatus};
 use std::env;
+
 
 /// Defines the trait for getting config variables
 pub trait GetConfigVariable {

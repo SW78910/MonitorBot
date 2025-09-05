@@ -90,3 +90,20 @@ impl From<NanoServiceError> for u32 {
         outcome as u32
     }
 }
+
+#[macro_export]
+macro_rules! safe_eject {
+    ($e:expr, $err_status:expr) => {
+        $e.map_err(|x| NanoServiceError::new(
+            x.to_string(), 
+            $err_status
+        ))
+    };
+    ($e:expr, $err_status:expr, $message_context:expr) => {
+        $e.map_err(|x| NanoServiceError::new(
+                format!("{}: {}", $message_context, x.to_string()),
+                $err_status
+            )
+        )
+    };
+}
