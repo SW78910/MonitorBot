@@ -22,6 +22,7 @@ wreq = "5"
 wreq-util = "2"
 redis = { version = "0.25", features = ["aio", "tokio-comp", "connection-manager"] }
 bincode = "1"
+scraper = "0.24.0"
 
 # unsure
 futures = { version = "0.3.31" } 

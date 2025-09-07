@@ -11,6 +11,7 @@ use crate::io_traits::trait_definitions::{
 use kernel::accounts::VggAccount;
 use crate::io_traits::redis::utils::{key_for, RedisEntityType, RedisEnvelope, TTL_SECS};
 
+
 /// Cache a `VggAccount` as a binary blob with a type-tagged envelope.
 #[io_transaction(IoDescriptor, CacheVggAccount)]
 async fn cache_vgg_account(
