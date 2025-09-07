@@ -32,7 +32,7 @@ impl Snapshot {
         let browser_profiles_path = <X>::get_config_variable("BROWSER_PROFILES_PATH".to_string())?;
         // This file has k: "events", v: [monitored events] vec
         let monitored_vgg_events_path = <X>::get_config_variable("MONITORED_VGG_EVENTS_PATH".to_string())?;
-        // This file has k: kameleo profile uuid, v: [vgg account] vec
+        // This file has k: vgg account uuid, v: [vgg account] vec
         let vgg_accounts_path = <X>::get_config_variable("VGG_ACCOUNTS_PATH".to_string())?;
         // This file has k: "isp_monitor_proxies_active", v: [string] vec
         let isp_monitor_proxies_active_path = <X>::get_config_variable("ISP_MONITOR_PROXIES_ACTIVE".to_string())?;

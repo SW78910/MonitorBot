@@ -1,15 +1,32 @@
 use io_tx::io_transaction;
 use kernel::utils::errors::{NanoServiceError, NanoServiceErrorStatus};
+use kernel::utils::config::{EnvConfig, GetConfigVariable};
 use redis::AsyncCommands;
 use redis::aio::ConnectionManager;
+use redis::Client;
 use crate::io_traits::trait_definitions::{
     IoDescriptor,
+    GetRedisConnection,
     CacheVggAccount,
     GetVggAccount,
     DeleteVggAccount
 };
 use kernel::accounts::VggAccount;
 use crate::io_traits::redis::utils::{key_for, RedisEntityType, RedisEnvelope, TTL_SECS};
+
+
+/// Public entry point: fetch a Redis connection manager.
+#[io_transaction(IoDescriptor, GetRedisConnection)]
+async fn get_redis_connection() -> Result<ConnectionManager, NanoServiceError> {
+    let url = EnvConfig::get_config_variable("REDIS_URL".to_string())?; 
+
+    let client = Client::open(url.as_str())
+        .map_err(|e| NanoServiceError::new(format!("Redis client init failed - {}", e), NanoServiceErrorStatus::Unknown))?;
+
+    client.get_connection_manager()
+        .await
+        .map_err(|e| NanoServiceError::new(format!("Redis connection failed - {}", e), NanoServiceErrorStatus::Unknown))
+}
 
 
 /// Cache a `VggAccount` as a binary blob with a type-tagged envelope.

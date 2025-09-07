@@ -1,6 +1,32 @@
 use serde::{Deserialize, Serialize};
 
 
+/// Calculated Commission Struct.
+/// This is the commission and profit details calculated when hitting on a ticket.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct CalculatedComission {
+    vgg_account_uuid: String,
+    kameleo_proifle_uuid: String,
+    customer_name: String,
+    profile_email: String,
+    url: String,
+    ticket_quantity: String,
+    event_id: String,
+    listing_id: String,
+    section: String,
+    /// Assume currency stays same for all listings.
+    currency: String,
+    bought_raw_price_per_ticket: String,
+    bought_raw_price_total: String,
+    listing_2_raw_price_per_ticket: String,
+    listing_3_raw_price_per_ticket: String,
+    listing_4_raw_price_per_ticket: String,
+    average_benchmark_per_ticket: String,
+    benchmark_total: String,
+    overall_profit: String,
+}
+
+
 /// This is the final output of monitor extraction of HTML.
 /// This rust struct represents all info required when parsing a page's HTML.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

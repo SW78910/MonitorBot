@@ -1,7 +1,7 @@
 use kernel::utils::errors::{NanoServiceError, NanoServiceErrorStatus};
 use scraper::{Html, Selector};
 use crate::html_parser::vgg_monitor::stock_extraction::extract_first_four_from_index_json;
-use kernel::monitor::{
+use kernel::extracted_info::{
     ExtractedMonitorInfo
 };
 

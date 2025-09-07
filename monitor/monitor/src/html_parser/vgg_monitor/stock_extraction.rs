@@ -1,5 +1,5 @@
 use kernel::utils::errors::{NanoServiceError, NanoServiceErrorStatus};
-use kernel::monitor::{
+use kernel::extracted_info::{
     ExtractedMonitorInfo,
     IndexData
 };

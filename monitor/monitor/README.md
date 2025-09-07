@@ -1,170 +1,121 @@
-## Redis helpers — quick guide
+# Redis Helpers — Quick Use
 
-This section documents how our Redis helpers store and retrieve `VggAccount` records, what’s actually written to Redis, and how to call the three helper methods based on the current state of Redis.
+## 1) How to call the helper methods
 
----
-
-### Key & payload format
-
-- **Key:** `VGG_ACCOUNT:<kameleo_profile_uuid>`
-- **Value:** **binary** (`bincode`) of an envelope that includes a type tag and the struct.
-- **TTL:** **1200 seconds** (20 minutes) via `SET ... EX 1200`.
-
-> Although we store a binary blob, here’s the **conceptual** JSON shape of what’s inside the bytes:
-
-```json
-{
-  "entity_type": "VGG_ACCOUNT",
-  "value": {
-    "kameleo_profile_uuid": "9f3a3b1e-2c3d-4e5f-8123-0b1c2d3e4f50",
-    "email": "alice@example.com",
-    "password": "••••••••",
-    "last_four_digits_cc": 1234,
-    "cvv": 123
-  }
-}
-```
-
----
-
-### `redis-cli` snapshots
-
-```bash
-# After caching (value is binary; expect gibberish)
-GET VGG_ACCOUNT:9f3a3b1e-2c3d-4e5f-8123-0b1c2d3e4f50
-# -> "<binary bincode envelope bytes>"
-
-# Check remaining TTL (seconds)
-TTL VGG_ACCOUNT:9f3a3b1e-2c3d-4e5f-8123-0b1c2d3e4f50
-# -> (integer) 1197
-
-# Not found
-GET VGG_ACCOUNT:does-not-exist
-# -> (nil)
-
-# Delete (returns number of keys removed)
-DEL VGG_ACCOUNT:9f3a3b1e-2c3d-4e5f-8123-0b1c2d3e4f50
-# -> (integer) 1
-```
-
----
-
-## Using the helpers
-
-Each helper is implemented via `#[io_transaction(IoDescriptor, ...)]` and called through its **trait**.  
-All three functions **take a connection**: `&mut redis::aio::ConnectionManager`.
-
-> Required features: `redis = { features = ["aio", "tokio-comp", "connection-manager"] }`
-
-### Imports
-
-```rust
-use crate::io_traits::trait_definitions::{
-    GetRedisConnection,  // to open a connection once
-    CacheVggAccount,
-    GetVggAccount,
-    DeleteVggAccount,
-};
-use crate::io_traits::redis::utils::RedisEntityType;
+~~~rust
+// Imports (adjust paths to your project)
 use kernel::accounts::VggAccount;
-use kernel::utils::errors::NanoServiceError;
-```
+use crate::io_traits::redis::utils::RedisEntityType;
+use crate::{get_redis_connection, cache_vgg_account, get_vgg_account, delete_vgg_account};
 
-### 0) Open a connection
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Ensure REDIS_URL is set (e.g., redis://127.0.0.1:6379)
+    let mut conn = get_redis_connection().await?;
 
-```rust
-// Get a Redis connection manager
-let mut conn = GetRedisConnection::get_redis_connection().await?;
-```
+    // Cache (SET with TTL 1200s)
+    let acct = VggAccount { /* ... your fields ... */ };
+    cache_vgg_account(&mut conn, "acct_123", RedisEntityType::VggAccount, &acct).await?;
 
----
+    // Get (Option<VggAccount>)
+    if let Some(found) = get_vgg_account(&mut conn, "acct_123", RedisEntityType::VggAccount).await? {
+        println!("found = {:?}", found);
+    }
 
-### A) Cache **miss** → create & cache
-
-**Redis state (before):**
-```bash
-GET VGG_ACCOUNT:9f3a3b1e-2c3d-4e5f-8123-0b1c2d3e4f50
-# -> (nil)
-```
-
-**Rust:**
-```rust
-let key = "9f3a3b1e-2c3d-4e5f-8123-0b1c2d3e4f50";
-let ty  = RedisEntityType::VggAccount;
-
-let account = VggAccount {
-    kameleo_profile_uuid: key.to_string(),
-    email: "alice@example.com".into(),
-    password: "secret".into(),
-    last_four_digits_cc: 1234,
-    cvv: 123,
-};
-
-// Optional check (miss)
-let existing = GetVggAccount::get_vgg_account(&mut conn, key, ty).await?;
-if existing.is_none() {
-    CacheVggAccount::cache_vgg_account(&mut conn, key, ty, &account).await?;
+    // Delete (idempotent)
+    delete_vgg_account(&mut conn, "acct_123", RedisEntityType::VggAccount).await?;
+    Ok(())
 }
-```
-
-**What is written to Redis:**
-```text
-SET VGG_ACCOUNT:9f3a3b1e-2c3d-4e5f-8123-0b1c2d3e4f50 <binary bincode envelope bytes> EX 1200
-```
+~~~
 
 ---
 
-### B) Cache **hit** → read (and use)
+## 2) What objects look like in Redis (visual)
 
-**Redis state (before):**
-```bash
-GET VGG_ACCOUNT:9f3a3b1e-2c3d-4e5f-8123-0b1c2d3e4f50
-# -> "<binary bincode envelope bytes>"
-TTL VGG_ACCOUNT:9f3a3b1e-2c3d-4e5f-8123-0b1c2d3e4f50
-# -> (integer) 873
-```
+- **Key format**: `"<TYPE>:<id>"` where TYPE = `"VGG_ACCOUNT"`
+- **Example key**: `VGG_ACCOUNT:acct_123`
+- **TTL**: `1200s` (20 minutes)
+- **Stored value**: `bincode` bytes of `RedisEnvelope<T>`
 
-**Rust:**
-```rust
-let key = "9f3a3b1e-2c3d-4e5f-8123-0b1c2d3e4f50";
-let ty  = RedisEntityType::VggAccount;
-
-if let Some(acc) = GetVggAccount::get_vgg_account(&mut conn, key, ty).await? {
-    // Use `acc` (already validated for type, decoded from binary)
-    // e.g., log or operate with fields:
-    // println!("Loaded email: {}", acc.email);
-} else {
-    // Not present (expired or never cached)
+Conceptual (decoded) value:
+~~~text
+RedisEnvelope<VggAccount> {
+  entity_type: VGG_ACCOUNT,
+  value: VggAccount { /* your fields */ }
 }
-```
+~~~
 
-**What is read from Redis:**
-```text
-GET VGG_ACCOUNT:9f3a3b1e-2c3d-4e5f-8123-0b1c2d3e4f50
-# -> <binary bincode envelope bytes>  (decoded by helper)
-```
+Raw view you’ll see in Redis:
+~~~text
+Key: VGG_ACCOUNT:acct_123
+Type: string
+TTL: 1200
+Value: <binary bincode bytes, opaque>
+~~~
 
 ---
 
-### C) Delete (idempotent)
+## 3) Before/After in Redis (visual)
 
-**Redis state (before):**
-```bash
-GET VGG_ACCOUNT:9f3a3b1e-2c3d-4e5f-8123-0b1c2d3e4f50
-# -> "<binary bincode envelope bytes>"
-```
+### Before calling any helper
+~~~text
+redis> KEYS VGG_ACCOUNT:acct_123
+(empty array)
+redis> GET VGG_ACCOUNT:acct_123
+(nil)
+~~~
 
-**Rust:**
-```rust
-let key = "9f3a3b1e-2c3d-4e5f-8123-0b1c2d3e4f50";
-let ty  = RedisEntityType::VggAccount;
+### After caching
+(call)
+~~~rust
+cache_vgg_account(&mut conn, "acct_123", RedisEntityType::VggAccount, &acct).await?;
+~~~
 
-DeleteVggAccount::delete_vgg_account(&mut conn, key, ty).await?;
-// Safe to call again; it will simply be a no-op on the Redis side.
-```
+(visual in Redis)
+~~~text
+redis> KEYS VGG_ACCOUNT:*
+1) "VGG_ACCOUNT:acct_123"
 
-**What is deleted from Redis:**
-```text
-DEL VGG_ACCOUNT:9f3a3b1e-2c3d-4e5f-8123-0b1c2d3e4f50
-# -> (integer) 1  (or 0 if it didn’t exist)
-```
+redis> TYPE VGG_ACCOUNT:acct_123
+string
+
+redis> TTL VGG_ACCOUNT:acct_123
+(integer) 1200
+
+redis> GET VGG_ACCOUNT:acct_123
+"\x92\x01\xab..."   # bincode bytes (opaque)
+~~~
+
+Conceptual shape after caching:
+~~~text
+VGG_ACCOUNT:acct_123 -> RedisEnvelope {
+  entity_type: "VGG_ACCOUNT",
+  value: VggAccount { /* ... */ }
+}
+~~~
+
+### After getting
+(call)
+~~~rust
+let got = get_vgg_account(&mut conn, "acct_123", RedisEntityType::VggAccount).await?;
+~~~
+
+(visual in Redis — note TTL decreases; GET does not refresh)
+~~~text
+redis> TTL VGG_ACCOUNT:acct_123
+(integer) 1187
+~~~
+
+### After deleting
+(call)
+~~~rust
+delete_vgg_account(&mut conn, "acct_123", RedisEntityType::VggAccount).await?;
+~~~
+
+(visual in Redis)
+~~~text
+redis> EXISTS VGG_ACCOUNT:acct_123
+(integer) 0
+redis> GET VGG_ACCOUNT:acct_123
+(nil)
+~~~
