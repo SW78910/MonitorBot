@@ -27,7 +27,7 @@ pub fn extract_first_four_from_index_json(
             section_id: opt_num_to_string(item.section_id),
             available_tickets: opt_num_to_string(item.available_tickets),
             raw_price: opt_float_to_string(item.raw_price),
-            price: item.price.clone().unwrap_or_default(),
+            price_per_ticket: item.price.clone().unwrap_or_default(),
             listing_currency_code: item.listing_currency_code.clone().unwrap_or_default(),
             buyer_currency_code: item.buyer_currency_code.clone().unwrap_or_default(),
             face_value: opt_float_to_string(item.face_value),

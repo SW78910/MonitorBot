@@ -1,6 +1,6 @@
 use kernel::utils::errors::{NanoServiceError, NanoServiceErrorStatus};
 use scraper::{Html, Selector};
-use crate::html_parser::vgg_monitor::stock_extraction::extract_first_four_from_index_json;
+use crate::html_parser::vgg_monitor_parser::stock_extraction::extract_first_four_from_index_json;
 use kernel::extracted_info::{
     ExtractedMonitorInfo
 };
@@ -53,6 +53,8 @@ pub fn extract_index_data_json(html: &str) -> Result<String, NanoServiceError> {
 }
 
 /// Our highest level callable function to extract info from HTML.
+/// Returns the vector of extrated monitor info for our first 4 items of stock.
+/// Item at index = 0 is the lowest priced stock - preserves order.
 pub fn extract_monitor_info_from_html(
     html: &str,
 ) -> Result<Vec<ExtractedMonitorInfo>, NanoServiceError> {

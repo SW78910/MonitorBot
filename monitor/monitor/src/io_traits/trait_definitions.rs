@@ -1,6 +1,10 @@
 use std::future::Future;
 use kernel::utils::errors::NanoServiceError;
 use kernel::accounts::VggAccount;
+use kernel::endpoints::{
+    VggLoginBody,
+    VggCheckoutBody
+};
 use redis::aio::ConnectionManager;
 use crate::io_traits::redis::utils::RedisEntityType;
 
@@ -17,11 +21,27 @@ pub trait SendMonitorRequest {
     ) -> impl Future<Output = Result<String, NanoServiceError>> + Send;
 }
 
+/// POST /v1/vgg/login/post
+pub trait SendVggLoginPost {
+    fn send_vgg_login_post(
+        base_url: &str,
+        body: &VggLoginBody,
+    ) -> impl Future<Output = Result<String, NanoServiceError>> + Send;
+}
+
+/// POST /v1/vgg/checkout/post
+pub trait SendVggCheckoutPost {
+    fn send_vgg_checkout_post(
+        base_url: &str,
+        body: &VggCheckoutBody,
+    ) -> impl Future<Output = Result<String, NanoServiceError>> + Send;
+}
+
 // ===== REDIS TRAIT DEFINITIONS =====
 
 /// Obtain an async Redis connection manager.
 pub trait GetRedisConnection {
-    fn get_redis_connection() -> impl Future<Output = Result<ConnectionManager, NanoServiceError>> + Send;
+    fn get_redis_connection(redis_url: &str) -> impl Future<Output = Result<ConnectionManager, NanoServiceError>> + Send;
 }
 
 /// Cache a `VggAccount` under a namespaced key with a 20m TTL (takes a connection).
