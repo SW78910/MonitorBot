@@ -3,7 +3,8 @@ resolver = "2"
 members = [ 
     "kernel", 
     "dal", 
-    "crates/io-tx"
+    "crates/io-tx",
+    "monitor"
 ]
 
 [workspace.dependencies]
@@ -16,10 +17,14 @@ chrono = { version = "0.4.41", features = ["serde"] }
 reqwest = { version = "0.12.22", features = ["json"] }
 rand = "0.9.2"
 base64 = "0.22.1"
-tokio = { version = "1.46.1", features = ["net", "macros", "rt-multi-thread", "process"] }
+tokio = { version = "1.46.1", features = ["full"] }
+wreq = "5"
+wreq-util = "2"
+redis = { version = "0.25", features = ["aio", "tokio-comp", "connection-manager"] }
+bincode = "1"
 
 # unsure
-futures = { version = "0.3.31" } # TBC
+futures = { version = "0.3.31" } 
 futures-util = "0.3" # TBC
 
 # for proc macros
@@ -30,6 +35,8 @@ proc-macro2 = "1.0.101"
 # local crates
 kernel = { path = "./kernel" }
 dal = { path = "./dal" }
+monitor = { path = "./monitor" }
+io-tx = { path = "./crates/io-tx" }
 
 # builds
 cargo_metadata = "0.22.0"

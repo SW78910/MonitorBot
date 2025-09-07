@@ -1,0 +1,8 @@
+services:
+  redis:
+    container_name: monitor-bot-redis
+    image: redis:latest
+    restart: always
+    ports:
+      - "6379:6379"
+

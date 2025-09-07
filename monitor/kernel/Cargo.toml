@@ -9,6 +9,7 @@ chrono = { workspace = true }
 rand = { workspace = true }
 thiserror = { workspace = true }
 uuid = { workspace = true, optional = true }
+wreq = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

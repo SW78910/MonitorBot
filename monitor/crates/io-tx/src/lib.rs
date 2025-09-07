@@ -51,7 +51,7 @@ pub fn io_transaction(attr: TokenStream, item: TokenStream) -> TokenStream {
     // which uses reqwest
     let expanded = quote! {
         impl #trait_name for #struct_name {
-            fn #fn_name #fn_generics (#fn_inputs) -> impl std::future::Future<Output = Result<#fn_output, reqwest::Error>> + Send {
+            fn #fn_name #fn_generics (#fn_inputs) -> impl std::future::Future<Output = #fn_output> + Send {
                 async move #fn_body
             }
         }

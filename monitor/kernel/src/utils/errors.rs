@@ -91,6 +91,26 @@ impl From<NanoServiceError> for u32 {
     }
 }
 
+impl From<wreq::Error> for NanoServiceError {
+    fn from(e: wreq::Error) -> Self {
+        let wreq_status = e.status();
+        let safe_wreq  = format!("{}", e.without_url());
+
+        // Do NOT include .url() to avoid leaking secrets; rely on category + display.
+        // Prefer status mapping if present; otherwise case on kind.
+        if let Some(code) = wreq_status {
+            // HTTP status error created internally by wreq
+            let st = NanoServiceErrorStatus::from_code(code.as_u16());
+            return NanoServiceError::new(format!("Wreq error code - {code}, Wreq Error - {safe_wreq}"), st);
+        }
+        
+        NanoServiceError::new(
+            format!("Wreq Status - {:?}, Wreq Error - {safe_wreq}", wreq_status), 
+            NanoServiceErrorStatus::Unknown
+        )
+    }
+}
+
 #[macro_export]
 macro_rules! safe_eject {
     ($e:expr, $err_status:expr) => {
