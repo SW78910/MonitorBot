@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use chrono::NaiveDateTime;
 
 
 /// Struct representing a vgg account
@@ -8,6 +9,8 @@ pub struct VggAccount {
     pub vgg_account_uuid: String,
     /// The kameleo profile to use with this account
     pub kameleo_profile_uuid: String,
+    /// Date this account was last logged into vgg
+    pub last_logged_in_vgg: NaiveDateTime,
     pub email: String,
     pub password: String,
     pub last_four_digits_cc: u16,

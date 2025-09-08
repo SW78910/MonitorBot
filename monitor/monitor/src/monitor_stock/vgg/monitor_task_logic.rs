@@ -23,6 +23,7 @@ use wreq::Client;
 use wreq_util::Emulation;
 use rand::seq::SliceRandom;
 use rand::rng;
+use chrono::{Utc};
 
 
 /// Assert the validity of the result from the monitor ping.
@@ -73,7 +74,7 @@ pub fn assert_monitor_res_validity(vgg_event: &VggEvent, parsed_html_vec: &Vec<E
 /// prioritises different accounts randomnly.
 pub async fn cache_logic<X, Y>() -> Result<VggAccount, NanoServiceError> 
 where 
-    X: GetRedisConnection + CacheVggAccount + GetVggAccount + DeleteVggAccount,z
+    X: GetRedisConnection + CacheVggAccount + GetVggAccount + DeleteVggAccount,
     Y: GetConfigVariable,
 {   
     // Fetch vgg accounts index and redis conn
@@ -95,9 +96,29 @@ where
         if let Some(_) = vgg_account {
             continue 
         
-        // If not let's use that to run the script 
+        // If not let's use that to run the script assuming it's been logged in at an appropriate time
         } else {
-            let full_vgg_account = get_vgg_account(&vgg_account_uuid)?;            
+            let full_vgg_account = get_vgg_account(&vgg_account_uuid)?;
+            let vgg_last_logged_in_period_cutoff = Y::get_config_variable("VGG_LAST_LOGGED_IN_PERIOD_CUTOFF_MINUTES".to_string())?; 
+            let cutoff_minutes: i64 = vgg_last_logged_in_period_cutoff.trim().parse().map_err(|e| 
+                NanoServiceError::new(format!("VGG_LAST_LOGGED_IN_PERIOD_CUTOFF_MINUTES must be an integer (minutes) - {e}"),
+                NanoServiceErrorStatus::BadRequest)
+            )?;
+
+            // Use UTC since the field is NaiveDateTime (timezone-less).
+            let now = Utc::now().naive_utc();
+            let last = full_vgg_account.last_logged_in_vgg;
+
+            // Age in minutes (clamped to 0 to avoid negatives from clock skew).
+            let age_mins = (now - last).num_minutes().max(0);
+
+            // True if logged in within the cutoff window
+            let within_window = age_mins <= cutoff_minutes;
+            if !within_window {
+                // If not logged in recently enough time skip to next profile in loop
+                continue
+            };
+
             X::cache_vgg_account(
                 &mut redis_connection, 
                 &vgg_account_uuid, 
@@ -116,7 +137,7 @@ where
 
     return Err(
         NanoServiceError::new(
-            format!("Ran through all vgg account indexes and couldn't find any available."), 
+            format!("Ran through all vgg account indexes and couldn't find any available to run checkout script."), 
             NanoServiceErrorStatus::BadRequest,
         )
     )
@@ -169,7 +190,7 @@ pub fn build_endpoint_body<Y: GetConfigVariable>(
         last_four_digits: vgg_account.last_four_digits_cc.to_string(),
         cvv: vgg_account.cvv.to_string(),
         listing_info: listing_info
-    }
+    };
 
     // Only once we'e created the endpoint body successfylly do we log
     tracing::info!(
@@ -255,7 +276,6 @@ pub fn calculate_commission(
 
     Ok(())
 }
-
 
 
 /// This contains our main monitor task logic. 

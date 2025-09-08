@@ -97,8 +97,6 @@ pub struct TrimmedKameleoBrowserProfile {
     /// The email for the profile - this isn't registered with kameleo
     /// This is the email of the account to use with this profile
     pub profile_email: String,
-    /// Date this profile was last logged in on vgg
-    pub last_logged_in_vgg: NaiveDateTime,
     /// The proxy for this profile as a single string to pass into requests
     pub proxy_str: String,
     /// Whether this profile is clipped or not

@@ -34,7 +34,6 @@ fn client_hints_for_chromium(_profile: Emulation) -> (&'static str, &'static str
     )
 }
 
-
 /// Map an emulation profile to a plausible User-Agent.
 /// - Chrome/Edge/Chromium family → Windows 10 UA
 /// - Firefox → Windows 10 UA
