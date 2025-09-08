@@ -17,9 +17,12 @@ use dal::snapshot::{
     get_kameleo_profile,
     get_vgg_accounts_index,
 };
+
 use uuid::Uuid;
 use wreq::Client;
 use wreq_util::Emulation;
+use rand::seq::SliceRandom;
+use rand::rng;
 
 
 /// Assert the validity of the result from the monitor ping.
@@ -38,13 +41,18 @@ pub fn assert_monitor_res_validity(vgg_event: &VggEvent, parsed_html_vec: &Vec<E
             NanoServiceErrorStatus::BadRequest,
         ))?;
 
-        // TODO => Log this info
         let ticket_quantity_validity = vgg_event.ticket_quantity == available_tickets;
         let vgg_price_validity = vgg_event.hit_price_threshold >= info_struct_price;
         let section_reverse_validation = vgg_event.sections_to_avoid.contains(&section_number);
 
         if ticket_quantity_validity && vgg_price_validity && !section_reverse_validation {
+            // We only log if valid to avoid overpopulating stdout.
+            tracing::info!(
+                valid_vgg_parsed_event = ?first_info_struct,
+                "Monitor ping valid"
+            );
             return Ok(true);
+
         } else {
             return Ok(false);
         };
@@ -59,78 +67,19 @@ pub fn assert_monitor_res_validity(vgg_event: &VggEvent, parsed_html_vec: &Vec<E
     }
 }
 
-/// Calculate the commission for the monitor ping.
-/// Compensates for possible vec not being full.
-pub fn calculate_commission(
-    vgg_event: &VggEvent,
-    parsed: &[ExtractedMonitorInfo],
-    vgg_account_uuid: &str,
-    kameleo_proifle_uuid: &str,
-    customer_name: &str,
-    profile_email: &str,
-) -> Result<CalculatedComission, NanoServiceError> {
-    let first = parsed.first().ok_or_else(|| {
-        NanoServiceError::new("No listings to calculate commission", NanoServiceErrorStatus::BadRequest)
-    })?;
 
-    let p = |label: &str, s: &str| -> Result<u32, NanoServiceError> {
-        s.trim().parse::<u32>().map_err(|e| {
-            NanoServiceError::new(format!("Parse {label} failed: {e}"), NanoServiceErrorStatus::BadRequest)
-        })
-    };
-
-    let qty = vgg_event.ticket_quantity;
-    let first_pp = p("price_per_ticket[0]", &first.price_per_ticket)?;
-    let first_total = p("raw_price[0]", &first.raw_price)?;
-
-    let mut sum = 0u32;
-    let mut count = 0u32;
-    for i in 0..4 {
-        if let Some(it) = parsed.get(i) {
-            sum = sum.checked_add(p(&format!("price_per_ticket[{i}]"), &it.price_per_ticket)?) // propagate error
-                     .ok_or_else(|| NanoServiceError::new("overflow while summing prices", NanoServiceErrorStatus::BadRequest))?;
-            count += 1;
-        }
-    }
-    let avg_per_ticket = if count > 0 { sum / count } else { 0 };
-    let benchmark_total = avg_per_ticket.saturating_mul(qty);
-    let overall_profit = (benchmark_total as i64 - first_total as i64).to_string();
-
-    let listing_pp = |i: usize| parsed.get(i).map(|x| x.price_per_ticket.clone()).unwrap_or_else(|| "0".into());
-
-    Ok(CalculatedComission {
-        vgg_account_uuid: vgg_account_uuid.to_string(),
-        kameleo_proifle_uuid: kameleo_proifle_uuid.to_string(),
-        customer_name: customer_name.to_string(),
-        profile_email: profile_email.to_string(),
-        url: vgg_event.url.clone(),
-        ticket_quantity: qty.to_string(),
-        event_id: first.event_id.clone(),
-        listing_id: first.listing_id.clone(),
-        section: first.section.clone(),
-        currency: first.listing_currency_code.clone(),
-        hit_threshold_per_ticket: vgg_event.hit_price_threshold.to_string(),
-        bought_raw_price_per_ticket: first_pp.to_string(),
-        bought_raw_price_total: first_total.to_string(),
-        listing_2_raw_price_per_ticket: listing_pp(1),
-        listing_3_raw_price_per_ticket: listing_pp(2),
-        listing_4_raw_price_per_ticket: listing_pp(3),
-        average_benchmark_per_ticket: avg_per_ticket.to_string(),
-        benchmark_total: benchmark_total.to_string(),
-        overall_profit,
-    })
-}
-
-
-/// TODO => Randomise order of indexes so you randomly use different accounts.
 /// Returns the target vgg account to use for script running.
+/// We randomise the order of the vgg account uuids returned from snapshot so this method 
+/// prioritises different accounts randomnly.
 pub async fn cache_logic<X, Y>() -> Result<VggAccount, NanoServiceError> 
 where 
-    X: GetRedisConnection + CacheVggAccount + GetVggAccount + DeleteVggAccount,
+    X: GetRedisConnection + CacheVggAccount + GetVggAccount + DeleteVggAccount,z
     Y: GetConfigVariable,
 {   
     // Fetch vgg accounts index and redis conn
-    let vgg_accounts_index = get_vgg_accounts_index()?;
+    // Clone to leave original untocuhed
+    let mut vgg_accounts_index = get_vgg_accounts_index()?.clone();
+    vgg_accounts_index.shuffle(&mut rng());
     let redis_url = Y::get_config_variable("REDIS_URL".to_string())?; 
     let mut redis_connection = X::get_redis_connection(&redis_url).await?;
 
@@ -156,6 +105,11 @@ where
                 &full_vgg_account,
             ).await?;
 
+            // Only now once the correct account is chosen do we log it
+            tracing::info!(
+                chosen_vgg_account = ?full_vgg_account,
+                "Chosen vgg account for checkout and inserted it into the cache sucessfully"
+            );
             return Ok(full_vgg_account.clone())
         }
     }
@@ -205,7 +159,7 @@ pub fn build_endpoint_body<Y: GetConfigVariable>(
     };
 
     // Build and return endpoint body
-    Ok(VggCheckoutBody {
+    let vgg_checkout_body = VggCheckoutBody {
         script_uuid: Uuid::new_v4().to_string(),
         profile_uuid: kameleo_profile.kameleo_profile_uuid.clone(),
         profile_name: kameleo_profile.kameleo_profile_name.clone(),
@@ -215,12 +169,96 @@ pub fn build_endpoint_body<Y: GetConfigVariable>(
         last_four_digits: vgg_account.last_four_digits_cc.to_string(),
         cvv: vgg_account.cvv.to_string(),
         listing_info: listing_info
-    })
+    }
+
+    // Only once we'e created the endpoint body successfylly do we log
+    tracing::info!(
+        created_vgg_checkout_body = ?vgg_checkout_body,
+        "Created VGG checkout body successfully"
+    );
+    Ok(vgg_checkout_body)
 }
 
 
+/// Calculate the commission for the monitor ping.
+/// Compensates for possible vec not being full.
+pub fn calculate_commission(
+    vgg_event: &VggEvent,
+    parsed: &[ExtractedMonitorInfo],
+    script_uuid: &str, 
+    vgg_account_uuid: &str,
+    kameleo_proifle_uuid: &str,
+    customer_name: &str,
+    profile_email: &str,
+) -> Result<(), NanoServiceError> {
+    let first = parsed.first().ok_or_else(|| {
+        NanoServiceError::new("No listings to calculate commission", NanoServiceErrorStatus::BadRequest)
+    })?;
+
+    let p = |label: &str, s: &str| -> Result<u32, NanoServiceError> {
+        s.trim().parse::<u32>().map_err(|e| {
+            NanoServiceError::new(format!("Parse {label} failed: {e}"), NanoServiceErrorStatus::BadRequest)
+        })
+    };
+
+    let qty = vgg_event.ticket_quantity;
+    let first_pp   = p("price_per_ticket[0]", &first.price_per_ticket)?;
+    let first_total= p("raw_price[0]", &first.raw_price)?;
+
+    // Sum up to the first 4 listings' per-ticket prices, with overflow check
+    let (sum, count) = parsed
+        .iter()
+        .take(4)
+        .enumerate()
+        .try_fold((0u32, 0u32), |(s, c), (i, it)| {
+            let v = p(&format!("price_per_ticket[{i}]"), &it.price_per_ticket)?;
+            s.checked_add(v)
+                .map(|s2| (s2, c + 1))
+                .ok_or_else(|| NanoServiceError::new("overflow while summing prices", NanoServiceErrorStatus::BadRequest))
+        })?;
+
+    let avg_per_ticket = if count > 0 { sum / count } else { 0 };
+    let benchmark_total = avg_per_ticket.saturating_mul(qty);
+    let overall_profit = (benchmark_total as i64 - first_total as i64).to_string();
+
+    let listing_pp = |i: usize| parsed.get(i)
+        .map(|x| x.price_per_ticket.clone())
+        .unwrap_or_else(|| "0".into());
+
+    let calculated_commission = CalculatedComission {
+        script_uuid: script_uuid.to_string(),
+        vgg_account_uuid: vgg_account_uuid.to_string(),
+        kameleo_proifle_uuid: kameleo_proifle_uuid.to_string(),
+        customer_name: customer_name.to_string(),
+        profile_email: profile_email.to_string(),
+        url: vgg_event.url.clone(),
+        ticket_quantity: qty.to_string(),
+        event_id: first.event_id.clone(),
+        listing_id: first.listing_id.clone(),
+        section: first.section.clone(),
+        currency: first.listing_currency_code.clone(),
+        hit_threshold_per_ticket: vgg_event.hit_price_threshold.to_string(),
+        bought_raw_price_per_ticket: first_pp.to_string(),
+        bought_raw_price_total: first_total.to_string(),
+        listing_2_raw_price_per_ticket: listing_pp(1),
+        listing_3_raw_price_per_ticket: listing_pp(2),
+        listing_4_raw_price_per_ticket: listing_pp(3),
+        average_benchmark_per_ticket: avg_per_ticket.to_string(),
+        benchmark_total: benchmark_total.to_string(),
+        overall_profit,
+    };
+
+    tracing::info!(
+        calculated_commission = ?calculated_commission,
+        "Successfully calculated commission post checkout"
+    );
+
+    Ok(())
+}
+
+
+
 /// This contains our main monitor task logic. 
-/// TODO => Logging throughout this method
 pub async fn monitor_task_logic<X, Y, Z>(
     vgg_event: VggEvent,
     wreq_client: Client,
@@ -244,17 +282,17 @@ where
     let kameleo_profile = get_kameleo_profile(&vgg_account.kameleo_profile_uuid)?;
     let endpoint_body = build_endpoint_body::<Y>(&vgg_event, &parsed_html_vec, &vgg_account, &kameleo_profile)?;
 
-    // Call the python MS
-    // TODO => Err handling of response/logging
-    // We'll leave account in cache and leave cache to wipe itself - this gives accounts a 20m rest too...
+    // Call the python MS and log
+    // We'll leave account in cache and leave cache to wipe itself - this gives accounts a 20m rest too
     let base_url = Y::get_config_variable("PYTHON_MS_BASE_URL".to_string())?; 
     let result = X::send_vgg_checkout_post(&base_url, &endpoint_body).await?;
+    tracing::info!(response_body = %result, "Request to vgg checkout python MS endpoint successful");
 
-    // Calculate commission
-    // TODO => Logging
-    let commission = calculate_commission(
+    // Calculate commission - no need to use struct in rest of task.
+    calculate_commission(
         &vgg_event, 
         &parsed_html_vec, 
+        &endpoint_body.script_uuid,
         &vgg_account.vgg_account_uuid, 
         &kameleo_profile.kameleo_profile_uuid, 
         &kameleo_profile.customer_name, 

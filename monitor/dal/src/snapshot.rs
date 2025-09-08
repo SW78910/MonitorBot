@@ -72,7 +72,7 @@ pub fn get_vgg_account(vgg_account_uuid: &str) -> Result<&'static VggAccount, Na
         .vgg_accounts
         .get(vgg_account_uuid)
         .ok_or_else(|| NanoServiceError::new(
-            format!("VGG account not found: {}", vgg_account_uuid),
+            format!("VGG account not found - {}", vgg_account_uuid),
             NanoServiceErrorStatus::NotFound,
         ))
 }
@@ -83,7 +83,7 @@ pub fn get_vgg_accounts_index() -> Result<&'static Vec<String>, NanoServiceError
         .vgg_accounts_index
         .get("vgg_accounts_index")
         .ok_or_else(|| NanoServiceError::new(
-            "vgg_accounts_index key missing".to_string(),
+            "'vgg_accounts_index' key missing".to_string(),
             NanoServiceErrorStatus::NotFound,
         ))
 }
@@ -94,7 +94,7 @@ pub fn get_kameleo_profile(kameleo_profile_uuid: &str) -> Result<&'static Trimme
         .kameleo_browser_profiles
         .get(kameleo_profile_uuid)
         .ok_or_else(|| NanoServiceError::new(
-            format!("Kameleo profile not found: {}", kameleo_profile_uuid),
+            format!("Kameleo profile not found - {}", kameleo_profile_uuid),
             NanoServiceErrorStatus::NotFound,
         ))
 }
@@ -116,7 +116,7 @@ pub fn get_monitor_proxies() -> Result<&'static Vec<String>, NanoServiceError> {
         .monitor_proxies
         .get("isp_monitor_proxies_active")
         .ok_or_else(|| NanoServiceError::new(
-            "monitor proxies key 'isp_monitor_proxies_active' missing".to_string(),
+            "Monitor proxies key 'isp_monitor_proxies_active' missing".to_string(),
             NanoServiceErrorStatus::NotFound,
         ))
 }

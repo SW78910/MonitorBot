@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 /// This is the commission and profit details calculated when hitting on a ticket.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CalculatedComission {
+    pub script_uuid: String,
     pub vgg_account_uuid: String,
     pub kameleo_proifle_uuid: String,
     pub customer_name: String,

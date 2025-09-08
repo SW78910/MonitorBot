@@ -95,6 +95,9 @@ pub fn build_client(profile: Emulation, proxy_url: Option<&str>) -> Result<Clien
 /// let profile = pick_profile_round_robin();
 /// let client = build_client(profile, proxy_url)?;
 /// ```
+/// 
+/// Note - We specifically don't log here. That would be too much info for the console.
+/// Instead, we just bubble up any errors and allow errors to be logged. And log success in the caller.
 #[io_transaction(IoDescriptor, SendMonitorRequest)]
 async fn send_monitor_request(url: &str, client: Client, profile: Emulation) -> Result<String, NanoServiceError> {
     // Build a request with browser-typical headers (app-layer “behavior”).
@@ -134,11 +137,12 @@ async fn send_monitor_request(url: &str, client: Client, profile: Emulation) -> 
     let body = resp.text().await?;
 
     if !status.is_success() {
-        // Non-2xx is *not* a wreq::Error here; decide your own domain error:
+        // Non-2xx is *not* a wreq::Error here
+        // We raise as wreq error so we can recycle proxies appropriately
         return Err(NanoServiceError::new(
-            format!("Wreq Status -  {}, Error Message - {}", status.as_u16(), &body),
-            NanoServiceErrorStatus::from_code(status.as_u16()),
-        ));
+            format!("Non 2xx response but no wreq::Error - Wreq Status -  {}, Error Message - {}", status.as_u16(), &body),
+            NanoServiceErrorStatus::WreqRequestError),
+        );
     }
 
     Ok(body)

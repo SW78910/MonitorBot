@@ -18,11 +18,11 @@ use crate::io_traits::redis::utils::{key_for, RedisEntityType, RedisEnvelope, TT
 #[io_transaction(IoDescriptor, GetRedisConnection)]
 async fn get_redis_connection(redis_url: &str) -> Result<ConnectionManager, NanoServiceError> {
     let client = Client::open(redis_url)
-        .map_err(|e| NanoServiceError::new(format!("Redis client init failed - {}", e), NanoServiceErrorStatus::Unknown))?;
+        .map_err(|e| NanoServiceError::new(format!("Error getting redis conn - Redis client init failed - {}", e), NanoServiceErrorStatus::Unknown))?;
 
     client.get_connection_manager()
         .await
-        .map_err(|e| NanoServiceError::new(format!("Redis connection failed - {}", e), NanoServiceErrorStatus::Unknown))
+        .map_err(|e| NanoServiceError::new(format!("Error getting redis conn - Redis connection failed - {}", e), NanoServiceErrorStatus::Unknown))
 }
 
 
@@ -36,7 +36,7 @@ async fn cache_vgg_account(
 ) -> Result<(), NanoServiceError> {
     let envelope = RedisEnvelope { entity_type: ty, value: value.clone() };
     let bytes = bincode::serialize(&envelope)
-        .map_err(|e| NanoServiceError::new(format!("Serialize failed: {}", e), NanoServiceErrorStatus::Unknown))?;
+        .map_err(|e| NanoServiceError::new(format!("Error caching vgg accnt. Serialize failed - {}", e), NanoServiceErrorStatus::Unknown))?;
 
     let namespaced = key_for(ty, key);
 
@@ -48,7 +48,7 @@ async fn cache_vgg_account(
         .arg(TTL_SECS)
         .query_async::<_, ()>(conn)
         .await
-        .map_err(|e| NanoServiceError::new(format!("Redis SET failed: {}", e), NanoServiceErrorStatus::Unknown))
+        .map_err(|e| NanoServiceError::new(format!("Error caching vgg accnt. Redis SET failed - {}", e), NanoServiceErrorStatus::Unknown))
 }
 
 /// Fetch and decode a `VggAccount` if present. Returns `Ok(None)` if missing.
@@ -61,16 +61,16 @@ async fn get_vgg_account(
     let namespaced = key_for(ty, key);
 
     let raw: Option<Vec<u8>> = conn.get(&namespaced).await
-        .map_err(|e| NanoServiceError::new(format!("Redis GET failed: {}", e), NanoServiceErrorStatus::Unknown))?;
+        .map_err(|e| NanoServiceError::new(format!("Error getting vgg account. Redis GET failed - {}", e), NanoServiceErrorStatus::Unknown))?;
 
     let Some(bytes) = raw else { return Ok(None); };
 
     let envelope: RedisEnvelope<VggAccount> = bincode::deserialize(&bytes)
-        .map_err(|e| NanoServiceError::new(format!("Deserialize failed: {}", e), NanoServiceErrorStatus::Unknown))?;
+        .map_err(|e| NanoServiceError::new(format!("Error getting vgg account, Deserialize failed - {}", e), NanoServiceErrorStatus::Unknown))?;
 
     if envelope.entity_type != ty {
         return Err(NanoServiceError::new(
-            format!("Type mismatch: wanted {}, stored {}", ty.as_str(), envelope.entity_type.as_str()),
+            format!("Error getting vgg account. Type mismatch - wanted {}, stored {}", ty.as_str(), envelope.entity_type.as_str()),
             NanoServiceErrorStatus::Conflict,
         ));
     }
@@ -88,7 +88,7 @@ async fn delete_vgg_account(
     let namespaced = key_for(ty, key);
 
     let _: () = conn.del(namespaced).await
-        .map_err(|e| NanoServiceError::new(format!("Redis DEL failed: {}", e), NanoServiceErrorStatus::Unknown))?;
+        .map_err(|e| NanoServiceError::new(format!("Error deleting vgg account, Redis DEL failed - {}", e), NanoServiceErrorStatus::Unknown))?;
 
     Ok(())
 }

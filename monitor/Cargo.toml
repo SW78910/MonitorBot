@@ -42,3 +42,7 @@ io-tx = { path = "./crates/io-tx" }
 # builds
 cargo_metadata = "0.22.0"
 clap = { version = "4.5.46", features = ["derive"] }
+
+# logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }

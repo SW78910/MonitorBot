@@ -2,7 +2,6 @@ use std::future::Future;
 use kernel::utils::errors::NanoServiceError;
 use kernel::accounts::VggAccount;
 use kernel::endpoints::{
-    VggLoginBody,
     VggCheckoutBody
 };
 use redis::aio::ConnectionManager;
@@ -22,14 +21,6 @@ pub trait SendMonitorRequest {
         url: &str,
         client: Client,
         profile: Emulation
-    ) -> impl Future<Output = Result<String, NanoServiceError>> + Send;
-}
-
-/// POST /v1/vgg/login/post
-pub trait SendVggLoginPost {
-    fn send_vgg_login_post(
-        base_url: &str,
-        body: &VggLoginBody,
     ) -> impl Future<Output = Result<String, NanoServiceError>> + Send;
 }
 
