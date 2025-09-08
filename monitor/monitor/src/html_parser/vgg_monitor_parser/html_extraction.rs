@@ -41,7 +41,6 @@ pub fn extract_index_data_json(html: &str) -> Result<String, NanoServiceError> {
 
     // Join text nodes from the <script> element.
     let raw = el.text().collect::<Vec<_>>().join("").trim().to_string(); // :contentReference[oaicite:3]{index=3}
-
     if raw.is_empty() {
         return Err(NanoServiceError::new(
             "index-data script contained no text",
@@ -60,4 +59,65 @@ pub fn extract_monitor_info_from_html(
 ) -> Result<Vec<ExtractedMonitorInfo>, NanoServiceError> {
     let json = extract_index_data_json(html)?;
     extract_first_four_from_index_json(&json)
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::Value;
+
+    // Load the real-ish HTML fixture you keep in parser_test_files.
+    const TEST_HTML: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/src/html_parser/vgg_monitor_parser/parser_test_files/test_html.html"
+    ));
+
+    #[test]
+    fn extract_index_data_json_reads_fixture_and_is_valid_json() {
+        let json = extract_index_data_json(TEST_HTML)
+            .expect("should find #index-data and return JSON string");
+        assert!(!json.is_empty(), "JSON should not be empty");
+        // sanity check: it parses as JSON
+        serde_json::from_str::<Value>(&json).expect("returned string should be valid JSON");
+    }
+
+    #[test]
+    fn extract_monitor_info_from_html_returns_up_to_four_items() {
+        let infos = extract_monitor_info_from_html(TEST_HTML)
+            .expect("should parse and map first four items");
+        assert!(!infos.is_empty(), "should get at least one item from the fixture");
+        assert!(infos.len() <= 4, "must cap at 4 items");
+        // a couple of important fields should not be empty for the first item
+        let first = &infos[0];
+        assert!(
+            !first.listing_id.is_empty(),
+            "listing_id should be populated from JSON"
+        );
+        assert!(
+            !first.price_per_ticket.is_empty(),
+            "price_per_ticket should be populated from JSON"
+        );
+    }
+
+    #[test]
+    fn extract_index_data_json_errors_when_script_missing() {
+        let html = "<html><body><div>no index-data script here</div></body></html>";
+        let err = extract_index_data_json(html).unwrap_err();
+        let msg = err.to_string();
+        assert!(
+            msg.contains("index-data script not found"),
+            "unexpected error message: {msg}"
+        );
+    }
+
+    #[test]
+    fn extract_index_data_json_errors_when_script_empty() {
+        let html = r#"<html><body><script id="index-data"></script></body></html>"#;
+        let err = extract_index_data_json(html).unwrap_err();
+        assert!(
+            err.to_string().contains("contained no text"),
+            "should report empty script content"
+        );
+    }
 }

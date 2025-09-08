@@ -28,9 +28,9 @@ fn client_hints_for_chromium(_profile: Emulation) -> (&'static str, &'static str
     // Example CH that many sites accept alongside a current Chromium UA
     // Note - exact CH formats vary by browser version and OS; keep realistic but not hyper-specific.
     (
-        r#""Chromium";v="136", "Not.A/Brand";v="99""#, // sec-ch-ua
-        "Windows", // sec-ch-ua-platform
-        "?0", // sec-ch-ua-mobile
+        r#""Chromium";v="136", "Not.A/Brand";v="99""#, 
+        "Windows", 
+        "?0",
     )
 }
 
@@ -89,6 +89,7 @@ pub fn build_client(profile: Emulation, proxy_url: Option<&str>) -> Result<Clien
 /// - `proxy_url` - proxy like "http://user:pass@host:port" or "socks5h://host:port"
 /// 
 /// Usage -
+/// 
 /// ```
 /// // Before calling this method one must do the below.
 /// let profile = pick_profile_round_robin();
