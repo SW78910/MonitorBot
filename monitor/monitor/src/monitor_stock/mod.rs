@@ -1,1 +1,1 @@
-pub mod vgg_monitor_task_logic;
+pub mod vgg;

@@ -7,6 +7,9 @@ use kernel::endpoints::{
 };
 use redis::aio::ConnectionManager;
 use crate::io_traits::redis::utils::RedisEntityType;
+use wreq::Client;
+use wreq_util::Emulation;
+
 
 /// Descriptor for IO interactions.
 pub struct IoDescriptor;
@@ -17,7 +20,8 @@ pub struct IoDescriptor;
 pub trait SendMonitorRequest {
     fn send_monitor_request(
         url: &str,
-        proxy_url: Option<&str>
+        client: Client,
+        profile: Emulation
     ) -> impl Future<Output = Result<String, NanoServiceError>> + Send;
 }
 

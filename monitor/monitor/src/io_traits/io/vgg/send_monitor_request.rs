@@ -17,7 +17,7 @@ const PROFILES: &[Emulation] = &[
 ];
 
 /// Here's the algorithm for choosing browser profiles randomnly.
-fn pick_profile_round_robin() -> Emulation {
+pub fn pick_profile_round_robin() -> Emulation {
     let i = NEXT_IDX.fetch_add(1, Ordering::Relaxed) % PROFILES.len();
     PROFILES[i]
 }
@@ -69,7 +69,7 @@ fn user_agent_for(profile: Emulation) -> &'static str {
 
 /// Build a wreq Client preconfigured for a browser profile.
 /// The profile sets TLS ClientHello + HTTP/2 behaviors (JA3/JA4 & H2 SETTINGS/pseudo-header order).
-fn build_client(profile: Emulation, proxy_url: Option<&str>) -> Result<Client, NanoServiceError> {
+pub fn build_client(profile: Emulation, proxy_url: Option<&str>) -> Result<Client, NanoServiceError> {
     let mut builder = Client::builder()
         .emulation(profile)
         .connect_timeout(Duration::from_secs(10))
@@ -87,14 +87,15 @@ fn build_client(profile: Emulation, proxy_url: Option<&str>) -> Result<Client, N
 /// Public entry point - fetch HTML with a randomized browser fingerprint.
 /// - `url` - target URL
 /// - `proxy_url` - proxy like "http://user:pass@host:port" or "socks5h://host:port"
+/// 
+/// Usage -
+/// ```
+/// // Before calling this method one must do the below.
+/// let profile = pick_profile_round_robin();
+/// let client = build_client(profile, proxy_url)?;
+/// ```
 #[io_transaction(IoDescriptor, SendMonitorRequest)]
-async fn send_monitor_request(url: &str, proxy_url: Option<&str>) -> Result<String, NanoServiceError> {
-    // Pick a preset browser profile
-    let profile = pick_profile_round_robin();
-
-    // Build a dedicated client for this profile (optionally with a proxy).
-    let client = build_client(profile, proxy_url)?;
-
+async fn send_monitor_request(url: &str, client: Client, profile: Emulation) -> Result<String, NanoServiceError> {
     // Build a request with browser-typical headers (app-layer “behavior”).
     let mut req = client.get(url);
 

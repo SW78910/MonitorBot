@@ -1,10 +1,6 @@
 use crate::html_parser::vgg_monitor_parser::html_extraction::extract_monitor_info_from_html;
 use crate::io_traits::trait_definitions::{
-    SendMonitorRequest,
-    GetRedisConnection,
-    CacheVggAccount,
-    GetVggAccount,
-    DeleteVggAccount
+    CacheVggAccount, DeleteVggAccount, GetRedisConnection, GetVggAccount, SendMonitorRequest, SendVggCheckoutPost
 };
 use crate::io_traits::redis::utils::RedisEntityType;
 use kernel::endpoints::{ListingInfo, VggCheckoutBody};
@@ -22,10 +18,11 @@ use dal::snapshot::{
     get_vgg_accounts_index,
 };
 use uuid::Uuid;
+use wreq::Client;
+use wreq_util::Emulation;
 
 
 /// Assert the validity of the result from the monitor ping.
-/// TODO => Check section not in disallowed sections
 pub fn assert_monitor_res_validity(vgg_event: &VggEvent, parsed_html_vec: &Vec<ExtractedMonitorInfo>) -> Result<bool, NanoServiceError> {
     if let Some(first_info_struct) = parsed_html_vec.get(0) {   
             let info_struct_price: u32 = first_info_struct.price_per_ticket.trim().parse().map_err( |e| NanoServiceError::new(
@@ -36,9 +33,17 @@ pub fn assert_monitor_res_validity(vgg_event: &VggEvent, parsed_html_vec: &Vec<E
             format!("Failure parsing first info struct ticket quantity to u32 - {}", e),
             NanoServiceErrorStatus::BadRequest,
         ))?;
+        let section_number: u32 = first_info_struct.section.trim().parse().map_err( |e| NanoServiceError::new(
+            format!("Failure parsing first info struct section number to u32 - {}", e),
+            NanoServiceErrorStatus::BadRequest,
+        ))?;
 
-        // TODO => Log ticket quantity and available tickets and validity
-        if vgg_event.ticket_quantity == available_tickets && vgg_event.hit_price_threshold >= info_struct_price {
+        // TODO => Log this info
+        let ticket_quantity_validity = vgg_event.ticket_quantity == available_tickets;
+        let vgg_price_validity = vgg_event.hit_price_threshold >= info_struct_price;
+        let section_reverse_validation = vgg_event.sections_to_avoid.contains(&section_number);
+
+        if ticket_quantity_validity && vgg_price_validity && !section_reverse_validation {
             return Ok(true);
         } else {
             return Ok(false);
@@ -138,7 +143,7 @@ where
         ).await?;
 
         // Account found - skip loop iteration
-        if let Some(account) = vgg_account {
+        if let Some(_) = vgg_account {
             continue 
         
         // If not let's use that to run the script 
@@ -164,31 +169,15 @@ where
 }
 
 
-
-/// This contains our main monitor task logic. 
-pub async fn monitor_task_logic<X, Y, Z>(
-    vgg_event: VggEvent,
-    monitor_task_proxy: String,
-) -> Result<bool, NanoServiceError> 
-where 
-    X: SendMonitorRequest + GetRedisConnection + CacheVggAccount + GetVggAccount + DeleteVggAccount,
-    Y: GetConfigVariable,
-{
-    let monitor_request_res = X::send_monitor_request(&vgg_event.url, Some(&monitor_task_proxy)).await?;
-    let parsed_html_vec = extract_monitor_info_from_html(&monitor_request_res)?;
-
-    // TODO => Logging throughout this method
-    // Return early if ping not valid
-    let validity = assert_monitor_res_validity(&vgg_event, &parsed_html_vec)?;
-    if validity == false {
-        return Ok(false);
-    };
-
+/// Builds the vgg checkout endpoint body.
+pub fn build_endpoint_body<Y: GetConfigVariable>(
+    vgg_event: &VggEvent,
+    parsed_html_vec: &[ExtractedMonitorInfo],
+    vgg_account: &VggAccount,
+    kameleo_profile: &TrimmedKameleoBrowserProfile,
+) -> Result<VggCheckoutBody, NanoServiceError> {
     // Find right vgg account to use, and insert it into the cache temporarily.
-    let vgg_account = cache_logic::<X, Y>().await?;
-    let kameleo_profile = get_kameleo_profile(&vgg_account.kameleo_profile_uuid)?;
-    
-    // Get retries
+
     let retries = Y::get_config_variable("VGG_CHECKOUT_RETRIES".to_string())?; 
     let retry_int: i32 = retries.trim().parse().map_err( |e| NanoServiceError::new(
         format!("Failure parsing retry env variable to i32 in monitor task - {}", e),
@@ -199,10 +188,10 @@ where
     let listing_info = match parsed_html_vec.get(0) {
         Some(listing) => {
             ListingInfo {
-                url: vgg_event.url,
-                listing_id: listing.listing_id,
-                event_id: listing.event_id,
-                min_price: listing.price_per_ticket,
+                url: vgg_event.url.clone(),
+                listing_id: listing.listing_id.clone(),
+                event_id: listing.event_id.clone(),
+                min_price: listing.price_per_ticket.clone(),
                 ticket_quantity: format!("{}", vgg_event.ticket_quantity),
             }
         },
@@ -215,26 +204,63 @@ where
             )
         },
     };
-    
 
-    // Build endpoint body
-    let vgg_checkout_body = VggCheckoutBody {
+    // Build and return endpoint body
+    Ok(VggCheckoutBody {
         script_uuid: Uuid::new_v4().to_string(),
-        profile_uuid: kameleo_profile.kameleo_profile_uuid,
-        profile_name: kameleo_profile.kameleo_profile_name,
-        email: vgg_account.email,
-        password: vgg_account.password,
+        profile_uuid: kameleo_profile.kameleo_profile_uuid.clone(),
+        profile_name: kameleo_profile.kameleo_profile_name.clone(),
+        email: vgg_account.email.clone(),
+        password: vgg_account.password.clone(),
         retries: retry_int,
-        last_four_digits: vgg_account.last_four_digits_cc,
-        cvv: vgg_account.cvv,
+        last_four_digits: vgg_account.last_four_digits_cc.to_string(),
+        cvv: vgg_account.cvv.to_string(),
         listing_info: listing_info
+    })
+}
+
+
+/// This contains our main monitor task logic. 
+/// TODO => Logging throughout this method
+pub async fn monitor_task_logic<X, Y, Z>(
+    vgg_event: VggEvent,
+    wreq_client: Client,
+    wreq_profile: Emulation,
+) -> Result<bool, NanoServiceError> 
+where 
+    X: SendMonitorRequest + GetRedisConnection + CacheVggAccount + GetVggAccount + DeleteVggAccount + SendVggCheckoutPost,
+    Y: GetConfigVariable,
+{
+    let monitor_request_res = X::send_monitor_request(&vgg_event.url, wreq_client, wreq_profile).await?;
+    let parsed_html_vec = extract_monitor_info_from_html(&monitor_request_res)?;
+
+    // Return early if ping not valid
+    let validity = assert_monitor_res_validity(&vgg_event, &parsed_html_vec)?;
+    if validity == false {
+        return Ok(false);
     };
 
-    // We need to abstract the endpoint generation into its own method first
-    // Now we send the request to the python MS - need to fix that io impl too
-    // Then Delete account from cache
-    // Then we calculate commission and log it
-    // Then go back and add semaphore stuff
+    // Build endpoint body
+    let vgg_account = cache_logic::<X, Y>().await?;
+    let kameleo_profile = get_kameleo_profile(&vgg_account.kameleo_profile_uuid)?;
+    let endpoint_body = build_endpoint_body::<Y>(&vgg_event, &parsed_html_vec, &vgg_account, &kameleo_profile)?;
+
+    // Call the python MS
+    // TODO => Err handling of response/logging
+    // We'll leave account in cache and leave cache to wipe itself - this gives accounts a 20m rest too...
+    let base_url = Y::get_config_variable("PYTHON_MS_BASE_URL".to_string())?; 
+    let result = X::send_vgg_checkout_post(&base_url, &endpoint_body).await?;
+
+    // Calculate commission
+    // TODO => Logging
+    let commission = calculate_commission(
+        &vgg_event, 
+        &parsed_html_vec, 
+        &vgg_account.vgg_account_uuid, 
+        &kameleo_profile.kameleo_profile_uuid, 
+        &kameleo_profile.customer_name, 
+        &kameleo_profile.profile_email
+    )?;
 
     return Ok(true)
 }
