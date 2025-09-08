@@ -1,0 +1,6 @@
+{
+    "isp_profile_proxies_active": [
+        "http://user:pass@198.51.100.20:9000",
+        "http://user:pass@198.51.100.21:9000"
+    ]
+}

@@ -1,0 +1,20 @@
+{
+    "6f1e9c24-1d2b-4f3a-8c9e-2a7c5b4d3e1f": {
+        "kameleo_profile_uuid": "6f1e9c24-1d2b-4f3a-8c9e-2a7c5b4d3e1f",
+        "kameleo_profile_name": "KP_Alpha",
+        "customer_name": "Aaran",
+        "profile_email": "aaran.alpha@example.com",
+        "last_logged_in_vgg": "2025-09-01T10:30:00",
+        "proxy_str": "http://user:pass@10.0.0.1:8000",
+        "clipped": true
+    },
+    "9a7b8c6d-5e4f-3a2b-1c0d-9e8f7a6b5c4d": {
+        "kameleo_profile_uuid": "9a7b8c6d-5e4f-3a2b-1c0d-9e8f7a6b5c4d",
+        "kameleo_profile_name": "KP_Beta",
+        "customer_name": "Bella",
+        "profile_email": "bella.beta@example.com",
+        "last_logged_in_vgg": "2025-08-15T08:05:00",
+        "proxy_str": "http://user:pass@10.0.0.2:8000",
+        "clipped": false
+    }
+}

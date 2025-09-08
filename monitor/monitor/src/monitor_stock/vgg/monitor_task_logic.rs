@@ -177,7 +177,6 @@ pub fn build_endpoint_body<Y: GetConfigVariable>(
     kameleo_profile: &TrimmedKameleoBrowserProfile,
 ) -> Result<VggCheckoutBody, NanoServiceError> {
     // Find right vgg account to use, and insert it into the cache temporarily.
-
     let retries = Y::get_config_variable("VGG_CHECKOUT_RETRIES".to_string())?; 
     let retry_int: i32 = retries.trim().parse().map_err( |e| NanoServiceError::new(
         format!("Failure parsing retry env variable to i32 in monitor task - {}", e),

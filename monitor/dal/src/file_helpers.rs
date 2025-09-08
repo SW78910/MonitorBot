@@ -1,8 +1,7 @@
-use serde::{de::DeserializeOwned, Serialize};
+use serde::{de::DeserializeOwned};
 use std::collections::HashMap;
-use std::env;
-use std::fs::{OpenOptions, File};
-use std::io::{Read, Write};
+use std::fs::OpenOptions;
+use std::io::Read;
 use kernel::utils::errors::{
     NanoServiceError,
     NanoServiceErrorStatus,
@@ -10,6 +9,8 @@ use kernel::utils::errors::{
 use kernel::safe_eject;
 
 
+/// This is a helper method which loads from a JSON file.
+/// We don't unittest it directly, we just test it through the unittests on our snapshot file.
 pub fn load_json<T: DeserializeOwned>(file_path: String) -> Result<HashMap<String, T>, NanoServiceError> {
     let mut contents = String::new();
     let path_for_err = file_path.clone();

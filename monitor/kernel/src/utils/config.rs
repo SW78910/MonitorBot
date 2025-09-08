@@ -49,15 +49,15 @@ impl GetConfigVariable for EnvConfig {
 macro_rules! define_static_config {
     ($handle:ident, $( $key:expr => $value:expr ),*) => {
         pub struct $handle;
-        impl kernel::config::GetConfigVariable for $handle {
-            fn get_config_variable(variable: String) -> Result<String, kernel::errors::NanoServiceError> {
+        impl kernel::utils::config::GetConfigVariable for $handle {
+            fn get_config_variable(variable: String) -> Result<String, kernel::utils::errors::NanoServiceError> {
                 match variable.as_str() {
                     $(
                         $key => Ok($value.to_string()),
                     )*
-                    _ => Err(kernel::errors::NanoServiceError::new(
+                    _ => Err(kernel::utils::errors::NanoServiceError::new(
                         format!("key: {} was not found", variable),
-                        kernel::errors::NanoServiceErrorStatus::Unknown
+                        kernel::utils::errors::NanoServiceErrorStatus::Unknown
                     ))
                 }
             }
@@ -65,15 +65,15 @@ macro_rules! define_static_config {
     };
     (INTERNAL, $handle:ident, $( $key:expr => $value:expr ),*) => {
         pub struct $handle;
-        impl crate::config::GetConfigVariable for $handle {
-            fn get_config_variable(variable: String) -> Result<String, crate::errors::NanoServiceError> {
+        impl crate::utils::config::GetConfigVariable for $handle {
+            fn get_config_variable(variable: String) -> Result<String, crate::utils::errors::NanoServiceError> {
                 match variable.as_str() {
                     $(
                         $key => Ok($value.to_string()),
                     )*
-                    _ => Err(crate::errors::NanoServiceError::new(
+                    _ => Err(crate::utils::errors::NanoServiceError::new(
                         format!("key: {} was not found", variable),
-                        crate::errors::NanoServiceErrorStatus::Unknown
+                        crate::utils::errors::NanoServiceErrorStatus::Unknown
                     ))
                 }
             }

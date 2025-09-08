@@ -1,5 +1,5 @@
 use std::sync::LazyLock;
-use std::{collections::HashMap, fs};
+use std::{collections::HashMap};
 use kernel::utils::errors::{
     NanoServiceError,
     NanoServiceErrorStatus,
@@ -9,28 +9,25 @@ use kernel::{
     accounts::VggAccount,
     browser_profiles::TrimmedKameleoBrowserProfile,
     events::VggEvent,
-    proxies::{
-        IspMonitorProxiesActive,
-        IspBrowserProfileProxiesActive
-    },
     utils::config::{GetConfigVariable, EnvConfig}
 };
-use crate::file_helpers::{
-    load_json
-};
+use crate::file_helpers::load_json;
 
 
+/// This holds a snapshot of the immutable file data.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 struct Snapshot { 
 	vgg_accounts: HashMap<String, VggAccount>, 
     vgg_accounts_index: HashMap<String, Vec<String>>,
 	kameleo_browser_profiles: HashMap<String, TrimmedKameleoBrowserProfile>,
     monitored_vgg_events: HashMap<String, Vec<VggEvent>>,
-    monitor_proxies: HashMap<String, Vec<IspMonitorProxiesActive>>,
-    browser_profile_proxies: HashMap<String, Vec<IspBrowserProfileProxiesActive>>
+    monitor_proxies: HashMap<String, Vec<String>>,
+    browser_profile_proxies: HashMap<String, Vec<String>>
 }
 
 impl Snapshot {
+    /// This function loads the snapshot from filepaths specified by env variables.
+    /// It takes in the `GetConfigVariable` trait dynamically for easy testing. 
     fn load_snapshot<X: GetConfigVariable>() -> Result<Self, NanoServiceError> {
         // This file has k: kameleo profile uuid, v: trimmed kameleo profile
         let browser_profiles_path = <X>::get_config_variable("BROWSER_PROFILES_PATH".to_string())?;
@@ -39,7 +36,7 @@ impl Snapshot {
         // This file has k: vgg account uuid, v: [vgg account] vec
         let vgg_accounts_path = <X>::get_config_variable("VGG_ACCOUNTS_PATH".to_string())?;
         // This file has k: "vgg_accounts_index", v: [vgg account uuids] vec
-        let vgg_accounts_index_path = <X>::get_config_variable("VGG_ACCOUNTS_PATH".to_string())?;
+        let vgg_accounts_index_path = <X>::get_config_variable("VGG_ACCOUNTS_INDEX_PATH".to_string())?;
         // This file has k: "isp_monitor_proxies_active", v: [string] vec
         let isp_monitor_proxies_active_path = <X>::get_config_variable("ISP_MONITOR_PROXIES_ACTIVE".to_string())?;
         // This file has k: "isp_profile_proxies_active", v: [string] vec
@@ -63,9 +60,10 @@ impl Snapshot {
     }
 }
 
-/// This is the global snapshot of all relevant files
+/// This is the global snapshot of all relevant files.
+/// This uses the fixed EnvConfig struct which has the `GetEnvConfig` trait already implemented on it.
 static SNAPSHOT: LazyLock<Snapshot> = LazyLock::new(|| {
-    Snapshot::load_snapshot::<EnvConfig>().expect("Snapshot load failed")
+    Snapshot::load_snapshot::<EnvConfig>().expect("Global snapshot lazy load failed")
 });
 
 /// Helper method.
@@ -85,7 +83,7 @@ pub fn get_vgg_accounts_index() -> Result<&'static Vec<String>, NanoServiceError
         .vgg_accounts_index
         .get("vgg_accounts_index")
         .ok_or_else(|| NanoServiceError::new(
-            "vgg_accounts_index missing".to_string(),
+            "vgg_accounts_index key missing".to_string(),
             NanoServiceErrorStatus::NotFound,
         ))
 }
@@ -113,7 +111,7 @@ pub fn get_vgg_events() -> Result<&'static Vec<VggEvent>, NanoServiceError> {
 }
 
 /// Helper method.
-pub fn get_monitor_proxies() -> Result<&'static Vec<IspMonitorProxiesActive>, NanoServiceError> {
+pub fn get_monitor_proxies() -> Result<&'static Vec<String>, NanoServiceError> {
     SNAPSHOT
         .monitor_proxies
         .get("isp_monitor_proxies_active")
@@ -123,3 +121,140 @@ pub fn get_monitor_proxies() -> Result<&'static Vec<IspMonitorProxiesActive>, Na
         ))
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kernel::define_static_config;
+    use std::{fs, path::PathBuf};
+
+    // path helpers
+    fn crate_path() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    }
+    fn test_file(rel: &str) -> String {
+        crate_path().join(rel).to_string_lossy().to_string()
+    }
+
+    // fixture paths
+    fn browser_profiles_path() -> String {
+        test_file("files/test_files/test_browser_profiles.json")
+    }
+    fn monitored_events_path() -> String {
+        test_file("files/test_files/test_monitored_vgg_events.json")
+    }
+    fn vgg_accounts_path() -> String {
+        test_file("files/test_files/test_vgg_accounts.json")
+    }
+    fn vgg_accounts_index_path() -> String {
+        test_file("files/test_files/test_vgg_accounts_index.json")
+    }
+    fn isp_monitor_proxies_active_path() -> String {
+        test_file("files/test_files/test_isp_monitor_proxies_active.json")
+    }
+    fn isp_profile_proxies_active_path() -> String {
+        test_file("files/test_files/test_isp_profile_proxies.json")
+    }
+    fn bad_json_tmp_path() -> String {
+        let dir = crate_path().join("target");
+        let _ = fs::create_dir_all(&dir);
+        let p = dir.join("tmp_bad_json_snapshot_tests.json");
+        // invalid json
+        fs::write(&p, r#"{"not":"valid",,"json":]"#).expect("write bad json");
+        p.to_string_lossy().to_string()
+    }
+    fn nonexistent_path() -> String {
+        use std::time::{SystemTime, UNIX_EPOCH};
+        let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        crate_path()
+            .join(format!("target/nonexistent_{}.json", stamp))
+            .to_string_lossy()
+            .to_string()
+    }
+
+    // configs
+    define_static_config!(
+        GoodConfig,
+        "BROWSER_PROFILES_PATH" => browser_profiles_path(),
+        "MONITORED_VGG_EVENTS_PATH" => monitored_events_path(),
+        "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
+        "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
+        "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
+        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path()
+    );
+
+    define_static_config!(
+        MissingVarConfig,
+        "BROWSER_PROFILES_PATH" => browser_profiles_path(),
+        // "MONITORED_VGG_EVENTS_PATH" omitted
+        "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
+        "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
+        "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
+        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path()
+    );
+
+    define_static_config!(
+        BadJsonConfig,
+        "BROWSER_PROFILES_PATH" => bad_json_tmp_path(),
+        "MONITORED_VGG_EVENTS_PATH" => monitored_events_path(),
+        "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
+        "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
+        "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
+        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path()
+    );
+
+    define_static_config!(
+        MissingFileConfig,
+        "BROWSER_PROFILES_PATH" => nonexistent_path(),
+        "MONITORED_VGG_EVENTS_PATH" => monitored_events_path(),
+        "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
+        "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
+        "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
+        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path()
+    );
+
+    // tests
+    /// happy path - loads all fixtures and basic shape checks
+    #[test]
+    fn load_snapshot_ok() {
+        let s = Snapshot::load_snapshot::<GoodConfig>().expect("snapshot loads");
+
+        assert!(!s.kameleo_browser_profiles.is_empty());
+        assert!(!s.vgg_accounts.is_empty());
+        assert!(s.monitored_vgg_events.get("events").is_some());
+        assert!(s.monitor_proxies.get("isp_monitor_proxies_active").is_some());
+        assert!(s.browser_profile_proxies.get("isp_profile_proxies_active").is_some());
+
+        // index cross-check - at least one uuid in index exists in accounts
+        let idx = s
+            .vgg_accounts_index
+            .get("vgg_accounts_index")
+            .expect("index key present");
+        assert!(!idx.is_empty(), "index should not be empty");
+        assert!(
+            s.vgg_accounts.contains_key(&idx[0]),
+            "index uuid should exist in accounts"
+        );
+    }
+
+    /// missing config var - returns error
+    #[test]
+    fn load_snapshot_errors_when_missing_config_var() {
+        let result = Snapshot::load_snapshot::<MissingVarConfig>();
+        assert!(result.is_err());
+    }
+
+    /// bad json in one file - returns error
+    #[test]
+    fn load_snapshot_errors_with_bad_json() {
+        let result = Snapshot::load_snapshot::<BadJsonConfig>();
+        assert!(result.is_err());
+    }
+
+    /// non-existent file - returns error
+    #[test]
+    fn load_snapshot_errors_with_missing_file() {
+        let result = Snapshot::load_snapshot::<MissingFileConfig>();
+        assert!(result.is_err());
+    }
+}

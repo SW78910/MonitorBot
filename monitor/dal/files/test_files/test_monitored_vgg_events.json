@@ -1,0 +1,16 @@
+{
+    "events": [
+        {
+        "url": "https://vgg.example.com/events/12345",
+        "ticket_quantity": 2,
+        "hit_price_threshold": 150,
+        "sections_to_avoid": [101, 102, 305]
+        },
+        {
+        "url": "https://vgg.example.com/events/24680",
+        "ticket_quantity": 4,
+        "hit_price_threshold": 95,
+        "sections_to_avoid": []
+        }
+    ]
+}
