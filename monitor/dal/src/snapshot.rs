@@ -22,7 +22,6 @@ struct Snapshot {
 	kameleo_browser_profiles: HashMap<String, TrimmedKameleoBrowserProfile>,
     monitored_vgg_events: HashMap<String, Vec<VggEvent>>,
     monitor_proxies: HashMap<String, String>,
-    browser_profile_proxies: HashMap<String, Vec<String>>,
     monitor_proxies_index: HashMap<String, Vec<String>>
 }
 
@@ -40,9 +39,6 @@ impl Snapshot {
         let vgg_accounts_index_path = <X>::get_config_variable("VGG_ACCOUNTS_INDEX_PATH".to_string())?;
         // This file has k: monitor_proxy_<proxy id integer>, v: string
         let isp_monitor_proxies_active_path = <X>::get_config_variable("ISP_MONITOR_PROXIES_ACTIVE".to_string())?;
-        // This file has k: "isp_profile_proxies_active", v: [string] vec
-        // This is purely contextual at this stage as we realistically use this in scripts 
-        let isp_profile_proxies_active_path = <X>::get_config_variable("ISP_PROFILE_PROXIES_ACTIVE".to_string())?;
         // This file has k: "monitor_proxies_index", v: [monitor proxy ids] vec
         let isp_monitor_proxies_index_path = <X>::get_config_variable("ISP_MONITOR_PROXIES_INDEX".to_string())?;
 
@@ -51,7 +47,6 @@ impl Snapshot {
         let vgg_accounts = load_json(vgg_accounts_path)?;
         let monitored_vgg_events = load_json(monitored_vgg_events_path)?;
         let monitor_proxies = load_json(isp_monitor_proxies_active_path)?;
-        let browser_profile_proxies = load_json(isp_profile_proxies_active_path)?;
         let monitor_proxies_index = load_json(isp_monitor_proxies_index_path)?;
 
         return Ok(Self {
@@ -60,7 +55,6 @@ impl Snapshot {
             kameleo_browser_profiles,
             monitored_vgg_events,
             monitor_proxies,
-            browser_profile_proxies,
             monitor_proxies_index
         })
     }
@@ -174,9 +168,6 @@ mod tests {
     fn isp_monitor_proxies_active_path() -> String {
         test_file("files/test_files/test_isp_monitor_proxies_active.json")
     }
-    fn isp_profile_proxies_active_path() -> String {
-        test_file("files/test_files/test_isp_profile_proxies.json")
-    }
     fn monitor_proxies_index_path() -> String {
         test_file("files/test_files/test_isp_monitor_proxies_index.json")
     }
@@ -205,7 +196,6 @@ mod tests {
         "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
         "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
         "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
-        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path(),
         "ISP_MONITOR_PROXIES_INDEX" => monitor_proxies_index_path()
     );
 
@@ -216,7 +206,6 @@ mod tests {
         "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
         "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
         "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
-        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path(),
         "ISP_MONITOR_PROXIES_INDEX" => monitor_proxies_index_path()
     );
 
@@ -227,7 +216,6 @@ mod tests {
         "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
         "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
         "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
-        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path(),
         "ISP_MONITOR_PROXIES_INDEX" => monitor_proxies_index_path()
     );
 
@@ -238,7 +226,6 @@ mod tests {
         "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
         "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
         "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
-        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path(),
         "ISP_MONITOR_PROXIES_INDEX" => monitor_proxies_index_path()
     );
 
@@ -251,9 +238,7 @@ mod tests {
         assert!(!s.kameleo_browser_profiles.is_empty());
         assert!(!s.vgg_accounts.is_empty());
         assert!(!s.monitor_proxies.is_empty());
-
         assert!(s.monitored_vgg_events.get("events").is_some());
-        assert!(s.browser_profile_proxies.get("isp_profile_proxies_active").is_some());
 
         // index cross-check - at least one uuid in index exists in accounts
         let idx = s

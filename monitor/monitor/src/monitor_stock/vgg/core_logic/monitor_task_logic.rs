@@ -349,7 +349,6 @@ mod tests {
     fn vgg_accounts_path() -> String { test_file("../dal/files/test_files/test_vgg_accounts.json") }
     fn vgg_accounts_index_path() -> String { test_file("../dal/files/test_files/test_vgg_accounts_index.json") }
     fn isp_monitor_proxies_active_path() -> String { test_file("../dal/files/test_files/test_isp_monitor_proxies_active.json") }
-    fn isp_profile_proxies_active_path() -> String { test_file("../dal/files/test_files/test_isp_profile_proxies.json") }
 
     // ---------- configs (include BOTH snapshot file paths and monitor vars) ----------
     define_static_config!(
@@ -360,7 +359,6 @@ mod tests {
         "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
         "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
         "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
-        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path(),
         // monitor/redis/runtime
         "REDIS_URL" => "redis://127.0.0.1:6379",
         "PYTHON_MS_BASE_URL" => "http://localhost:9999",
@@ -377,7 +375,6 @@ mod tests {
         "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
         "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
         "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
-        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path(),
         // monitor/redis/runtime
         "REDIS_URL" => "redis://127.0.0.1:6379",
         "PYTHON_MS_BASE_URL" => "http://localhost:9999",
