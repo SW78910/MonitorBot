@@ -14,6 +14,7 @@ load_dotenv()
 
 # -------------------- App --------------------
 PRODUCTION: bool = os.getenv("PRODUCTION", False)
+LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").upper()
 
 # -------------------- Kameleo --------------------
 KAMELEO_PORT: str = os.getenv("KAMELEO_PORT", "5050")

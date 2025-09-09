@@ -7,7 +7,7 @@ from kameleo.local_api_client import KameleoLocalApiClient
 import config
 from logging_config import setup_logger
 
-log = setup_logger("kameleo_utils", config.LOG_LEVEL)
+log = setup_logger("setup_scripts.kameleo_utils", config.LOG_LEVEL)
 
 
 def _profile_summary(p: Any) -> Dict[str, Any]:

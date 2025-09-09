@@ -40,7 +40,6 @@ class ScriptModelMapper:
             status.script_type = self.str_script_type()
             status.script_uuid = str(m.script_uuid)
             status.profile_uuid = str(m.profile_uuid)
-            status.profile_name = m.profile_name
             status.email = m.email
 
             if self.script_type.value == "VGG_CHECKOUT" and isinstance(m, VGGCheckoutBody):

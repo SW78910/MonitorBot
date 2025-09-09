@@ -3,12 +3,14 @@ from flask_cors import CORS
 from flask_restful import Api
 from src.api import get_api_views  
 from src.error_handling.logging.core_logging.logging_config import setup_logger
+from src.config import LOG_LEVEL
 
 app = Flask(__name__)
 api = Api(app)
 cors = CORS(app)
 
-log = setup_logger("app")
+# Use env-driven logging threshold
+log = setup_logger("app", LOG_LEVEL)
 
 @app.route("/")
 def home():

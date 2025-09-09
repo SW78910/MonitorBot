@@ -5,7 +5,7 @@ import requests
 import config
 from logging_config import setup_logger
 
-log = setup_logger("create_profiles", config.LOG_LEVEL)
+log = setup_logger("setup_scripts.create_profiles", config.LOG_LEVEL)
 
 
 # --------- small IO helpers ---------

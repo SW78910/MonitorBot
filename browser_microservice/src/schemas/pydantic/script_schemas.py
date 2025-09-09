@@ -22,7 +22,6 @@ class ListingInfo(BaseModel):
 class ScriptCommon(BaseModel):
     script_uuid: uuid.UUID
     profile_uuid: uuid.UUID
-    profile_name: str
     email: EmailStr
     password: SecretStr
     retries: int = Field(default=0, ge=0)
@@ -33,6 +32,7 @@ class VGGLoginBody(ScriptCommon):
 
 class VGGCheckoutBody(ScriptCommon):
     """Inputs for VGG_CHECKOUT, including card last-4, cvv and listing info."""
+    profile_name: str
     last_four_digits: str = Field(min_length=4, max_length=4)
     cvv: str = Field(min_length=3, max_length=3)
     listing_info: ListingInfo
