@@ -1,4 +1,3 @@
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 use wreq::{header, Client, Proxy};
 use wreq_util::Emulation;
@@ -8,19 +7,12 @@ use io_tx::io_transaction;
 
 
 /// Here we define static variables for different browser profiles.
-static NEXT_IDX: AtomicUsize = AtomicUsize::new(0);
 const PROFILES: &[Emulation] = &[
     Emulation::Chrome136,
     Emulation::Chrome135,
     Emulation::Firefox136,
     Emulation::Firefox135,
 ];
-
-/// Here's the algorithm for choosing browser profiles randomnly.
-pub fn pick_profile_round_robin() -> Emulation {
-    let i = NEXT_IDX.fetch_add(1, Ordering::Relaxed) % PROFILES.len();
-    PROFILES[i]
-}
 
 /// Minimal, consistent Client Hints for Chromium profiles.
 /// Keep these aligned with the UA above; we avoid overfitting version-specific tokens.

@@ -4,7 +4,6 @@
         "kameleo_profile_name": "KP_Alpha",
         "customer_name": "Aaran",
         "profile_email": "aaran.alpha@example.com",
-        "last_logged_in_vgg": "2025-09-01T10:30:00",
         "proxy_str": "http://user:pass@10.0.0.1:8000",
         "clipped": true
     },
@@ -13,7 +12,6 @@
         "kameleo_profile_name": "KP_Beta",
         "customer_name": "Bella",
         "profile_email": "bella.beta@example.com",
-        "last_logged_in_vgg": "2025-08-15T08:05:00",
         "proxy_str": "http://user:pass@10.0.0.2:8000",
         "clipped": false
     }

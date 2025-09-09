@@ -4,6 +4,7 @@ members = [
     "kernel", 
     "dal", 
     "crates/io-tx",
+    "crates/cpu-tx",
     "monitor"
 ]
 
@@ -38,6 +39,7 @@ kernel = { path = "./kernel" }
 dal = { path = "./dal" }
 monitor = { path = "./monitor" }
 io-tx = { path = "./crates/io-tx" }
+cpu-tx = { path  = "./crates/cpu-tx" }
 
 # builds
 cargo_metadata = "0.22.0"

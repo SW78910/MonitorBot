@@ -1,8 +1,9 @@
-use crate::html_parser::vgg_monitor_parser::html_extraction::extract_monitor_info_from_html;
 use crate::io_traits::trait_definitions::{
-    CacheVggAccount, DeleteVggAccount, GetRedisConnection, GetVggAccount, SendMonitorRequest, SendVggCheckoutPost
+    CacheVggAccount, DeleteVggAccount, GetRedisConnection, 
+    GetVggAccount, SendMonitorRequest, SendVggCheckoutPost
 };
 use crate::io_traits::redis::utils::RedisEntityType;
+use crate::cpu_traits::trait_definitions::ExtractMonitorInfoVgg;
 use kernel::endpoints::{ListingInfo, VggCheckoutBody};
 use kernel::{
     accounts::VggAccount,
@@ -79,7 +80,7 @@ where
 {   
     // Fetch vgg accounts index and redis conn
     // Clone to leave original untocuhed
-    let mut vgg_accounts_index = get_vgg_accounts_index()?.clone();
+    let mut vgg_accounts_index = get_vgg_accounts_index::<Y>()?.clone();
     vgg_accounts_index.shuffle(&mut rng());
     let redis_url = Y::get_config_variable("REDIS_URL".to_string())?; 
     let mut redis_connection = X::get_redis_connection(&redis_url).await?;
@@ -98,7 +99,7 @@ where
         
         // If not let's use that to run the script assuming it's been logged in at an appropriate time
         } else {
-            let full_vgg_account = get_vgg_account(&vgg_account_uuid)?;
+            let full_vgg_account = get_vgg_account::<Y>(&vgg_account_uuid)?;
             let vgg_last_logged_in_period_cutoff = Y::get_config_variable("VGG_LAST_LOGGED_IN_PERIOD_CUTOFF_MINUTES".to_string())?; 
             let cutoff_minutes: i64 = vgg_last_logged_in_period_cutoff.trim().parse().map_err(|e| 
                 NanoServiceError::new(format!("VGG_LAST_LOGGED_IN_PERIOD_CUTOFF_MINUTES must be an integer (minutes) - {e}"),
@@ -127,7 +128,7 @@ where
             ).await?;
 
             // Only now once the correct account is chosen do we log it
-            tracing::info!(
+            tracing::debug!(
                 chosen_vgg_account = ?full_vgg_account,
                 "Chosen vgg account for checkout and inserted it into the cache sucessfully"
             );
@@ -193,7 +194,7 @@ pub fn build_endpoint_body<Y: GetConfigVariable>(
     };
 
     // Only once we'e created the endpoint body successfylly do we log
-    tracing::info!(
+    tracing::debug!(
         created_vgg_checkout_body = ?vgg_checkout_body,
         "Created VGG checkout body successfully"
     );
@@ -211,7 +212,7 @@ pub fn calculate_commission(
     kameleo_proifle_uuid: &str,
     customer_name: &str,
     profile_email: &str,
-) -> Result<(), NanoServiceError> {
+) -> Result<CalculatedComission, NanoServiceError> {
     let first = parsed.first().ok_or_else(|| {
         NanoServiceError::new("No listings to calculate commission", NanoServiceErrorStatus::BadRequest)
     })?;
@@ -274,7 +275,7 @@ pub fn calculate_commission(
         "Successfully calculated commission post checkout"
     );
 
-    Ok(())
+    Ok(calculated_commission)
 }
 
 
@@ -287,9 +288,10 @@ pub async fn monitor_task_logic<X, Y, Z>(
 where 
     X: SendMonitorRequest + GetRedisConnection + CacheVggAccount + GetVggAccount + DeleteVggAccount + SendVggCheckoutPost,
     Y: GetConfigVariable,
+    Z: ExtractMonitorInfoVgg,
 {
     let monitor_request_res = X::send_monitor_request(&vgg_event.url, wreq_client, wreq_profile).await?;
-    let parsed_html_vec = extract_monitor_info_from_html(&monitor_request_res)?;
+    let parsed_html_vec = Z::extract_monitor_info_vgg(&monitor_request_res)?;
 
     // Return early if ping not valid
     let validity = assert_monitor_res_validity(&vgg_event, &parsed_html_vec)?;
@@ -299,14 +301,14 @@ where
 
     // Build endpoint body
     let vgg_account = cache_logic::<X, Y>().await?;
-    let kameleo_profile = get_kameleo_profile(&vgg_account.kameleo_profile_uuid)?;
+    let kameleo_profile = get_kameleo_profile::<Y>(&vgg_account.kameleo_profile_uuid)?;
     let endpoint_body = build_endpoint_body::<Y>(&vgg_event, &parsed_html_vec, &vgg_account, &kameleo_profile)?;
 
     // Call the python MS and log
     // We'll leave account in cache and leave cache to wipe itself - this gives accounts a 20m rest too
     let base_url = Y::get_config_variable("PYTHON_MS_BASE_URL".to_string())?; 
     let result = X::send_vgg_checkout_post(&base_url, &endpoint_body).await?;
-    tracing::info!(response_body = %result, "Request to vgg checkout python MS endpoint successful");
+    tracing::debug!(response_body = %result, "Request to vgg checkout python MS endpoint successful");
 
     // Calculate commission - no need to use struct in rest of task.
     calculate_commission(
@@ -323,3 +325,424 @@ where
 }
 
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::{NaiveDate, NaiveDateTime};
+    use cpu_tx::cpu_transaction;
+    use io_tx::io_transaction;
+    use kernel::define_static_config;
+    use redis::{aio::ConnectionManager as RedisConnManager, Client as RedisClient};
+    use std::{path::PathBuf};
+    use wreq::Client;
+    use wreq_util::Emulation;
+
+    // ---------- logging ----------
+    fn init_logs() {
+        #[cfg(test)]
+        crate::logging::init_test_logging();
+    }
+
+    // ---------- path helpers (same as your snapshot tests) ----------
+    fn crate_path() -> PathBuf { PathBuf::from(env!("CARGO_MANIFEST_DIR")) }
+    fn test_file(rel: &str) -> String { crate_path().join(rel).to_string_lossy().to_string() }
+
+    fn browser_profiles_path() -> String { test_file("../dal/files/test_files/test_browser_profiles.json") }
+    fn monitored_events_path() -> String { test_file("../dal/files/test_files/test_monitored_vgg_events.json") }
+    fn vgg_accounts_path() -> String { test_file("../dal/files/test_files/test_vgg_accounts.json") }
+    fn vgg_accounts_index_path() -> String { test_file("../dal/files/test_files/test_vgg_accounts_index.json") }
+    fn isp_monitor_proxies_active_path() -> String { test_file("../dal/files/test_files/test_isp_monitor_proxies_active.json") }
+    fn isp_profile_proxies_active_path() -> String { test_file("../dal/files/test_files/test_isp_profile_proxies.json") }
+
+    // ---------- configs (include BOTH snapshot file paths and monitor vars) ----------
+    define_static_config!(
+        MonitorGoodCfg,
+        // snapshot file paths
+        "BROWSER_PROFILES_PATH" => browser_profiles_path(),
+        "MONITORED_VGG_EVENTS_PATH" => monitored_events_path(),
+        "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
+        "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
+        "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
+        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path(),
+        // monitor/redis/runtime
+        "REDIS_URL" => "redis://127.0.0.1:6379",
+        "PYTHON_MS_BASE_URL" => "http://localhost:9999",
+        "VGG_CHECKOUT_RETRIES" => "3",
+        // very lenient to ensure fixture accounts count as "recent"
+        "VGG_LAST_LOGGED_IN_PERIOD_CUTOFF_MINUTES" => "100000"
+    );
+
+    define_static_config!(
+        MonitorBadRetriesCfg,
+        // snapshot file paths
+        "BROWSER_PROFILES_PATH" => browser_profiles_path(),
+        "MONITORED_VGG_EVENTS_PATH" => monitored_events_path(),
+        "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
+        "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
+        "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
+        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path(),
+        // monitor/redis/runtime
+        "REDIS_URL" => "redis://127.0.0.1:6379",
+        "PYTHON_MS_BASE_URL" => "http://localhost:9999",
+        "VGG_CHECKOUT_RETRIES" => "abc",
+        "VGG_LAST_LOGGED_IN_PERIOD_CUTOFF_MINUTES" => "100000"
+    );
+
+    // ---------- small helpers ----------
+    fn dt(y: i32, m: u32, d: u32, h: u32, min: u32, s: u32) -> NaiveDateTime {
+        NaiveDate::from_ymd_opt(y, m, d).unwrap().and_hms_opt(h, min, s).unwrap()
+    }
+
+    fn sample_event_ok() -> VggEvent {
+        VggEvent {
+            url: "https://vgg.example.com/events/12345".into(),
+            ticket_quantity: 2,
+            hit_price_threshold: 150,
+            sections_to_avoid: vec![101, 102, 305],
+        }
+    }
+
+    fn listing(
+        listing_id: &str,
+        event_id: &str,
+        section: &str,
+        available_tickets: &str,
+        raw_price: &str,
+        price_per_ticket: &str,
+    ) -> ExtractedMonitorInfo {
+        ExtractedMonitorInfo {
+            listing_id: listing_id.into(),
+            event_id: event_id.into(),
+            section: section.into(),
+            section_id: "secid".into(),
+            available_tickets: available_tickets.into(),
+            raw_price: raw_price.into(),
+            price_per_ticket: price_per_ticket.into(),
+            listing_currency_code: "GBP".into(),
+            buyer_currency_code: "GBP".into(),
+            face_value: "0".into(),
+            face_value_currency_code: "GBP".into(),
+            created_date_time: "2025-01-01T00:00:00Z".into(),
+            formatted_active_since: "just now".into(),
+        }
+    }
+
+    // =========================================================
+    // IO HANDLE impls — MUST match the trait signatures exactly
+    // =========================================================
+
+    // We don’t actually use Redis in the logic checks; we just provide
+    // a real ConnectionManager and no-op the ops that “use” it.
+
+    pub struct TestIo;
+
+    #[io_transaction(TestIo, SendMonitorRequest)]
+    async fn send_monitor_request(_url: &str, _client: Client, _profile: Emulation) -> Result<String, NanoServiceError> {
+        Ok("<html>irrelevant</html>".to_string())
+    }
+
+    #[io_transaction(TestIo, GetRedisConnection)]
+    async fn get_redis_connection(redis_url: &str) -> Result<RedisConnManager, NanoServiceError> {
+        let client = RedisClient::open(redis_url)
+            .map_err(|e| NanoServiceError::new(format!("open redis client: {e}"), NanoServiceErrorStatus::BadRequest))?;
+        let mgr = client
+            .get_connection_manager()
+            .await
+            .map_err(|e| NanoServiceError::new(format!("connect redis: {e}"), NanoServiceErrorStatus::BadRequest))?;
+        Ok(mgr)
+    }
+
+    #[io_transaction(TestIo, GetVggAccount)]
+    async fn get_vgg_account(_conn: &mut RedisConnManager, _uuid: &str, _ty: RedisEntityType)
+        -> Result<Option<VggAccount>, NanoServiceError>
+    {
+        Ok(None) // behave as "not cached", so we hit snapshot
+    }
+
+    #[io_transaction(TestIo, CacheVggAccount)]
+    async fn cache_vgg_account(_conn: &mut RedisConnManager, _uuid: &str, _ty: RedisEntityType, _account: &VggAccount)
+        -> Result<(), NanoServiceError>
+    {
+        Ok(()) // no-op
+    }
+
+    #[io_transaction(TestIo, DeleteVggAccount)]
+    async fn delete_vgg_account(_conn: &mut RedisConnManager, _uuid: &str, _ty: RedisEntityType)
+        -> Result<(), NanoServiceError>
+    {
+        Ok(()) // no-op
+    }
+
+    #[io_transaction(TestIo, SendVggCheckoutPost)]
+    async fn send_vgg_checkout_post(_base_url: &str, _body: &VggCheckoutBody) -> Result<String, NanoServiceError> {
+        Ok(r#"{"ok":true}"#.to_string())
+    }
+
+    // failing variant to test error propagation
+    pub struct FailingIo;
+
+    #[io_transaction(FailingIo, SendMonitorRequest)]
+    async fn send_monitor_request(_url: &str, _client: Client, _profile: Emulation) -> Result<String, NanoServiceError> {
+        Ok("<html>irrelevant</html>".into())
+    }
+
+    #[io_transaction(FailingIo, GetRedisConnection)]
+    async fn get_redis_connection(redis_url: &str) -> Result<RedisConnManager, NanoServiceError> {
+        let client = RedisClient::open(redis_url)
+            .map_err(|e| NanoServiceError::new(format!("open redis client: {e}"), NanoServiceErrorStatus::BadRequest))?;
+        let mgr = client
+            .get_connection_manager()
+            .await
+            .map_err(|e| NanoServiceError::new(format!("connect redis: {e}"), NanoServiceErrorStatus::BadRequest))?;
+        Ok(mgr)
+    }
+
+    #[io_transaction(FailingIo, GetVggAccount)]
+    async fn get_vgg_account(_conn: &mut RedisConnManager, _uuid: &str, _ty: RedisEntityType)
+        -> Result<Option<VggAccount>, NanoServiceError>
+    { Ok(None) }
+
+    #[io_transaction(FailingIo, CacheVggAccount)]
+    async fn cache_vgg_account(_conn: &mut RedisConnManager, _uuid: &str, _ty: RedisEntityType, _account: &VggAccount)
+        -> Result<(), NanoServiceError>
+    { Ok(()) }
+
+    #[io_transaction(FailingIo, DeleteVggAccount)]
+    async fn delete_vgg_account(_conn: &mut RedisConnManager, _uuid: &str, _ty: RedisEntityType)
+        -> Result<(), NanoServiceError>
+    { Ok(()) }
+
+    #[io_transaction(FailingIo, SendVggCheckoutPost)]
+    async fn send_vgg_checkout_post(_base_url: &str, _body: &VggCheckoutBody) -> Result<String, NanoServiceError> {
+        Err(NanoServiceError::new("boom", NanoServiceErrorStatus::BadRequest))
+    }
+
+    // =========================================================
+    // CPU HANDLE impls — function name MUST match the trait
+    // =========================================================
+
+    pub struct CpuOk;
+    #[cpu_transaction(CpuOk, ExtractMonitorInfoVgg)]
+    fn extract_monitor_info_vgg(_html: &str) -> Result<Vec<ExtractedMonitorInfo>, NanoServiceError> {
+        // qty=2, price=80 <= 150, section 201 (not avoided)
+        Ok(vec![listing("L_OK","E_OK","201","2","160","80")])
+    }
+
+    pub struct CpuInvalid;
+    #[cpu_transaction(CpuInvalid, ExtractMonitorInfoVgg)]
+    fn extract_monitor_info_vgg(_html: &str) -> Result<Vec<ExtractedMonitorInfo>, NanoServiceError> {
+        // section 101 is avoided in sample_event_ok -> triggers early false
+        Ok(vec![listing("L_BAD","E_BAD","101","2","160","80")])
+    }
+
+    pub struct CpuEmpty;
+    #[cpu_transaction(CpuEmpty, ExtractMonitorInfoVgg)]
+    fn extract_monitor_info_vgg(_html: &str) -> Result<Vec<ExtractedMonitorInfo>, NanoServiceError> {
+        Ok(vec![])
+    }
+
+    // =========================
+    // assert_monitor_res_validity
+    // =========================
+
+    #[test]
+    fn validity_ok_when_qty_threshold_and_not_avoided() {
+        init_logs();
+        let ev = sample_event_ok();
+        let parsed = vec![listing("L1","E1","201","2","160","80")];
+        assert!(assert_monitor_res_validity(&ev, &parsed).unwrap());
+    }
+
+    #[test]
+    fn validity_false_when_over_threshold() {
+        init_logs();
+        let mut ev = sample_event_ok();
+        ev.hit_price_threshold = 90;
+        let parsed = vec![listing("L1","E1","201","2","200","100")];
+        assert!(!assert_monitor_res_validity(&ev, &parsed).unwrap());
+    }
+
+    #[test]
+    fn validity_false_when_qty_mismatch() {
+        init_logs();
+        let ev = sample_event_ok();
+        let parsed = vec![listing("L1","E1","201","3","300","100")];
+        assert!(!assert_monitor_res_validity(&ev, &parsed).unwrap());
+    }
+
+    #[test]
+    fn validity_false_when_section_is_avoided() {
+        init_logs();
+        let ev = sample_event_ok();
+        let parsed = vec![listing("L1","E1","101","2","160","80")];
+        assert!(!assert_monitor_res_validity(&ev, &parsed).unwrap());
+    }
+
+    #[test]
+    fn validity_errors_on_non_numeric_fields() {
+        init_logs();
+        let ev = sample_event_ok();
+        let parsed = vec![listing("L1","E1","201","2","160","eighty")];
+        let err = assert_monitor_res_validity(&ev, &parsed).unwrap_err();
+        assert!(format!("{err}").contains("price per ticket"));
+    }
+
+    // =========================
+    // build_endpoint_body
+    // =========================
+
+    #[test]
+    fn build_endpoint_body_ok() {
+        init_logs();
+        let ev = sample_event_ok();
+        let parsed = vec![listing("L2","E2","201","2","160","80")];
+
+        // minimal hand-made fixtures (snapshot is used in monitor/cache tests)
+        let acc = VggAccount {
+            vgg_account_uuid: "acc-uuid-1".into(),
+            kameleo_profile_uuid: "prof-uuid-1".into(),
+            // this field exists on VggAccount (not on browser profile)
+            last_logged_in_vgg: dt(2025, 1, 1, 0, 0, 0),
+            email: "acc@example.com".into(),
+            password: "secret".into(),
+            last_four_digits_cc: 4242,
+            cvv: 123,
+        };
+        let prof = TrimmedKameleoBrowserProfile {
+            kameleo_profile_uuid: "prof-uuid-1".into(),
+            kameleo_profile_name: "Profile One".into(),
+            customer_name: "Alice".into(),
+            profile_email: "alice@example.com".into(),
+            proxy_str: "".into(),
+            clipped: false,
+        };
+
+        let body = build_endpoint_body::<MonitorGoodCfg>(&ev, &parsed, &acc, &prof).unwrap();
+        assert_eq!(body.retries, 3);
+        assert_eq!(body.listing_info.listing_id, "L2");
+        assert_eq!(body.listing_info.min_price, "80");
+        assert_eq!(body.listing_info.ticket_quantity, "2");
+    }
+
+    #[test]
+    fn build_endpoint_body_errors_when_no_listings() {
+        init_logs();
+        let ev = sample_event_ok();
+        let acc = VggAccount {
+            vgg_account_uuid: "acc-uuid-1".into(),
+            kameleo_profile_uuid: "prof-uuid-1".into(),
+            last_logged_in_vgg: dt(2025, 1, 1, 0, 0, 0),
+            email: "acc@example.com".into(),
+            password: "secret".into(),
+            last_four_digits_cc: 4242,
+            cvv: 123,
+        };
+        let prof = TrimmedKameleoBrowserProfile {
+            kameleo_profile_uuid: "prof-uuid-1".into(),
+            kameleo_profile_name: "Profile One".into(),
+            customer_name: "Alice".into(),
+            profile_email: "alice@example.com".into(),
+            proxy_str: "".into(),
+            clipped: false,
+        };
+
+        let err = build_endpoint_body::<MonitorGoodCfg>(&ev, &[], &acc, &prof).unwrap_err();
+        assert!(format!("{err}").contains("No parsed info structs"));
+    }
+
+    #[test]
+    fn build_endpoint_body_errors_when_retries_not_int() {
+        init_logs();
+        let ev = sample_event_ok();
+        let parsed = vec![listing("L1","E1","201","2","160","80")];
+        let acc = VggAccount {
+            vgg_account_uuid: "acc-uuid-1".into(),
+            kameleo_profile_uuid: "prof-uuid-1".into(),
+            last_logged_in_vgg: dt(2025, 1, 1, 0, 0, 0),
+            email: "acc@example.com".into(),
+            password: "secret".into(),
+            last_four_digits_cc: 4242,
+            cvv: 123,
+        };
+        let prof = TrimmedKameleoBrowserProfile {
+            kameleo_profile_uuid: "prof-uuid-1".into(),
+            kameleo_profile_name: "Profile One".into(),
+            customer_name: "Alice".into(),
+            profile_email: "alice@example.com".into(),
+            proxy_str: "".into(),
+            clipped: false,
+        };
+
+        let err = build_endpoint_body::<MonitorBadRetriesCfg>(&ev, &parsed, &acc, &prof).unwrap_err();
+        assert!(format!("{err}").contains("Failure parsing retry env variable"));
+    }
+
+    // =========================
+    // calculate_commission (returns struct)
+    // =========================
+
+    #[test]
+    fn calculate_commission_ok_returns_struct() {
+        init_logs();
+        let ev = VggEvent { url: "x".into(), ticket_quantity: 2, hit_price_threshold: 999, sections_to_avoid: vec![] };
+        let parsed = vec![listing("L1","E1","201","2","100","50")];
+        let c = calculate_commission(&ev, &parsed, "script-1", "acc-uuid-1", "prof-uuid-1", "Alice", "alice@example.com").unwrap();
+        assert_eq!(c.script_uuid, "script-1");
+        assert_eq!(c.event_id, "E1");
+        assert_eq!(c.listing_id, "L1");
+        assert_eq!(c.average_benchmark_per_ticket, "50");
+        assert_eq!(c.benchmark_total, "100");
+        assert_eq!(c.overall_profit, "0");
+    }
+
+    #[test]
+    fn calculate_commission_errors_when_no_listings() {
+        init_logs();
+        let ev = VggEvent { url: "x".into(), ticket_quantity: 1, hit_price_threshold: 0, sections_to_avoid: vec![] };
+        let err = calculate_commission(&ev, &[], "script-3", "acc-uuid-1", "prof-uuid-1", "Alice", "alice@example.com").unwrap_err();
+        assert!(format!("{err}").contains("No listings"));
+    }
+
+    // =========================
+    // cache_logic (uses snapshot via MonitorGoodCfg)
+    // =========================
+
+    #[tokio::test]
+    async fn cache_logic_ok_chooses_account() {
+        init_logs();
+        let acc = cache_logic::<TestIo, MonitorGoodCfg>().await.unwrap();
+        assert!(!acc.vgg_account_uuid.is_empty());
+        assert!(!acc.kameleo_profile_uuid.is_empty());
+    }
+
+    // =========================
+    // monitor_task_logic end-to-end
+    // =========================
+
+    #[tokio::test]
+    async fn monitor_task_returns_false_when_validity_fails() {
+        init_logs();
+        let ev = sample_event_ok();
+        let client = Client::builder().build().unwrap();
+        let ok = monitor_task_logic::<TestIo, MonitorGoodCfg, CpuInvalid>(ev, client, Emulation::Chrome136).await.unwrap();
+        assert!(!ok);
+    }
+
+    #[tokio::test]
+    async fn monitor_task_success_happy_path() {
+        init_logs();
+        let ev = sample_event_ok();
+        let client = Client::builder().build().unwrap();
+        let ok = monitor_task_logic::<TestIo, MonitorGoodCfg, CpuOk>(ev, client, Emulation::Chrome136).await.unwrap();
+        assert!(ok);
+    }
+
+    #[tokio::test]
+    async fn monitor_task_propagates_checkout_error() {
+        init_logs();
+        let ev = sample_event_ok();
+        let client = Client::builder().build().unwrap();
+        let err = monitor_task_logic::<FailingIo, MonitorGoodCfg, CpuOk>(ev, client, Emulation::Chrome136).await.unwrap_err();
+        assert!(format!("{err}").contains("boom"));
+    }
+}

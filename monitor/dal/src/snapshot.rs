@@ -1,4 +1,4 @@
-use std::sync::LazyLock;
+use std::sync::OnceLock;
 use std::{collections::HashMap};
 use kernel::utils::errors::{
     NanoServiceError,
@@ -9,7 +9,7 @@ use kernel::{
     accounts::VggAccount,
     browser_profiles::TrimmedKameleoBrowserProfile,
     events::VggEvent,
-    utils::config::{GetConfigVariable, EnvConfig}
+    utils::config::GetConfigVariable,
 };
 use crate::file_helpers::load_json;
 
@@ -61,15 +61,20 @@ impl Snapshot {
 }
 
 /// This is the global snapshot of all relevant files.
-/// This uses the fixed EnvConfig struct which has the `GetEnvConfig` trait already implemented on it.
-static SNAPSHOT: LazyLock<Snapshot> = LazyLock::new(|| {
-    Snapshot::load_snapshot::<EnvConfig>().expect("Global snapshot lazy load failed")
-});
+static SNAPSHOT: OnceLock<Snapshot> = OnceLock::new();
 
-/// Helper method.
-pub fn get_vgg_account(vgg_account_uuid: &str) -> Result<&'static VggAccount, NanoServiceError> {
-    SNAPSHOT
-        .vgg_accounts
+fn snapshot<X: GetConfigVariable>() -> &'static Snapshot {
+    SNAPSHOT.get_or_init(|| {
+        Snapshot::load_snapshot::<X>().unwrap_or_else(|e| {
+            panic!("Failed to get_or_init SNAPSHOT - {}", e)
+        })
+    })
+}
+
+/// Helper method. If getting the snapshot fails this will bubble up and break the thread. This is OK though.
+pub fn get_vgg_account<X: GetConfigVariable>(vgg_account_uuid: &str) -> Result<&'static VggAccount, NanoServiceError> {
+    let s = snapshot::<X>();
+    s.vgg_accounts
         .get(vgg_account_uuid)
         .ok_or_else(|| NanoServiceError::new(
             format!("VGG account not found - {}", vgg_account_uuid),
@@ -78,9 +83,9 @@ pub fn get_vgg_account(vgg_account_uuid: &str) -> Result<&'static VggAccount, Na
 }
 
 /// Helper method.
-pub fn get_vgg_accounts_index() -> Result<&'static Vec<String>, NanoServiceError> {
-    SNAPSHOT
-        .vgg_accounts_index
+pub fn get_vgg_accounts_index<X: GetConfigVariable>() -> Result<&'static Vec<String>, NanoServiceError> {
+    let s = snapshot::<X>();
+    s.vgg_accounts_index
         .get("vgg_accounts_index")
         .ok_or_else(|| NanoServiceError::new(
             "'vgg_accounts_index' key missing".to_string(),
@@ -89,9 +94,9 @@ pub fn get_vgg_accounts_index() -> Result<&'static Vec<String>, NanoServiceError
 }
 
 /// Helper method.
-pub fn get_kameleo_profile(kameleo_profile_uuid: &str) -> Result<&'static TrimmedKameleoBrowserProfile, NanoServiceError> {
-    SNAPSHOT
-        .kameleo_browser_profiles
+pub fn get_kameleo_profile<X: GetConfigVariable>(kameleo_profile_uuid: &str) -> Result<&'static TrimmedKameleoBrowserProfile, NanoServiceError> {
+    let s = snapshot::<X>();
+    s.kameleo_browser_profiles
         .get(kameleo_profile_uuid)
         .ok_or_else(|| NanoServiceError::new(
             format!("Kameleo profile not found - {}", kameleo_profile_uuid),
@@ -100,9 +105,9 @@ pub fn get_kameleo_profile(kameleo_profile_uuid: &str) -> Result<&'static Trimme
 }
 
 /// Helper method.
-pub fn get_vgg_events() -> Result<&'static Vec<VggEvent>, NanoServiceError> {
-    SNAPSHOT
-        .monitored_vgg_events
+pub fn get_vgg_events<X: GetConfigVariable>() -> Result<&'static Vec<VggEvent>, NanoServiceError> {
+    let s = snapshot::<X>();
+    s.monitored_vgg_events
         .get("events")
         .ok_or_else(|| NanoServiceError::new(
             "monitored_vgg_events key 'events' missing".to_string(),
@@ -111,9 +116,9 @@ pub fn get_vgg_events() -> Result<&'static Vec<VggEvent>, NanoServiceError> {
 }
 
 /// Helper method.
-pub fn get_monitor_proxies() -> Result<&'static Vec<String>, NanoServiceError> {
-    SNAPSHOT
-        .monitor_proxies
+pub fn get_monitor_proxies<X: GetConfigVariable>() -> Result<&'static Vec<String>, NanoServiceError> {
+    let s = snapshot::<X>();
+    s.monitor_proxies
         .get("isp_monitor_proxies_active")
         .ok_or_else(|| NanoServiceError::new(
             "Monitor proxies key 'isp_monitor_proxies_active' missing".to_string(),

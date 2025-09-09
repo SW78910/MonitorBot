@@ -4,6 +4,9 @@ use kernel::accounts::VggAccount;
 use kernel::endpoints::{
     VggCheckoutBody
 };
+use kernel::extracted_info::{
+    ExtractedMonitorInfo
+};
 use redis::aio::ConnectionManager;
 use crate::io_traits::redis::utils::RedisEntityType;
 use wreq::Client;

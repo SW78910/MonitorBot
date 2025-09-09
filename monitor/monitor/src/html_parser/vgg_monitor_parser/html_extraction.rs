@@ -1,9 +1,5 @@
 use kernel::utils::errors::{NanoServiceError, NanoServiceErrorStatus};
 use scraper::{Html, Selector};
-use crate::html_parser::vgg_monitor_parser::stock_extraction::extract_first_four_from_index_json;
-use kernel::extracted_info::{
-    ExtractedMonitorInfo
-};
 
 
 /// Central place for the JSON blob selector.
@@ -51,16 +47,6 @@ pub fn extract_index_data_json(html: &str) -> Result<String, NanoServiceError> {
     Ok(raw)
 }
 
-/// Our highest level callable function to extract info from HTML.
-/// Returns the vector of extrated monitor info for our first 4 items of stock.
-/// Item at index = 0 is the lowest priced stock - preserves order.
-pub fn extract_monitor_info_from_html(
-    html: &str,
-) -> Result<Vec<ExtractedMonitorInfo>, NanoServiceError> {
-    let json = extract_index_data_json(html)?;
-    extract_first_four_from_index_json(&json)
-}
-
 
 #[cfg(test)]
 mod tests {
@@ -80,24 +66,6 @@ mod tests {
         assert!(!json.is_empty(), "JSON should not be empty");
         // sanity check: it parses as JSON
         serde_json::from_str::<Value>(&json).expect("returned string should be valid JSON");
-    }
-
-    #[test]
-    fn extract_monitor_info_from_html_returns_up_to_four_items() {
-        let infos = extract_monitor_info_from_html(TEST_HTML)
-            .expect("should parse and map first four items");
-        assert!(!infos.is_empty(), "should get at least one item from the fixture");
-        assert!(infos.len() <= 4, "must cap at 4 items");
-        // a couple of important fields should not be empty for the first item
-        let first = &infos[0];
-        assert!(
-            !first.listing_id.is_empty(),
-            "listing_id should be populated from JSON"
-        );
-        assert!(
-            !first.price_per_ticket.is_empty(),
-            "price_per_ticket should be populated from JSON"
-        );
     }
 
     #[test]
