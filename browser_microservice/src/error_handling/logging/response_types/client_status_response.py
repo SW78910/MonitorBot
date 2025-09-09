@@ -107,6 +107,13 @@ class ClientStatusResponse:
         Emit a structured INFO log for success.
         """
         log.info(message, extra=self._create_response(extra))
+    
+    def log_debug(self, message: str, **extra: Dict[str, Any]) -> None:
+        """
+        Emit a structured DEBUG log.
+        """
+        log.debug(message, extra=self._create_response(extra))
+
 
     def _create_response(self, extra: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         """

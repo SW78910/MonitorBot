@@ -117,6 +117,12 @@ class ScriptStatusResponse:
         Emit a structured INFO log for success.
         """
         log.info(message, extra=self._create_response(extra))
+    
+    def log_debug(self, message: str, **extra: Dict[str, Any]) -> None:
+        """
+        Emit a structured DEBUG log.
+        """
+        log.debug(message, extra=self._create_response(extra))
 
     # -------- internals --------
 

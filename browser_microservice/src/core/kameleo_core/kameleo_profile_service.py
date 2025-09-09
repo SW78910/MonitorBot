@@ -101,7 +101,7 @@ class KameleoProfileService:
             self.client_status.action = "profile_creation"
             self.client_status.profile_uuid = profile.id
             self.client_status.profile_name = profile.name
-            self.client_status.log_success(
+            self.client_status.log_debug(
                 message="Created profile success", 
                 extra=logging_extra_info
             )
@@ -174,7 +174,7 @@ class KameleoProfileService:
             self.client_status.action = "update_profile_proxy"
             self.client_status.profile_uuid = profile_uuid
             self.client_status.profile_name = current.name
-            self.client_status.log_success(
+            self.client_status.log_debug(
                 message="Updated profile proxy success",
                 extra={
                     "new_proxy": new_proxy.to_dict()
@@ -200,7 +200,7 @@ class KameleoProfileService:
             self.client_status.current_status = ClientState.SUCCESS
             self.client_status.action = "get_profile_status"
             self.client_status.profile_uuid = profile_uuid
-            self.client_status.log_success(
+            self.client_status.log_debug(
                 message="Fetched profile status",
                 extra={
                     "profile_status": status.to_dict()
@@ -225,7 +225,7 @@ class KameleoProfileService:
             self.client_status.current_status = ClientState.SUCCESS
             self.client_status.action = "upgrade_profile"
             self.client_status.profile_uuid = profile_uuid
-            self.client_status.log_success("Upgraded profile")
+            self.client_status.log_debug("Upgraded profile")
             return self.client_status
 
         except Exception as e:
@@ -246,7 +246,7 @@ class KameleoProfileService:
             self.client_status.current_status = ClientState.SUCCESS
             self.client_status.action = "export_profile"
             self.client_status.profile_uuid = profile_uuid
-            self.client_status.log_success(
+            self.client_status.log_debug(
                 message="Exported profile success",
                 extra={
                     "export_path": path,
@@ -278,7 +278,7 @@ class KameleoProfileService:
             self.client_status.action = "import_profile"
             self.client_status.profile_uuid = getattr(imported, "id", None)
             self.client_status.profile_name = getattr(imported, "name", None)
-            self.client_status.log_success(
+            self.client_status.log_debug(
                 message="Imported profile success",
                 extra={
                     "original_import_path": path,
@@ -305,7 +305,7 @@ class KameleoProfileService:
             self.client_status.current_status = ClientState.SUCCESS
             self.client_status.action = "delete_profile"
             self.client_status.profile_uuid = profile_uuid
-            self.client_status.log_success("Deleted profile")
+            self.client_status.log_debug("Deleted profile")
             return self.client_status
 
         except Exception as e:

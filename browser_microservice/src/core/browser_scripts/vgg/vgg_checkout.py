@@ -136,7 +136,7 @@ class VggCheckoutScript:
         """
         extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
         try:
-            log.info("Starting viagogo checkout script", extra=extra)
+            log.debug("Starting viagogo checkout script", extra=extra)
             self.navigate_to_url()
             # self.accept_cookies()
             self.select_listing()
@@ -154,7 +154,7 @@ class VggCheckoutScript:
                 pass
             else:
                 self._dev_pause()
-            log.info("Completed viagogo checkout script", extra=extra)
+            log.debug("Completed viagogo checkout script", extra=extra)
             return "Success running script - completed checkout script"
 
         except Exception as e:
@@ -176,7 +176,7 @@ class VggCheckoutScript:
             except TimeoutError:
                 return
 
-            log.info("Reminder popup detected, clicking continue", extra=extra)
+            log.debug("Reminder popup detected, clicking continue", extra=extra)
             btn = modal.get_by_role("button", name=re.compile(r"Continue", re.I))
             if btn.count() == 0:
                 btn = modal.locator('button:has-text("Continue")')
@@ -195,7 +195,7 @@ class VggCheckoutScript:
         Go to listing URL; wait for document load, then rely on locator waits.
         """
         extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
-        log.info("Navigating to listing URL", extra=extra)
+        log.debug("Navigating to listing URL", extra=extra)
         try:
             self.page.goto(self.url, wait_until="domcontentloaded")
             self.page.wait_for_load_state("load", timeout=20000)  # page ready (cheap & reliable)
@@ -217,7 +217,7 @@ class VggCheckoutScript:
         Click the target listing by listing_id after verifying it's not sold and meets min_price.
         """
         extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
-        log.info("Selecting listing", extra=extra)
+        log.debug("Selecting listing", extra=extra)
         try:
             self.check_for_reminder_popup()
 
@@ -235,7 +235,7 @@ class VggCheckoutScript:
             self._move_mouse_to(listing)
             listing.click()
             _sleep(SHORT)
-            log.info("Listing selected", extra=extra)
+            log.debug("Listing selected", extra=extra)
         except TimeoutError as e:
             raise BrowserScriptError(f"Timeout waiting for listing: {e}")
         except Exception as e:
@@ -246,7 +246,7 @@ class VggCheckoutScript:
         Click 'Select' in the listing popup and capture the new tab immediately.
         """
         extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
-        log.info("Clicking select in popup", extra=extra)
+        log.debug("Clicking select in popup", extra=extra)
         try:
             self.check_for_reminder_popup()
 
@@ -261,7 +261,7 @@ class VggCheckoutScript:
             with self.context.expect_page(timeout=30000) as new_page_info:
                 sel.click()
             self._new_page = new_page_info.value
-            log.info("Select clicked; new tab captured", extra=extra)
+            log.debug("Select clicked; new tab captured", extra=extra)
         except TimeoutError as e:
             raise BrowserScriptError(f"Timeout waiting for select button/new tab: {e}")
         except Exception as e:
@@ -272,7 +272,7 @@ class VggCheckoutScript:
         Adopt the captured new page as our working page and wait for it to stabilize.
         """
         extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
-        log.info("Switching to new tab", extra=extra)
+        log.debug("Switching to new tab", extra=extra)
         try:
             if self._new_page:
                 self.page = self._new_page
@@ -286,7 +286,7 @@ class VggCheckoutScript:
                 self.page = candidate
 
             self.page.wait_for_load_state("domcontentloaded", timeout=30000)
-            log.info("Switched to new tab", extra=extra)
+            log.debug("Switched to new tab", extra=extra)
         except TimeoutError as e:
             raise BrowserScriptError(f"Timeout waiting for new tab to load: {e}")
         except Exception as e:
@@ -295,7 +295,7 @@ class VggCheckoutScript:
     def verify_checkout_url(self) -> None:
         """Verify checkout URL contains our listing_id (supports ID=GUID|listingId|... or listingId=...)."""
         extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
-        log.info("Verifying checkout URL", extra=extra)
+        log.debug("Verifying checkout URL", extra=extra)
         try:
             url = self.page.url  # Playwright page URL
             parsed = urllib.parse.urlparse(url)
@@ -321,7 +321,7 @@ class VggCheckoutScript:
             if not ok:
                 raise BrowserScriptError(f"Listing ID not found in URL params. url={url}")
 
-            log.info("Checkout URL verified (listing_id matched).", extra=extra)
+            log.debug("Checkout URL verified (listing_id matched).", extra=extra)
         except Exception as e:
             raise BrowserScriptError(f"Failed to verify checkout URL: {e}")
 
@@ -330,7 +330,7 @@ class VggCheckoutScript:
         Click the initial 'Start' button on checkout.
         """
         extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
-        log.info("Clicking start", extra=extra)
+        log.debug("Clicking start", extra=extra)
         try:
             self.check_for_reminder_popup()
             start = self._btn(r"^Start$")
@@ -338,7 +338,7 @@ class VggCheckoutScript:
             self._move_mouse_to(start)
             start.click()
             self.page.wait_for_load_state("domcontentloaded", timeout=15000)
-            log.info("Start clicked", extra=extra)
+            log.debug("Start clicked", extra=extra)
         except TimeoutError as e:
             raise BrowserScriptError(f"Timeout waiting for start button: {e}")
         except Exception as e:
@@ -347,7 +347,7 @@ class VggCheckoutScript:
     def click_first_continue(self) -> None:
         """Click the first 'Continue'."""
         extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
-        log.info("Clicking first continue", extra=extra)
+        log.debug("Clicking first continue", extra=extra)
         try:
             self.check_for_reminder_popup()
 
@@ -361,7 +361,7 @@ class VggCheckoutScript:
                 alt.scroll_into_view_if_needed(timeout=3000)
                 alt.click(timeout=12000)
 
-            log.info("First continue clicked", extra=extra)
+            log.debug("First continue clicked", extra=extra)
         except TimeoutError as e:
             raise BrowserScriptError(f"Timeout waiting for first continue: {e}")
         except Exception as e:
@@ -370,7 +370,7 @@ class VggCheckoutScript:
     def click_second_continue(self) -> None:
         """Click the second 'Continue'."""
         extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
-        log.info("Clicking second continue", extra=extra)
+        log.debug("Clicking second continue", extra=extra)
         try:
             self.check_for_reminder_popup()
 
@@ -382,7 +382,7 @@ class VggCheckoutScript:
                 alt.scroll_into_view_if_needed(timeout=3000)
                 alt.click(timeout=12000)
 
-            log.info("Second continue clicked", extra=extra)
+            log.debug("Second continue clicked", extra=extra)
         except TimeoutError as e:
             raise BrowserScriptError(f"Timeout waiting for second continue: {e}")
         except Exception as e:
@@ -393,7 +393,7 @@ class VggCheckoutScript:
         Choose the saved card radio by last four digits.
         """
         extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
-        log.info("Selecting saved card", extra=extra)
+        log.debug("Selecting saved card", extra=extra)
         try:
             self.check_for_reminder_popup()
 
@@ -409,7 +409,7 @@ class VggCheckoutScript:
             radio.check(timeout=6000)
             _sleep(MICRO)
 
-            log.info("Saved card selected", extra=extra)
+            log.debug("Saved card selected", extra=extra)
         except TimeoutError as e:
             raise BrowserScriptError(f"Timeout waiting for saved card: {e}")
         except Exception as e:
@@ -420,7 +420,7 @@ class VggCheckoutScript:
         Click the 'Review Order' button (appears after picking payment option).
         """
         extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
-        log.info("Clicking review order", extra=extra)
+        log.debug("Clicking review order", extra=extra)
         try:
             self.check_for_reminder_popup()
             review = self._btn(r"^Review Order$")
@@ -428,7 +428,7 @@ class VggCheckoutScript:
             self._move_mouse_to(review)
             review.click()
             self.page.wait_for_load_state("domcontentloaded", timeout=15000)
-            log.info("Review order clicked", extra=extra)
+            log.debug("Review order clicked", extra=extra)
         except TimeoutError as e:
             raise BrowserScriptError(f"Timeout waiting for review order button: {e}")
         except Exception as e:
@@ -440,7 +440,7 @@ class VggCheckoutScript:
         actionability auto-waits and avoid brittle load-state waits.
         """
         extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
-        log.info("Clicking buy now", extra=extra)
+        log.debug("Clicking buy now", extra=extra)
         try:
             self.check_for_reminder_popup()
 
@@ -458,7 +458,7 @@ class VggCheckoutScript:
             buy.click(timeout=20000)
 
             # Do NOT wait for 'networkidle' here—let enter_cvv() wait for the next expected UI.
-            log.info("Buy now clicked", extra=extra)
+            log.debug("Buy now clicked", extra=extra)
 
         except TimeoutError as e:
             raise BrowserScriptError(f"Timeout waiting for buy now button: {e}")

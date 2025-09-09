@@ -118,14 +118,14 @@ class VggLoginScript:
     # ------------- flow -------------
 
     def navigate_to_site(self) -> None:
-        log.info("Navigating to viagogo.co.uk",
+        log.debug("Navigating to viagogo.co.uk",
                  extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         # No scrolling here — we'll accept cookies first.
         self.page.goto("https://www.viagogo.co.uk/", wait_until="domcontentloaded")
         _sleep(SHORT)
 
     def accept_cookies(self) -> None:
-        log.info("Checking for cookie banner",
+        log.debug("Checking for cookie banner",
                  extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         try:
             cookie_selector = 'button[data-testid="cookie-compliance-allow-all-button"]'
@@ -133,11 +133,11 @@ class VggLoginScript:
             btn = self.page.locator(cookie_selector)
             self._move_mouse_to(btn)
             btn.click()
-            log.info("Cookies accepted",
+            log.debug("Cookies accepted",
                      extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
             _sleep(SHORT)
         except TimeoutError:
-            log.info("No cookie banner found, proceeding",
+            log.debug("No cookie banner found, proceeding",
                      extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
 
     def simulate_human_mouse_to_element(self, locator) -> None:
@@ -145,11 +145,11 @@ class VggLoginScript:
         self._move_mouse_to(locator)
 
     def check_if_logged_in(self) -> bool:
-        log.info("Checking login status",
+        log.debug("Checking login status",
                  extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         try:
             self.page.wait_for_selector('a[href="https://my.viagogo.co.uk/profile"]', timeout=6000)
-            log.info("Already logged in",
+            log.debug("Already logged in",
                      extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
             return True
         except TimeoutError:
@@ -165,7 +165,7 @@ class VggLoginScript:
             sign_in = self.page.locator(sign_in_selector)
             self._move_mouse_to(sign_in)
             sign_in.click()
-            log.info("Clicked sign in",
+            log.debug("Clicked sign in",
                      extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
             _sleep(MEDIUM)
             return False
@@ -180,7 +180,7 @@ class VggLoginScript:
             return False
 
     def fill_email(self) -> None:
-        log.info("Filling email",
+        log.debug("Filling email",
                  extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         sel = 'form:has(#sign-in-button) input[name="email"]'
         try:
@@ -194,7 +194,7 @@ class VggLoginScript:
             raise BrowserScriptError(f"Email input not found - {e}")
 
     def click_continue(self) -> None:
-        log.info("Clicking continue",
+        log.debug("Clicking continue",
                  extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         sel = '#sign-in-button button[type="submit"]:has-text("Continue"):visible'
         try:
@@ -207,7 +207,7 @@ class VggLoginScript:
             raise BrowserScriptError(f"Continue button not found or not visible - {e}")
 
     def click_use_password(self) -> None:
-        log.info("Clicking use password instead",
+        log.debug("Clicking use password instead",
                  extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         sel = 'button:has-text("Use password instead")'
         try:
@@ -220,7 +220,7 @@ class VggLoginScript:
             raise BrowserScriptError(f"Use password button not found - {e}")
 
     def fill_password(self) -> None:
-        log.info("Filling password",
+        log.debug("Filling password",
                  extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         sel = 'input[name="password"]'
         try:
@@ -235,7 +235,7 @@ class VggLoginScript:
             raise BrowserScriptError(f"Password input not found - {e}")
 
     def click_sign_in(self) -> None:
-        log.info("Clicking sign in",
+        log.debug("Clicking sign in",
                  extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         sel = '#sign-in-button button[type="submit"]:has-text("Sign in"):visible'
         try:
@@ -244,13 +244,13 @@ class VggLoginScript:
             self._move_mouse_to(btn)
             btn.click()
             self.page.wait_for_selector('a[href="https://my.viagogo.co.uk/profile"]', timeout=12000)
-            log.info("Sign in successful",
+            log.debug("Sign in successful",
                      extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         except TimeoutError as e:
             raise BrowserScriptError(f"Sign in failed or profile not loaded - {e}")
 
     def go_home(self) -> None:
-        log.info("Navigating to home page",
+        log.debug("Navigating to home page",
                  extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         sel = 'a[href="https://www.viagogo.co.uk"]'
         try:
@@ -261,7 +261,7 @@ class VggLoginScript:
             _sleep(MEDIUM)
             # one quick “browse” glance, then done
             self._human_scroll_sequence()
-            log.info("Reached home page",
+            log.debug("Reached home page",
                      extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         except TimeoutError as e:
             raise BrowserScriptError(f"Home link not found - {e}")

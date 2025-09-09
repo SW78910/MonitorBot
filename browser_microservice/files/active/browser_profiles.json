@@ -1,0 +1,26 @@
+{
+  "6bf013af-4087-4fbc-add9-357721920158": {
+    "kameleo_profile_uuid": "6bf013af-4087-4fbc-add9-357721920158",
+    "kameleo_profile_name": "customer_1_user1@example.com",
+    "customer_name": "customer_1",
+    "profile_email": "user1@example.com",
+    "proxy_str": "82.26.1.239:6584:B1WgTh4RlM:z4ZXdqMXJh",
+    "clipped": false
+  },
+  "b114b57a-a2f1-4da6-8fd7-f3b136daaa7c": {
+    "kameleo_profile_uuid": "b114b57a-a2f1-4da6-8fd7-f3b136daaa7c",
+    "kameleo_profile_name": "customer_2_user2@example.com",
+    "customer_name": "customer_2",
+    "profile_email": "user2@example.com",
+    "proxy_str": "82.26.9.254:7892:B1WgTh4RlM:z4ZXdqMXJh",
+    "clipped": false
+  },
+  "ec3a8d89-9a71-4921-9346-56d50005c63f": {
+    "kameleo_profile_uuid": "ec3a8d89-9a71-4921-9346-56d50005c63f",
+    "kameleo_profile_name": "customer_3_user3@example.com",
+    "customer_name": "customer_3",
+    "profile_email": "user3@example.com",
+    "proxy_str": "82.26.6.93:6278:B1WgTh4RlM:z4ZXdqMXJh",
+    "clipped": false
+  }
+}

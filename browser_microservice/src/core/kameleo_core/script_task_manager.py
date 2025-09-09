@@ -36,7 +36,7 @@ class ScriptTaskManager:
             for attempt in range(1, retries + 1):
                 status.retry_number = attempt
                 status.current_status = ScriptStatus.PENDING
-                status.log_success(f"Starting script execution - Attempt {attempt} of {retries} retries")
+                status.log_debug(f"Starting script execution - Attempt {attempt} of {retries} retries")
 
                 try:
                     # Headful mode not maintained as well as headless

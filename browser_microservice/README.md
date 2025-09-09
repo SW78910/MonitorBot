@@ -52,6 +52,43 @@ All our kameleo tests also require you to set ISPs in our `./tests/integration_t
 - If you sit behind a proxy/load balancer, raise its upstream/idle read timeout **or** stream periodic bytes (heartbeat) to keep the connection alive.
 - Preferably: offload long work to a queue and return **202 Accepted** with a `task_id`, then poll a status endpoint.
 
+## Script Running
+To run the scripts in `scripts/python_scripts`, please have the correct env vars and file setup. You also of course need to have the venv activated just like if you were running tests.
+
+The `scripts/python_scripts/files/create_profiles.json` file should look like the below - 
+```json
+[
+  { "customer_name": "customer_1", "profile_email": "user1@example.com" },
+  { "customer_name": "customer_2", "profile_email": "user2@example.com" },
+  { "customer_name": "customer_3", "profile_email": "user3@example.com" }
+]
+```
+
+Then in terms of env vars - 
+```
+# --- Required if not using defaults ---
+BROWSER_MS_BASE_URL=http://localhost:8000
+CREATE_BATCH_PATH=/v1/profiles/batch/create/post
+
+# --- Paths (override only if you want different locations) ---
+# Input JSON of profiles (list)
+CREATE_PROFILES_JSON=./browser_microservice/python_scripts/files/create_profiles.json
+# Source proxies (one per line)
+PROFILE_PROXIES_TXT=./browser_microservice/python_scripts/files/profile_proxies.txt
+# Output directory for active files
+ACTIVE_DIR=./files/active
+# Output JSON mapping of created profiles
+BROWSER_PROFILES_JSON=./files/active/browser_profiles.json
+# Append used proxies here after success
+ISP_PROFILE_PROXIES_ACTIVE=./files/active/isp_profile_proxies_active.txt
+# Default export dir for Kameleo exports (used in request body)
+KAMELEO_EXPORT_DIR=./tmp/kameleo_exports
+
+# --- Network / logging (optional) ---
+HTTP_TIMEOUT_SECONDS=60
+LOG_LEVEL=INFO
+```
+
 ## Limitations
 A list of things to improve - 
 - We could unpack Kameleo errors into body, status before logging them. Currently we just log the `e`.
