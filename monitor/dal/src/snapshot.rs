@@ -21,8 +21,9 @@ struct Snapshot {
     vgg_accounts_index: HashMap<String, Vec<String>>,
 	kameleo_browser_profiles: HashMap<String, TrimmedKameleoBrowserProfile>,
     monitored_vgg_events: HashMap<String, Vec<VggEvent>>,
-    monitor_proxies: HashMap<String, Vec<String>>,
-    browser_profile_proxies: HashMap<String, Vec<String>>
+    monitor_proxies: HashMap<String, String>,
+    browser_profile_proxies: HashMap<String, Vec<String>>,
+    monitor_proxies_index: HashMap<String, Vec<String>>
 }
 
 impl Snapshot {
@@ -37,10 +38,13 @@ impl Snapshot {
         let vgg_accounts_path = <X>::get_config_variable("VGG_ACCOUNTS_PATH".to_string())?;
         // This file has k: "vgg_accounts_index", v: [vgg account uuids] vec
         let vgg_accounts_index_path = <X>::get_config_variable("VGG_ACCOUNTS_INDEX_PATH".to_string())?;
-        // This file has k: "isp_monitor_proxies_active", v: [string] vec
+        // This file has k: monitor_proxy_<proxy id integer>, v: string
         let isp_monitor_proxies_active_path = <X>::get_config_variable("ISP_MONITOR_PROXIES_ACTIVE".to_string())?;
         // This file has k: "isp_profile_proxies_active", v: [string] vec
+        // This is purely contextual at this stage as we realistically use this in scripts 
         let isp_profile_proxies_active_path = <X>::get_config_variable("ISP_PROFILE_PROXIES_ACTIVE".to_string())?;
+        // This file has k: "monitor_proxies_index", v: [monitor proxy ids] vec
+        let isp_monitor_proxies_index_path = <X>::get_config_variable("ISP_MONITOR_PROXIES_INDEX".to_string())?;
 
         let kameleo_browser_profiles = load_json(browser_profiles_path)?;
         let vgg_accounts_index = load_json(vgg_accounts_index_path)?;
@@ -48,6 +52,7 @@ impl Snapshot {
         let monitored_vgg_events = load_json(monitored_vgg_events_path)?;
         let monitor_proxies = load_json(isp_monitor_proxies_active_path)?;
         let browser_profile_proxies = load_json(isp_profile_proxies_active_path)?;
+        let monitor_proxies_index = load_json(isp_monitor_proxies_index_path)?;
 
         return Ok(Self {
             vgg_accounts,
@@ -55,7 +60,8 @@ impl Snapshot {
             kameleo_browser_profiles,
             monitored_vgg_events,
             monitor_proxies,
-            browser_profile_proxies
+            browser_profile_proxies,
+            monitor_proxies_index
         })
     }
 }
@@ -116,12 +122,23 @@ pub fn get_vgg_events<X: GetConfigVariable>() -> Result<&'static Vec<VggEvent>, 
 }
 
 /// Helper method.
-pub fn get_monitor_proxies<X: GetConfigVariable>() -> Result<&'static Vec<String>, NanoServiceError> {
+pub fn get_monitor_proxy<X: GetConfigVariable>(proxy_id: &str) -> Result<&'static String, NanoServiceError> {
     let s = snapshot::<X>();
     s.monitor_proxies
-        .get("isp_monitor_proxies_active")
+        .get(proxy_id)
         .ok_or_else(|| NanoServiceError::new(
             "Monitor proxies key 'isp_monitor_proxies_active' missing".to_string(),
+            NanoServiceErrorStatus::NotFound,
+        ))
+}
+
+/// Helper method.
+pub fn get_monitor_proxies_index<X: GetConfigVariable>() -> Result<&'static Vec<String>, NanoServiceError> {
+    let s = snapshot::<X>();
+    s.monitor_proxies_index
+        .get("monitor_proxies_index")
+        .ok_or_else(|| NanoServiceError::new(
+            "'monitor_proxies_index' key missing".to_string(),
             NanoServiceErrorStatus::NotFound,
         ))
 }
@@ -160,6 +177,9 @@ mod tests {
     fn isp_profile_proxies_active_path() -> String {
         test_file("files/test_files/test_isp_profile_proxies.json")
     }
+    fn monitor_proxies_index_path() -> String {
+        test_file("files/test_files/test_isp_monitor_proxies_index.json")
+    }
     fn bad_json_tmp_path() -> String {
         let dir = crate_path().join("target");
         let _ = fs::create_dir_all(&dir);
@@ -185,7 +205,8 @@ mod tests {
         "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
         "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
         "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
-        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path()
+        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path(),
+        "ISP_MONITOR_PROXIES_INDEX" => monitor_proxies_index_path()
     );
 
     define_static_config!(
@@ -195,7 +216,8 @@ mod tests {
         "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
         "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
         "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
-        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path()
+        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path(),
+        "ISP_MONITOR_PROXIES_INDEX" => monitor_proxies_index_path()
     );
 
     define_static_config!(
@@ -205,7 +227,8 @@ mod tests {
         "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
         "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
         "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
-        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path()
+        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path(),
+        "ISP_MONITOR_PROXIES_INDEX" => monitor_proxies_index_path()
     );
 
     define_static_config!(
@@ -215,7 +238,8 @@ mod tests {
         "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
         "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
         "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
-        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path()
+        "ISP_PROFILE_PROXIES_ACTIVE" => isp_profile_proxies_active_path(),
+        "ISP_MONITOR_PROXIES_INDEX" => monitor_proxies_index_path()
     );
 
     // tests
@@ -226,8 +250,9 @@ mod tests {
 
         assert!(!s.kameleo_browser_profiles.is_empty());
         assert!(!s.vgg_accounts.is_empty());
+        assert!(!s.monitor_proxies.is_empty());
+
         assert!(s.monitored_vgg_events.get("events").is_some());
-        assert!(s.monitor_proxies.get("isp_monitor_proxies_active").is_some());
         assert!(s.browser_profile_proxies.get("isp_profile_proxies_active").is_some());
 
         // index cross-check - at least one uuid in index exists in accounts
@@ -239,6 +264,17 @@ mod tests {
         assert!(
             s.vgg_accounts.contains_key(&idx[0]),
             "index uuid should exist in accounts"
+        );
+
+        // monitor_proxies_index cross-check - at least one id in index exists in monitor_proxies
+        let pidx = s
+            .monitor_proxies_index
+            .get("monitor_proxies_index")
+            .expect("monitor_proxies_index key present");
+        assert!(!pidx.is_empty(), "monitor_proxies_index should not be empty");
+        assert!(
+            s.monitor_proxies.contains_key(&pidx[0]),
+            "index id should exist in monitor_proxies"
         );
     }
 

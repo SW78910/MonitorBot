@@ -4,6 +4,7 @@ use crate::io_traits::trait_definitions::{
 };
 use crate::io_traits::redis::utils::RedisEntityType;
 use crate::cpu_traits::trait_definitions::ExtractMonitorInfoVgg;
+use crate::monitor_stock::vgg::core_logic::utils::WreqClientProfile;
 use kernel::endpoints::{ListingInfo, VggCheckoutBody};
 use kernel::{
     accounts::VggAccount,
@@ -18,10 +19,7 @@ use dal::snapshot::{
     get_kameleo_profile,
     get_vgg_accounts_index,
 };
-
 use uuid::Uuid;
-use wreq::Client;
-use wreq_util::Emulation;
 use rand::seq::SliceRandom;
 use rand::rng;
 use chrono::{Utc};
@@ -281,16 +279,15 @@ pub fn calculate_commission(
 
 /// This contains our main monitor task logic. 
 pub async fn monitor_task_logic<X, Y, Z>(
-    vgg_event: VggEvent,
-    wreq_client: Client,
-    wreq_profile: Emulation,
+    vgg_event: &VggEvent,
+    wreq_client_profile: &WreqClientProfile,
 ) -> Result<bool, NanoServiceError> 
 where 
     X: SendMonitorRequest + GetRedisConnection + CacheVggAccount + GetVggAccount + DeleteVggAccount + SendVggCheckoutPost,
     Y: GetConfigVariable,
     Z: ExtractMonitorInfoVgg,
 {
-    let monitor_request_res = X::send_monitor_request(&vgg_event.url, wreq_client, wreq_profile).await?;
+    let monitor_request_res = X::send_monitor_request(&vgg_event.url, wreq_client_profile.client.clone(), wreq_client_profile.profile.clone()).await?;
     let parsed_html_vec = Z::extract_monitor_info_vgg(&monitor_request_res)?;
 
     // Return early if ping not valid
@@ -369,7 +366,7 @@ mod tests {
         "PYTHON_MS_BASE_URL" => "http://localhost:9999",
         "VGG_CHECKOUT_RETRIES" => "3",
         // very lenient to ensure fixture accounts count as "recent"
-        "VGG_LAST_LOGGED_IN_PERIOD_CUTOFF_MINUTES" => "100000"
+        "VGG_LAST_LOGGED_IN_PERIOD_CUTOFF_MINUTES" => "100000000"
     );
 
     define_static_config!(
@@ -385,7 +382,7 @@ mod tests {
         "REDIS_URL" => "redis://127.0.0.1:6379",
         "PYTHON_MS_BASE_URL" => "http://localhost:9999",
         "VGG_CHECKOUT_RETRIES" => "abc",
-        "VGG_LAST_LOGGED_IN_PERIOD_CUTOFF_MINUTES" => "100000"
+        "VGG_LAST_LOGGED_IN_PERIOD_CUTOFF_MINUTES" => "100000000"
     );
 
     // ---------- small helpers ----------
@@ -724,7 +721,11 @@ mod tests {
         init_logs();
         let ev = sample_event_ok();
         let client = Client::builder().build().unwrap();
-        let ok = monitor_task_logic::<TestIo, MonitorGoodCfg, CpuInvalid>(ev, client, Emulation::Chrome136).await.unwrap();
+        let wreq_client_profile = WreqClientProfile {
+            client: client,
+            profile: Emulation::Chrome136,
+        };
+        let ok = monitor_task_logic::<TestIo, MonitorGoodCfg, CpuInvalid>(&ev, &wreq_client_profile).await.unwrap();
         assert!(!ok);
     }
 
@@ -733,7 +734,11 @@ mod tests {
         init_logs();
         let ev = sample_event_ok();
         let client = Client::builder().build().unwrap();
-        let ok = monitor_task_logic::<TestIo, MonitorGoodCfg, CpuOk>(ev, client, Emulation::Chrome136).await.unwrap();
+        let wreq_client_profile = WreqClientProfile {
+            client: client,
+            profile: Emulation::Chrome136,
+        };
+        let ok = monitor_task_logic::<TestIo, MonitorGoodCfg, CpuOk>(&ev, &wreq_client_profile).await.unwrap();
         assert!(ok);
     }
 
@@ -742,7 +747,11 @@ mod tests {
         init_logs();
         let ev = sample_event_ok();
         let client = Client::builder().build().unwrap();
-        let err = monitor_task_logic::<FailingIo, MonitorGoodCfg, CpuOk>(ev, client, Emulation::Chrome136).await.unwrap_err();
+        let wreq_client_profile = WreqClientProfile {
+            client: client,
+            profile: Emulation::Chrome136,
+        };
+        let err = monitor_task_logic::<FailingIo, MonitorGoodCfg, CpuOk>(&ev, &wreq_client_profile).await.unwrap_err();
         assert!(format!("{err}").contains("boom"));
     }
 }

@@ -7,12 +7,29 @@ use io_tx::io_transaction;
 
 
 /// Here we define static variables for different browser profiles.
-const PROFILES: &[Emulation] = &[
+pub const PROFILES: &[Emulation] = &[
     Emulation::Chrome136,
     Emulation::Chrome135,
     Emulation::Firefox136,
     Emulation::Firefox135,
 ];
+
+/// Build a wreq Client preconfigured for a browser profile.
+/// The profile sets TLS ClientHello + HTTP/2 behaviors (JA3/JA4 & H2 SETTINGS/pseudo-header order).
+pub fn build_client(profile: Emulation, proxy_url: Option<&str>) -> Result<Client, NanoServiceError> {
+    let mut builder = Client::builder()
+        .emulation(profile)
+        .connect_timeout(Duration::from_secs(10))
+        .timeout(Duration::from_secs(30));
+
+    if let Some(p) = proxy_url {
+        // Accept HTTP/HTTPS/SOCKS proxies. Example: "http://user:pass@host:port" or "socks5h://host:port"
+        builder = builder.proxy(Proxy::all(p)?);
+    }
+
+    let client = builder.build()?;
+    Ok(client)
+}
 
 /// Minimal, consistent Client Hints for Chromium profiles.
 /// Keep these aligned with the UA above; we avoid overfitting version-specific tokens.
@@ -56,23 +73,6 @@ fn user_agent_for(profile: Emulation) -> &'static str {
              Chrome/136.0.0.0 Safari/537.36"
         }
     }
-}
-
-/// Build a wreq Client preconfigured for a browser profile.
-/// The profile sets TLS ClientHello + HTTP/2 behaviors (JA3/JA4 & H2 SETTINGS/pseudo-header order).
-pub fn build_client(profile: Emulation, proxy_url: Option<&str>) -> Result<Client, NanoServiceError> {
-    let mut builder = Client::builder()
-        .emulation(profile)
-        .connect_timeout(Duration::from_secs(10))
-        .timeout(Duration::from_secs(30));
-
-    if let Some(p) = proxy_url {
-        // Accept HTTP/HTTPS/SOCKS proxies. Example: "http://user:pass@host:port" or "socks5h://host:port"
-        builder = builder.proxy(Proxy::all(p)?);
-    }
-
-    let client = builder.build()?;
-    Ok(client)
 }
 
 /// Public entry point - fetch HTML with a randomized browser fingerprint.
