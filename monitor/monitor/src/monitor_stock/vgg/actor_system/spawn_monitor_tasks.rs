@@ -3,7 +3,7 @@ use crate::io_traits::trait_definitions::{
     CacheVggAccount, DeleteVggAccount, GetRedisConnection, 
     GetVggAccount, SendMonitorRequest, SendVggCheckoutPost
 };
-use kernel::events::VggEvent;
+use crate::monitor_stock::vgg::actor_system::async_task_actor::vgg_monitor_task_actor;
 use kernel::{
     utils::errors::{
         NanoServiceError,
@@ -13,37 +13,61 @@ use kernel::{
 };
 use dal::snapshot::{
     get_vgg_events,
-    get_monitor_proxy,
     get_monitor_proxies_index
 };
-use tokio::{
-    task::JoinHandle,
-    time::{self, Duration, sleep},
-};
+use tokio::time::{sleep, Duration};
+use rand::Rng as _;
 
 
 /// This sets up all our tokio monitor tasks for polling.
-pub async fn setup_monitor_tasks<X, Y, Z>() -> Result<(), NanoServiceError> 
-where 
-    X: SendMonitorRequest + GetRedisConnection + CacheVggAccount + GetVggAccount + DeleteVggAccount + SendVggCheckoutPost,
-    Y: GetConfigVariable,
-    Z: ExtractMonitorInfoVgg,
+pub async fn spawn_and_detach<X, Y, Z>() -> Result<(), NanoServiceError>
+where
+    X: SendMonitorRequest + GetRedisConnection + CacheVggAccount + GetVggAccount + DeleteVggAccount + SendVggCheckoutPost + 'static,
+    Y: GetConfigVariable + 'static,
+    Z: ExtractMonitorInfoVgg + 'static,
 {
-    // Create a zipped iterator of references to event and proxy index.
-    let events_to_monitor = get_vgg_events::<Y>()?;
-    let proxies_index = get_monitor_proxies_index::<Y>()?;
+    let events = get_vgg_events::<Y>()?;
+    let proxies = get_monitor_proxies_index::<Y>()?;
 
-    if proxies_index.len() < events_to_monitor.len() {
+    if proxies.len() < events.len() {
         return Err(NanoServiceError::new(
-            format!("Error spawning monitor tasks - not enough proxies to match events"),
+            "Error spawning monitor tasks - not enough proxies to match events".to_string(),
             NanoServiceErrorStatus::BadRequest,
         ));
     }
 
-    for (event, proxy) in events_to_monitor.iter().zip(proxies_index.iter()) {
-        // let handle= tokio::spawn(monitor_task_actor::<X, Y, Z>(proxy, event));
-    };
+    for (event, proxy_id) in events.into_iter().zip(proxies.into_iter()) {
+        let proxy_id = proxy_id.to_string();
+        let event = event.clone(); // requires VggEvent: Clone
+
+        tokio::spawn(async move {
+            // small optional jitter
+            let jitter_ms = rand::rng().random_range(0..300);
+            if jitter_ms > 0 { sleep(Duration::from_millis(jitter_ms)).await; }
+
+            // capture once for structured logs (no borrowing across .await)
+            let event_url = event.url.clone();
+
+            for attempt in 1..=3 {
+                match vgg_monitor_task_actor::<X, Y, Z>(proxy_id.clone(), event.clone()).await {
+                    Ok(()) => {
+                        tracing::warn!(%event_url, "monitor actor exited cleanly (unexpected)");
+                        break;
+                    }
+                    Err(e) => {
+                        e.log();
+                        if attempt == 3 {
+                            tracing::error!(%event_url, attempt, "monitor actor failed to start after 3 attempts; giving up");
+                        } else {
+                            tracing::warn!(%event_url, attempt, "monitor actor failed to start; retrying...");
+                        }
+                    }
+                }
+            }
+        });
+    }
 
     Ok(())
 }
+
 

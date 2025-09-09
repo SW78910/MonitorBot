@@ -4,6 +4,28 @@ mod monitor_stock;
 mod html_parser;
 mod cpu_traits;
 
-fn main() {
-    logging::init_live_logging();             
+use logging::init_live_logging;
+use monitor_stock::vgg::actor_system::spawn_monitor_tasks::spawn_and_detach;
+use kernel::utils::config::EnvConfig;
+use io_traits::trait_definitions::IoDescriptor;
+use cpu_traits::trait_definitions::CpuDescriptor;
+
+
+#[tokio::main]
+async fn main() {
+    init_live_logging();        
+
+    if let Err(e) = spawn_and_detach::<IoDescriptor, EnvConfig, CpuDescriptor>().await {
+        e.log();                  
+        std::process::exit(1);      
+    };
+
+    tracing::info!("Monitor actors spawned (detached). Press Ctrl-C to exit.");
+
+    // Keep runtime alive, tasks run in the background
+    if let Err(sig_err) = tokio::signal::ctrl_c().await {
+        tracing::error!("failed to listen for shutdown signal: {sig_err}");
+    }
+
+    tracing::info!("shutdown signal received; exiting (detached tasks will be dropped).");    
 }

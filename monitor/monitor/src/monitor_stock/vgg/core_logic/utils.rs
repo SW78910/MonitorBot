@@ -44,21 +44,6 @@ mod tests {
     use kernel::define_static_config;
     use std::path::PathBuf;
 
-    // ---------- path helpers ----------
-    fn crate_path() -> PathBuf { PathBuf::from(env!("CARGO_MANIFEST_DIR")) }
-    fn test_file(rel: &str) -> String { crate_path().join(rel).to_string_lossy().to_string() }
-    fn isp_monitor_proxies_active_path() -> String {
-        test_file("../dal/files/test_files/test_isp_monitor_proxies_active.json")
-    }
-
-    // ---------- minimal config for snapshot-based proxy lookup ----------
-    define_static_config!(
-        ProxyCfg,
-        "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path()
-    );
-
-    // ---------- build_random_wreq_client ----------
-
     #[test]
     fn build_random_wreq_client_without_proxy_works() {
         let res = build_random_wreq_client(None);

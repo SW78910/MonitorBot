@@ -39,8 +39,8 @@ pub fn build_wreq_client_dynamically<X: GetConfigVariable>(
 
 // This is a monitor task actor. It contains the actual polling logic for each event.
 pub async fn vgg_monitor_task_actor<X, Y, Z>(
-    initial_monitor_proxy_id: &str,
-    vgg_event: &VggEvent,
+    initial_monitor_proxy_id: String,
+    vgg_event: VggEvent,
 ) -> Result<(), NanoServiceError>
 where
     X: SendMonitorRequest
@@ -73,12 +73,12 @@ where
         ))?;
 
     // --- per-task mutable state ---
-    let mut wreq_state = build_wreq_client_dynamically::<Y>(initial_monitor_proxy_id)?;
+    let mut wreq_state = build_wreq_client_dynamically::<Y>(&initial_monitor_proxy_id)?;
     let mut wreq_error_count: u32 = 0;
 
     // --- fixed-delay loop: run -> handle -> sleep(every) ---
     loop {
-        let res = monitor_task_logic::<X, Y, Z>(vgg_event, &mut wreq_state).await;
+        let res = monitor_task_logic::<X, Y, Z>(&vgg_event, &mut wreq_state).await;
 
         match res {
             Ok(_) => {
