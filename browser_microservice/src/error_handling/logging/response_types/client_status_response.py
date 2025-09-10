@@ -2,8 +2,10 @@ from enum import Enum
 from typing import Dict, Any, Optional
 from src.error_handling.custom_errors.browser_client_error import BrowserClientError
 from src.error_handling.logging.core_logging.logging_config import setup_logger
+from src.config import LOG_LEVEL
 
-log = setup_logger("browser.client_status_response")
+
+log = setup_logger("browser.client_status_response", LOG_LEVEL)
 
 
 class ClientState(Enum):

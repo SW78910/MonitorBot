@@ -2,9 +2,9 @@ from playwright.sync_api import Page, TimeoutError
 from src.error_handling.custom_errors.browser_script_error import BrowserScriptError
 from src.error_handling.logging.core_logging.logging_config import setup_logger
 import uuid, random, time, math
-from src.config import VGG_LOGIN_URL
+from src.config import VGG_LOGIN_URL, LOG_LEVEL
 
-log = setup_logger("browser_scripts.vgg.login")
+log = setup_logger("browser_scripts.vgg.login", LOG_LEVEL)
 
 # ----------------------------
 # Human-ish timing parameters (all sub ~1.2s)

@@ -7,10 +7,10 @@ from typing import Optional
 from playwright.sync_api import Page, TimeoutError
 from src.error_handling.custom_errors.browser_script_error import BrowserScriptError
 from src.error_handling.logging.core_logging.logging_config import setup_logger
-from src.config import PRODUCTION
+from src.config import PRODUCTION, LOG_LEVEL
 
 
-log = setup_logger("browser_scripts.vgg.checkout")
+log = setup_logger("browser_scripts.vgg.checkout", LOG_LEVEL)
 
 # ----------------------------
 # Human-ish timing (fast variant)

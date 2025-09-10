@@ -6,8 +6,9 @@ from src.schemas.pydantic.script_schemas import VGGCheckoutBody
 from src.schemas.mapping.browser_script_types import BrowserScriptTypes
 from src.schemas.mapping.script_model_mapper import ScriptModelMapper
 from src.error_handling.custom_errors.api_error_handling import handle_server_errors
+from src.config import LOG_LEVEL
 
-log = setup_logger("api.vgg.checkout")
+log = setup_logger("api.vgg.checkout", LOG_LEVEL)
 
 class VGGCheckoutPost(MethodView):
     @handle_server_errors

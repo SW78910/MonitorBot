@@ -3,9 +3,10 @@ from src.error_handling.custom_errors.browser_client_error import BrowserClientE
 from src.error_handling.custom_errors.browser_script_error import BrowserScriptError
 from src.error_handling.custom_errors.schema_validation_error import SchemaValidationError
 from src.error_handling.logging.core_logging.logging_config import setup_logger
+from src.config import LOG_LEVEL
 
 
-log = setup_logger("api.endpoint_wrapper")
+log = setup_logger("api.endpoint_wrapper", LOG_LEVEL)
 
 def handle_server_errors(f):
     """

@@ -8,7 +8,6 @@ from kameleo.local_api_client.models import (
 )
 from src.config import KAMELEO_HTTP_ENDPOINT, KAMELEO_WS_ENDPOINT, FINGERPRINT_CONFIG, SPOOFING_DICT
 
-from src.error_handling.logging.core_logging.logging_config import setup_logger
 from src.error_handling.custom_errors.browser_client_error import BrowserClientError
 from src.error_handling.logging.response_types.client_status_response import ClientStatusResponse, ClientState
 

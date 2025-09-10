@@ -5,9 +5,10 @@ from src.error_handling.custom_errors.browser_client_error import BrowserClientE
 from src.error_handling.custom_errors.api_error_handling import handle_server_errors
 from src.schemas.pydantic.profile_schemas import CreateBatchProfilesSchema
 from src.core.kameleo_core.kameleo_profile_service import KameleoProfileService
+from src.config import LOG_LEVEL
 
 
-log = setup_logger("api.profiles.create_batch_profiles")
+log = setup_logger("api.profiles.create_batch_profiles", LOG_LEVEL)
 
 class CreateBatchProfilesPost(MethodView):
 

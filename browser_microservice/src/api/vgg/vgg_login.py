@@ -6,8 +6,9 @@ from src.schemas.pydantic.script_schemas import VGGLoginBody
 from src.schemas.mapping.browser_script_types import BrowserScriptTypes
 from src.schemas.mapping.script_model_mapper import ScriptModelMapper
 from src.error_handling.custom_errors.api_error_handling import handle_server_errors
+from src.config import LOG_LEVEL
 
-log = setup_logger("api.vgg.login")
+log = setup_logger("api.vgg.login", LOG_LEVEL)
 
 class VGGLoginPost(MethodView):
     @handle_server_errors
