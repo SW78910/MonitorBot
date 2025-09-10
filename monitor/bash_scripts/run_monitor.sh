@@ -5,4 +5,4 @@ cd $SCRIPTPATH
 cd ..
 
 export $(cat .env | xargs)
-RUST_LOG=monitor=info cargo run -p monitor
+RUST_LOG="monitor=$LOG_LEVEL" cargo run -p monitor

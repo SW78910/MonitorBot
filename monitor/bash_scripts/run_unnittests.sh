@@ -5,4 +5,4 @@ cd $SCRIPTPATH
 cd ..
 
 export $(cat .env | xargs)
-RUST_LOG=my_crate=trace cargo test -- --nocapture
+RUST_LOG="monitor=$TEST_LOG_LEVEL" cargo test -- --nocapture

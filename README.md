@@ -27,7 +27,7 @@ VGG_TEST_CARD_LAST4="2162"
 VGG_TEST_CVV="470"
 ```
 
-Then if we want to run our setup scripts which hit the microservice, our config file ensures all env variables have defaults. But if we didn't want to rely on defaults, and instead wanted to set all variables, we'd want a .env file which looks like the below.
+Then if we want to run our setup scripts which hit the microservice, our config file ensures all env variables have defaults. But if we didn't want to rely on defaults, and instead wanted to set all variables, we'd want a .env file which looks like the below. Here, LOG_LEVEL is the level of the logs which will be emitted from the script.
 
 ```
 # --- helpers (for this file only) ---
@@ -66,7 +66,7 @@ LOG_LEVEL="INFO"
 VGG_LOGIN_RETRIES="2"
 ```
 
-Similarly for our main python app, our config file ensures defaults. But if we wanted to manually set all variables, we'd want a .env file which looks like the below.
+Similarly for our main python app, our config file ensures defaults. But if we wanted to manually set all variables, we'd want a .env file which looks like the below. Here, LOG_LEVEL is the threshold - it decides which logs will be shown or not.
 
 ```
 # -------------------- App --------------------
@@ -144,3 +144,74 @@ Listing all profiles -
 And checking a profile's status -
 
 `python3 scripts/python_scripts/kameleo_utils.py get_profile_status --profile-id <id>`
+
+## Rust Monitor
+### Docker
+You must have docker installed on your machine. And you must spin up the necessary containers via `docker compose up -d`.
+
+### Dal Files
+Our python setup scripts talked about in the python microservice section populate the `./files/active/browser_profiles.json` and the `./files/active/isp_profile_proxies_active.txt` files. But every other file needs to be manually managed. We need to set the vgg accounts, the isp monitor proxies and the vgg events to monitor. And we need to maintain index files for the proxies and accounts.
+
+See `./monitor/dal/files/test_files` for how these should look.
+
+### Env Variables
+You'll need to have a .env file which looks something like the below to run this the rust server.
+
+All paths (e.g., BROWSER_PROFILES_PATH) should be absolute or relative to the working directory, pointing to valid JSON files with the expected structure as shown in the test fixtures.
+
+Proxy files should list at least 1-2 entries for rotation, format proxy strings as "http://user:pass@ip:port" for Wreq compatibility.
+
+Logging levels are now set via `LOG_LEVEL` (for running the app) and `TEST_LOG_LEVEL` (for tests) in your `.env` file. The scripts construct `RUST_LOG` using these values (assuming the crate/module is "monitor"—adjust if different). If unset, the init functions fall back to "info" for live and "trace" for tests. For manual test runs without the script, set `RUST_LOG=monitor=trace` (or your desired level) before `cargo test`.
+
+```
+# Redis connection URL
+REDIS_URL=redis://localhost:6379
+
+# Base URL for the Python microservice handling VGG checkouts
+PYTHON_MS_BASE_URL=http://localhost:5004
+
+# Number of retries for VGG checkout attempts (integer, e.g. 2)
+VGG_CHECKOUT_RETRIES=2
+
+# Maximum age in minutes for a VGG account's last login to be considered recent (integer, e.g., 1440 for 24 hours)
+VGG_LAST_LOGGED_IN_PERIOD_CUTOFF_MINUTES=1440
+
+# Path to JSON file containing browser profiles (key: UUID, value: TrimmedKameleoBrowserProfile)
+BROWSER_PROFILES_PATH=/path/to/browser_profiles.json
+
+# Path to JSON file containing monitored VGG events (key: "events", value: array of VggEvent)
+MONITORED_VGG_EVENTS_PATH=/path/to/monitored_vgg_events.json
+
+# Path to JSON file containing VGG accounts (key: UUID, value: VggAccount)
+VGG_ACCOUNTS_PATH=/path/to/vgg_accounts.json
+
+# Path to JSON file containing index of VGG account UUIDs (key: "vgg_accounts_index", value: array of strings)
+VGG_ACCOUNTS_INDEX_PATH=/path/to/vgg_accounts_index.json
+
+# Path to JSON file containing active ISP monitor proxies (key: "monitor_proxy_<id>", value: proxy string like "http://user:pass@ip:port")
+ISP_MONITOR_PROXIES_ACTIVE=/path/to/isp_monitor_proxies_active.json
+
+# Path to JSON file containing index of monitor proxy IDs (key: "monitor_proxies_index", value: array of strings like "monitor_proxy_1")
+ISP_MONITOR_PROXIES_INDEX=/path/to/isp_monitor_proxies_index.json
+
+# Interval in milliseconds between monitor polls (integer, minimum 2 for rate limiting)
+VGG_POLLING_INTERVAL_MILLISECONDS=3000
+
+# Threshold for consecutive Wreq errors before rotating proxy/client (integer, e.g., 3-5)
+VGG_WREQ_ERROR_THRESHOLD=5
+
+# Logging level for run script (e.g., info, debug, trace)
+LOG_LEVEL=info
+
+# Logging level for test script (usually trace for detailed output)
+TEST_LOG_LEVEL=trace
+```
+
+### Running Unittests and the Server
+To run full unittests please run `sh ./bash_scripts/run_unittests.sh`.
+
+To run the server please run `sh ./bash_scripts/run_monitor.sh`.
+
+### Formatter
+To run the rust formatter, please run `sh ./bash_sripts/rust_formatter.sh`.
+

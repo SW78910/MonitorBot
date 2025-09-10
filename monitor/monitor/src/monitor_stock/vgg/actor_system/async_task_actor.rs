@@ -53,7 +53,7 @@ where
     Z: ExtractMonitorInfoVgg,
 {
     // --- config -> intervals/thresholds ---
-    let polling_interval_secs: u32 = Y::get_config_variable("VGG_POLLING_INTERVAL_SECONDS".to_string())?
+    let polling_interval_millis: u32 = Y::get_config_variable("VGG_POLLING_INTERVAL_MILLISECONDS".to_string())?
         .trim()
         .parse()
         .map_err(|e| NanoServiceError::new(
@@ -62,7 +62,7 @@ where
         ))?;
 
     // "At most every 2 seconds" - enforce a minimum spacing of 2s between starts
-    let every = Duration::from_secs(u64::from(polling_interval_secs)).max(Duration::from_secs(2));
+    let every = Duration::from_millis(u64::from(polling_interval_millis)).max(Duration::from_millis(2000));
 
     let wreq_err_threshold: u32 = Y::get_config_variable("VGG_WREQ_ERROR_THRESHOLD".to_string())?
         .trim()
@@ -96,6 +96,14 @@ where
                         let new_proxy_id = format!("monitor_proxy_{}", current_proxy_usage + 1);
                         let new_proxy = get_monitor_proxy::<Y>(&new_proxy_id)?;
                         bump_proxy_tracker();
+
+                        tracing::info!(
+                            error_wreq_state = ?wreq_state,
+                            new_proxy_id = new_proxy_id,
+                            new_proxy = new_proxy,
+                            "Rotating proxy/client - wreq error limit exceeded"
+                        );
+
                         wreq_state = build_wreq_client_dynamically::<Y>(&new_proxy)?;
                         wreq_error_count = 0;
                     }
@@ -107,4 +115,3 @@ where
         sleep(every).await;
     }
 }
-

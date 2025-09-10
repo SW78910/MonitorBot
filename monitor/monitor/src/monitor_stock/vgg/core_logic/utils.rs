@@ -11,6 +11,7 @@ use rand::Rng as _;
 
 
 // Struct representing wreq client and profile for that client
+#[derive(Debug, Clone)]
 pub struct WreqClientProfile {
     pub client: Client,
     pub profile: Emulation,
@@ -41,8 +42,6 @@ pub fn build_random_wreq_client(proxy_url: Option<&str>) -> Result<WreqClientPro
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kernel::define_static_config;
-    use std::path::PathBuf;
 
     #[test]
     fn build_random_wreq_client_without_proxy_works() {
