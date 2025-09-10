@@ -5,7 +5,6 @@ from src.error_handling.logging.response_types.script_status_response import Scr
 from src.schemas.mapping.browser_script_types import BrowserScriptTypes
 from src.schemas.mapping.script_model_mapper import ScriptModelMapper
 from src.core.kameleo_core.playwright_script_runner import PlaywrightScriptRunner
-from src.config import PRODUCTION
 
 
 class ScriptTaskManager:
@@ -39,14 +38,7 @@ class ScriptTaskManager:
                 status.log_debug(f"Starting script execution - Attempt {attempt} of {retries} retries")
 
                 try:
-                    # Headful mode not maintained as well as headless
-                    # if PRODUCTION:
-                    #     result = playwright_script_runner.run_script(
-                    #         script_type=script_model_mapper.script_type,
-                    #         headless=True, 
-                    #         extra_preval_args=script_model_mapper.return_script_args()
-                    #     )
-                    # else:
+                    # Headless mode not maintained as well as headful so it's set to False
                     result = playwright_script_runner.run_script(
                         script_type=script_model_mapper.script_type,
                         headless=False, 

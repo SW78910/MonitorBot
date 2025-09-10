@@ -149,7 +149,7 @@ class VggCheckoutScript:
             self.select_saved_card()
             self.click_review_order()
             self.click_buy_now()
-            if PRODUCTION:
+            if PRODUCTION == "TRUE":
                 # Enter cvv and go through 3DS
                 pass
             else:

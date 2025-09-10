@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # -------------------- App --------------------
-PRODUCTION: bool = os.getenv("PRODUCTION", False)
+PRODUCTION: bool = os.getenv("PRODUCTION", "FALSE")
 LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").upper()
 
 # -------------------- Kameleo --------------------
@@ -48,3 +48,6 @@ SPOOFING_DICT: Dict[str, str] = {
     "deviceMemory": "automatic",
     "hardwareConcurrency": "automatic",
 }
+
+# -------------------- Script Config --------------------
+VGG_LOGIN_URL: str = os.getenv("VGG_LOGIN_URL", "https://www.viagogo.com")

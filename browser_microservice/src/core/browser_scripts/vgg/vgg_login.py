@@ -2,6 +2,7 @@ from playwright.sync_api import Page, TimeoutError
 from src.error_handling.custom_errors.browser_script_error import BrowserScriptError
 from src.error_handling.logging.core_logging.logging_config import setup_logger
 import uuid, random, time, math
+from src.config import VGG_LOGIN_URL
 
 log = setup_logger("browser_scripts.vgg.login")
 
@@ -11,6 +12,9 @@ log = setup_logger("browser_scripts.vgg.login")
 MICRO   = (0.07, 0.13)
 SHORT   = (0.14, 0.30)
 MEDIUM  = (0.24, 0.58)
+
+VGG_PROFILE_URL = VGG_LOGIN_URL.replace("www.", "my.") + "/profile"
+VGG_HOME_URL = VGG_LOGIN_URL
 
 def _sleep(a_b): time.sleep(random.uniform(*a_b))
 def _maybe(p: float) -> bool: return random.random() < p
@@ -121,7 +125,7 @@ class VggLoginScript:
         log.debug("Navigating to viagogo.co.uk",
                  extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         # No scrolling here — we'll accept cookies first.
-        self.page.goto("https://www.viagogo.co.uk/", wait_until="domcontentloaded")
+        self.page.goto(VGG_LOGIN_URL, wait_until="domcontentloaded")
         _sleep(SHORT)
 
     def accept_cookies(self) -> None:
@@ -148,7 +152,7 @@ class VggLoginScript:
         log.debug("Checking login status",
                  extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         try:
-            self.page.wait_for_selector('a[href="https://my.viagogo.co.uk/profile"]', timeout=6000)
+            self.page.wait_for_selector(f'a[href="{VGG_PROFILE_URL}"]', timeout=6000)
             log.debug("Already logged in",
                      extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
             return True
@@ -243,7 +247,7 @@ class VggLoginScript:
             btn.wait_for(timeout=12000)
             self._move_mouse_to(btn)
             btn.click()
-            self.page.wait_for_selector('a[href="https://my.viagogo.co.uk/profile"]', timeout=12000)
+            self.page.wait_for_selector(f'a[href="{VGG_PROFILE_URL}"]', timeout=12000)
             log.debug("Sign in successful",
                      extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         except TimeoutError as e:
@@ -252,7 +256,7 @@ class VggLoginScript:
     def go_home(self) -> None:
         log.debug("Navigating to home page",
                  extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
-        sel = 'a[href="https://www.viagogo.co.uk"]'
+        sel = f'a[href="{VGG_HOME_URL}"]'
         try:
             link = self.page.locator(sel)
             link.wait_for(timeout=12000)
