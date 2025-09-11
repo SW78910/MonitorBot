@@ -22,3 +22,6 @@ uuid = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 chrono = { workspace = true }
+
+[features]
+integration-test = []
