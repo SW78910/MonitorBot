@@ -87,7 +87,7 @@ VGG_LOGIN_URL="https://www.viagogo.com"
 All our kameleo tests also require you to set ISPs in our `./tests/integration_tests/test_isps.txt` file. The script tests require sensitive account info for the vgg account to be set in the env variables to run. See the env variable section above for more.
 
 ### PYTHONPATH and Unittesting
-Before running the server, or running any tests, you need to set the pythonpath. To do this please navigate to `./browser_microservice` and run `sh scripts/bash_scripts/set_pythonpath.sh`.
+Before running the server, or running any tests, you need to set the pythonpath. To do this please navigate to `./browser_microservice` and run `source scripts/bash_scripts/set_pythonpath.sh`.
 
 To run all unnittests, please from the same location run `sh scripts/bash_scripts/run_unittests.sh`.
 

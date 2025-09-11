@@ -30,7 +30,6 @@ class TestScriptTaskManager(unittest.TestCase):
             model=self.model
         )
 
-    @patch('src.core.kameleo_core.script_task_manager.PRODUCTION', False)
     @patch('src.core.kameleo_core.script_task_manager.PlaywrightScriptRunner')
     def test_successful_run_first_attempt(self, MockRunner):
         mock_instance = MockRunner.return_value
@@ -54,7 +53,6 @@ class TestScriptTaskManager(unittest.TestCase):
             extra_preval_args=self.mapper.return_script_args()
         )
 
-    @patch('src.core.kameleo_core.script_task_manager.PRODUCTION', False)
     @patch('src.core.kameleo_core.script_task_manager.PlaywrightScriptRunner')
     def test_retry_success_on_second_attempt(self, MockRunner):
         mock_instance = MockRunner.return_value
@@ -68,7 +66,6 @@ class TestScriptTaskManager(unittest.TestCase):
         self.assertEqual(status_json["retry_number"], 2)
         self.assertEqual(mock_instance.run_script.call_count, 2)
 
-    @patch('src.core.kameleo_core.script_task_manager.PRODUCTION', False)
     @patch('src.core.kameleo_core.script_task_manager.PlaywrightScriptRunner')
     def test_exhaust_retries_and_fail(self, MockRunner):
         mock_instance = MockRunner.return_value

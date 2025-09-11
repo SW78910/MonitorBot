@@ -76,7 +76,6 @@ class ScriptStatusResponse:
             or self.script_uuid is None
             # or self.retry_number is None
             or self.profile_uuid is None
-            or self.profile_name is None
             or self.email is None
         ):
             raise BrowserScriptError(
@@ -89,8 +88,8 @@ class ScriptStatusResponse:
             "script_uuid": self.script_uuid,
             "retry_number": self.retry_number,
             "profile_uuid": self.profile_uuid,
-            "profile_name": self.profile_name,
             "email": self.email,
+            "profile_name": self.profile_name or None,
             "extra": self.extra or None,
         }
 

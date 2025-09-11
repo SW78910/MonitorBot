@@ -76,7 +76,6 @@ class TestScriptCommon(unittest.TestCase):
         sc = ScriptCommon(
             script_uuid=uuid.uuid4(),
             profile_uuid=uuid.uuid4(),
-            profile_name="test_profile",
             email="test@example.com",
             password=SecretStr("password123"),
         )
@@ -86,7 +85,6 @@ class TestScriptCommon(unittest.TestCase):
         sc = ScriptCommon(
             script_uuid=uuid.uuid4(),
             profile_uuid=uuid.uuid4(),
-            profile_name="test_profile",
             email="test@example.com",
             password=SecretStr("password123"),
             retries=3,
@@ -98,7 +96,6 @@ class TestScriptCommon(unittest.TestCase):
             ScriptCommon(
                 script_uuid=uuid.uuid4(),
                 profile_uuid=uuid.uuid4(),
-                profile_name="test_profile",
                 email="test@example.com",
                 password=SecretStr("password123"),
                 retries=-1,
@@ -109,20 +106,9 @@ class TestScriptCommon(unittest.TestCase):
             ScriptCommon(
                 script_uuid=uuid.uuid4(),
                 profile_uuid=uuid.uuid4(),
-                profile_name="test_profile",
                 email="invalid",
                 password=SecretStr("password123"),
             )
-
-    def test_empty_profile_name(self):
-        sc = ScriptCommon(
-            script_uuid=uuid.uuid4(),
-            profile_uuid=uuid.uuid4(),
-            profile_name="",
-            email="test@example.com",
-            password=SecretStr("password123"),
-        )
-        self.assertEqual(sc.profile_name, "")
 
 
 class TestVGGLoginBody(unittest.TestCase):
@@ -130,7 +116,6 @@ class TestVGGLoginBody(unittest.TestCase):
         lb = VGGLoginBody(
             script_uuid=uuid.uuid4(),
             profile_uuid=uuid.uuid4(),
-            profile_name="test_profile",
             email="test@example.com",
             password=SecretStr("password123"),
         )
@@ -140,7 +125,6 @@ class TestVGGLoginBody(unittest.TestCase):
         lb = VGGLoginBody(
             script_uuid=uuid.uuid4(),
             profile_uuid=uuid.uuid4(),
-            profile_name="test_profile",
             email="test@example.com",
             password=SecretStr("password123"),
             retries=2,

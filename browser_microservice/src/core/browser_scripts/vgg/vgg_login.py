@@ -9,9 +9,11 @@ log = setup_logger("browser_scripts.vgg.login", LOG_LEVEL)
 # ----------------------------
 # Human-ish timing parameters (all sub ~1.2s)
 # ----------------------------
-MICRO   = (0.07, 0.13)
-SHORT   = (0.14, 0.30)
-MEDIUM  = (0.24, 0.58)
+MICRO = (0.07, 0.13)
+SHORT = (0.14, 0.30)
+MEDIUM = (0.24, 0.58)
+INITIAL_SETTLE = (0.10, 0.24)  # Slightly reduced randomized settle after initial page load
+SCROLL_PAUSE = (0.11, 0.25)   # Slightly reduced pause for between-scroll waits
 
 VGG_PROFILE_URL = VGG_LOGIN_URL.replace("www.", "my.") + "/profile"
 VGG_HOME_URL = VGG_LOGIN_URL
