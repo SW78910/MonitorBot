@@ -1,15 +1,12 @@
 import re
-import os 
+import os
 import time
 import random
 import urllib.parse
-import uuid
-from typing import Optional
 from playwright.sync_api import Page, TimeoutError
 from src.error_handling.custom_errors.browser_script_error import BrowserScriptError
 from src.error_handling.logging.core_logging.logging_config import setup_logger
 from src.config import PRODUCTION, LOG_LEVEL
-
 
 log = setup_logger("browser_scripts.vgg.checkout", LOG_LEVEL)
 
@@ -125,8 +122,34 @@ class VggCheckoutScript:
         # Reliable fallback: use locator(has_text=...) with a regex (NOT :has-text("..."))
         return self.page.locator("button", has_text=pat).first
 
-    def _within_btn(self, container, name_regex: str):
-        return container.get_by_role("button", name=re.compile(name_regex, re.I))
+    def _click_human(self, locator, *, timeout: int = 15000, after_pause=MICRO, name_for_error: str = "element"):
+        """
+        Fast but realistic click:
+        - wait for visibility (locator auto-waits/actionability)
+        - quick scroll into view (built-in), tiny settle
+        - smooth mouse move, click, micro settle
+        """
+        try:
+            locator.wait_for(state="visible", timeout=timeout)
+            try:
+                locator.scroll_into_view_if_needed(timeout=min(2000, timeout))
+            except Exception:
+                pass  # not fatal; proceed
+            self._move_mouse_to(locator)
+            locator.click(timeout=timeout)
+            _sleep(after_pause)
+        except Exception as e:
+            # Single error bucket with helpful context
+            if isinstance(e, TimeoutError):
+                raise BrowserScriptError(f"Timeout waiting for {name_for_error}: {e}")
+            raise BrowserScriptError(f"Failed to click {name_for_error}: {e}")
+
+    def _click_continue_generic(self):
+        """Shared logic for both 'Continue' steps."""
+        cont = self.page.get_by_role("button", name=re.compile(r"\bContinue\b", re.I)).first
+        if cont.count() == 0:
+            cont = self.page.locator("button:has-text('Continue'), a:has-text('Continue')").first
+        self._click_human(cont, name_for_error="continue button")
 
     # ----------------------------
     # Core flow
@@ -185,9 +208,6 @@ class VggCheckoutScript:
             self._move_mouse_to(btn)
             btn.click(timeout=3000)
             _sleep(SHORT)
-
-        except TimeoutError:
-            pass
         except Exception as e:
             log.exception(f"Error handling reminder popup: {e}", extra=extra)
             raise BrowserScriptError(f"Failed to handle reminder popup: {e}")
@@ -200,7 +220,8 @@ class VggCheckoutScript:
         log.debug("Navigating to listing URL", extra=extra)
         try:
             self.page.goto(self.url, wait_until="domcontentloaded")
-            self.page.wait_for_load_state("load", timeout=20000)  # page ready (cheap & reliable)
+            self.page.wait_for_load_state("load", timeout=20000)
+            _sleep(MICRO)  # micro settle on arrival
         except Exception as e:
             raise BrowserScriptError(f"Failed to navigate to URL: {e}")
 
@@ -208,8 +229,8 @@ class VggCheckoutScript:
     #     """Click 'Allow All' if cookie banner is present."""
     #     try:
     #         btn = self.page.get_by_test_id("cookie-compliance-allow-all-button")
-    #         self._move_mouse_to(btn) # adds delay
-    #         btn.click(timeout=1000)  # auto-waits briefly if present; quick if not
+    #         self._move_mouse_to(btn) # adds delay
+    #         btn.click(timeout=1000)
     #         _sleep(SHORT)
     #     except TimeoutError:
     #         pass
@@ -234,13 +255,11 @@ class VggCheckoutScript:
             if price_num != self._min_price_int:
                 raise BrowserScriptError(f"Listing price {price_num} doesn't equal formatted price - {self.min_price}")
 
-            self._move_mouse_to(listing)
-            listing.click()
-            _sleep(SHORT)
+            self._click_human(listing, timeout=12000, name_for_error="listing")
             log.debug("Listing selected", extra=extra)
-        except TimeoutError as e:
-            raise BrowserScriptError(f"Timeout waiting for listing: {e}")
         except Exception as e:
+            if isinstance(e, TimeoutError):
+                raise BrowserScriptError(f"Timeout waiting for listing: {e}")
             raise BrowserScriptError(f"Failed to select listing: {e}")
 
     def click_select_in_popup(self) -> None:
@@ -252,21 +271,19 @@ class VggCheckoutScript:
         try:
             self.check_for_reminder_popup()
 
-            # Prefer role-based locator by name "Select"
-            # The 'Select' is inside an <a ... target="_blank"><button>...</button></a>
             sel = self._btn(r"^Select$")
             sel.wait_for(state="visible", timeout=12000)
             self._move_mouse_to(sel)
 
-            # Capture the new page at the moment of click (official pattern)
-            # https://playwright.dev/python/docs/pages#handle-new-pages  # noqa
+            # Official pattern: capture the new page at moment of click
             with self.context.expect_page(timeout=30000) as new_page_info:
                 sel.click()
             self._new_page = new_page_info.value
+            _sleep(MICRO)
             log.debug("Select clicked; new tab captured", extra=extra)
-        except TimeoutError as e:
-            raise BrowserScriptError(f"Timeout waiting for select button/new tab: {e}")
         except Exception as e:
+            if isinstance(e, TimeoutError):
+                raise BrowserScriptError(f"Timeout waiting for select button/new tab: {e}")
             raise BrowserScriptError(f"Failed to click select in popup: {e}")
 
     def switch_to_new_tab(self) -> None:
@@ -288,10 +305,11 @@ class VggCheckoutScript:
                 self.page = candidate
 
             self.page.wait_for_load_state("domcontentloaded", timeout=30000)
+            _sleep(MICRO)
             log.debug("Switched to new tab", extra=extra)
-        except TimeoutError as e:
-            raise BrowserScriptError(f"Timeout waiting for new tab to load: {e}")
         except Exception as e:
+            if isinstance(e, TimeoutError):
+                raise BrowserScriptError(f"Timeout waiting for new tab to load: {e}")
             raise BrowserScriptError(f"Failed to switch to new tab: {e}")
 
     def verify_checkout_url(self) -> None:
@@ -299,7 +317,7 @@ class VggCheckoutScript:
         extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
         log.debug("Verifying checkout URL", extra=extra)
         try:
-            url = self.page.url  # Playwright page URL
+            url = self.page.url
             parsed = urllib.parse.urlparse(url)
             params = urllib.parse.parse_qs(parsed.query)
 
@@ -336,14 +354,16 @@ class VggCheckoutScript:
         try:
             self.check_for_reminder_popup()
             start = self._btn(r"^Start$")
-            start.wait_for(state="visible", timeout=12000)
-            self._move_mouse_to(start)
-            start.click()
-            self.page.wait_for_load_state("domcontentloaded", timeout=15000)
+            self._click_human(start, timeout=12000, name_for_error="start button")
+            try:
+                self.page.wait_for_load_state("domcontentloaded", timeout=15000)
+            except Exception:
+                pass
+            _sleep(MICRO)
             log.debug("Start clicked", extra=extra)
-        except TimeoutError as e:
-            raise BrowserScriptError(f"Timeout waiting for start button: {e}")
         except Exception as e:
+            if isinstance(e, TimeoutError):
+                raise BrowserScriptError(f"Timeout waiting for start button: {e}")
             raise BrowserScriptError(f"Failed to click start: {e}")
 
     def click_first_continue(self) -> None:
@@ -352,21 +372,11 @@ class VggCheckoutScript:
         log.debug("Clicking first continue", extra=extra)
         try:
             self.check_for_reminder_popup()
-
-            # Primary: robust ARIA role query
-            cont = self.page.get_by_role("button", name=re.compile(r"\bContinue\b", re.I)).first
-            try:
-                cont.click(timeout=15000)  # click auto-waits for actionability
-            except TimeoutError:
-                # Fallback: text-based selector + ensure in viewport
-                alt = self.page.locator("button:has-text('Continue'), a:has-text('Continue')").first
-                alt.scroll_into_view_if_needed(timeout=3000)
-                alt.click(timeout=12000)
-
+            self._click_continue_generic()
             log.debug("First continue clicked", extra=extra)
-        except TimeoutError as e:
-            raise BrowserScriptError(f"Timeout waiting for first continue: {e}")
         except Exception as e:
+            if isinstance(e, TimeoutError):
+                raise BrowserScriptError(f"Timeout waiting for first continue: {e}")
             raise BrowserScriptError(f"Failed to click first continue: {e}")
 
     def click_second_continue(self) -> None:
@@ -375,19 +385,11 @@ class VggCheckoutScript:
         log.debug("Clicking second continue", extra=extra)
         try:
             self.check_for_reminder_popup()
-
-            cont = self.page.get_by_role("button", name=re.compile(r"\bContinue\b", re.I)).first
-            try:
-                cont.click(timeout=15000)
-            except TimeoutError:
-                alt = self.page.locator("button:has-text('Continue'), a:has-text('Continue')").first
-                alt.scroll_into_view_if_needed(timeout=3000)
-                alt.click(timeout=12000)
-
+            self._click_continue_generic()
             log.debug("Second continue clicked", extra=extra)
-        except TimeoutError as e:
-            raise BrowserScriptError(f"Timeout waiting for second continue: {e}")
         except Exception as e:
+            if isinstance(e, TimeoutError):
+                raise BrowserScriptError(f"Timeout waiting for second continue: {e}")
             raise BrowserScriptError(f"Failed to click second continue: {e}")
 
     def select_saved_card(self) -> None:
@@ -399,22 +401,20 @@ class VggCheckoutScript:
         try:
             self.check_for_reminder_popup()
 
-            # Look for label that contains **** {last_four}
-            # Prefer a role/label-based query, fall back to text match within label
-            # (Radio will be inside the label)
-            label = self.page.locator("label").filter(has_text=re.compile(rf"\*{{4}}\s*{re.escape(self.last_four_digits)}"))
+            label = self.page.locator("label").filter(
+                has_text=re.compile(rf"\*{{4}}\s*{re.escape(self.last_four_digits)}")
+            )
             label.wait_for(state="visible", timeout=15000)
             radio = label.locator('input[type="radio"], input[type="Radio"]')
 
             self._move_mouse_to(label)
-            # Using check() ensures proper actionability checks.  # noqa
-            radio.check(timeout=6000)
+            radio.check(timeout=6000)  # uses actionability checks; faster & reliable
             _sleep(MICRO)
 
             log.debug("Saved card selected", extra=extra)
-        except TimeoutError as e:
-            raise BrowserScriptError(f"Timeout waiting for saved card: {e}")
         except Exception as e:
+            if isinstance(e, TimeoutError):
+                raise BrowserScriptError(f"Timeout waiting for saved card: {e}")
             raise BrowserScriptError(f"Failed to select saved card: {e}")
 
     def click_review_order(self) -> None:
@@ -426,14 +426,16 @@ class VggCheckoutScript:
         try:
             self.check_for_reminder_popup()
             review = self._btn(r"^Review Order$")
-            review.wait_for(state="visible", timeout=15000)
-            self._move_mouse_to(review)
-            review.click()
-            self.page.wait_for_load_state("domcontentloaded", timeout=15000)
+            self._click_human(review, timeout=15000, name_for_error="review order button")
+            try:
+                self.page.wait_for_load_state("domcontentloaded", timeout=15000)
+            except Exception:
+                pass
+            _sleep(MICRO)
             log.debug("Review order clicked", extra=extra)
-        except TimeoutError as e:
-            raise BrowserScriptError(f"Timeout waiting for review order button: {e}")
         except Exception as e:
+            if isinstance(e, TimeoutError):
+                raise BrowserScriptError(f"Timeout waiting for review order button: {e}")
             raise BrowserScriptError(f"Failed to click review order: {e}")
 
     def click_buy_now(self) -> None:
@@ -446,25 +448,12 @@ class VggCheckoutScript:
         try:
             self.check_for_reminder_popup()
 
-            # Primary: ARIA role by accessible name (handles <button><span>Buy Now</span></button>).
             buy = self.page.get_by_role("button", name=re.compile(r"\bBuy\s*Now\b", re.I)).first
-
-            # Ensure it's present/visible; click() will then auto-wait for actionability.
-            buy.wait_for(state="visible", timeout=15000)
-            try:
-                buy.scroll_into_view_if_needed(timeout=2000)  # cheap nudge if it's off-screen
-            except Exception:
-                pass
-
-            self._move_mouse_to(buy)
-            buy.click(timeout=20000)
-
-            # Do NOT wait for 'networkidle' here—let enter_cvv() wait for the next expected UI.
+            self._click_human(buy, timeout=20000, name_for_error="buy now button")
             log.debug("Buy now clicked", extra=extra)
-
-        except TimeoutError as e:
-            raise BrowserScriptError(f"Timeout waiting for buy now button: {e}")
         except Exception as e:
+            if isinstance(e, TimeoutError):
+                raise BrowserScriptError(f"Timeout waiting for buy now button: {e}")
             raise BrowserScriptError(f"Failed to click buy now: {e}")
 
     def handle_cvv_or_redirect(self) -> None:
@@ -492,7 +481,6 @@ class VggCheckoutScript:
             if dialog.count() and dialog.is_visible():
                 log.debug("CVV dialog detected; filling CVV.", extra=extra)
 
-                # Defensive selector for the CVV input
                 cvv_input = dialog.locator("input[name='cvv'], input[placeholder='***']").first
                 cvv_input.wait_for(state="visible", timeout=8000)
                 self._move_mouse_to(cvv_input)
@@ -500,13 +488,11 @@ class VggCheckoutScript:
                 _sleep(MICRO)
                 cvv_input.fill(self.cvv)
                 _sleep(MICRO)
-                # Some UIs enable the button on blur
                 try:
                     cvv_input.press("Tab")
                 except Exception:
                     pass
 
-                # Click once the button is enabled (pure CSS selector)
                 enabled_btn = dialog.locator("button:has-text('Complete Purchase'):not([disabled])").first
                 enabled_btn.wait_for(state="visible", timeout=10000)
                 self._move_mouse_to(enabled_btn)
@@ -529,7 +515,6 @@ class VggCheckoutScript:
             return
 
         raise BrowserScriptError("No CVV dialog appeared and page did not navigate to processing/3DS.")
-
 
     def _body_text_safe(self, timeout: int = 1500) -> str:
         """Best-effort lowercased body text without throwing."""

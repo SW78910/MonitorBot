@@ -146,6 +146,87 @@ And checking a profile's status -
 `python3 scripts/python_scripts/kameleo_utils.py get_profile_status --profile-id <id>`
 
 ## Rust Monitor
+### Input Event Data
+Some notes on events which we monitor. Below is the VggEvent Struct -
+
+```rust
+/// This represents an event to monitor.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct VggEvent {
+    pub url: String,
+    pub ticket_quantity: u32,
+    /// The base ticket price (before tax and fees) at below which you hit on a ticket.
+    pub hit_price_threshold: u32,
+    /// Any section numbers to not hit on.
+    pub sections_to_avoid: Vec<String>,
+    /// Tax as a % of the base ticket price per ticket
+    pub per_ticket_tax_percentage: u32,
+    /// Fees as a % of the base ticket price per ticket
+    pub per_ticket_fee_percentage: u32,
+}
+```
+
+Notes - 
+- We want to bake in the filtering into the url. Even though it'll be baked into the URL, we also supply the quanity of tickets to buy. 
+- The base ticket price is the price per ticket. On vgg this is the main price displayed when browsing tickets. Vgg only calculate total price in the checkout flow, so the listing price is always the per ticket price. And it's this which we compare againts in the hit_price_threshold field. This doesn't take into account fees/tax.
+- Sections to avoid are seat sections we won't hit on for that event.
+- Per ticket tax % is the tax amount added onto the ticket price per ticket.
+- Per ticket fee % is the amount added onto the ticket price in fees per ticket.
+
+### Commission Calculation
+When we calculate commission, we note the currency. (I believe) all integers shown in that commission calculation will be in that currency. We assume that the benchmark listings and listing bought hold the same currency. Currency is likely to be set via proxy. 
+
+The struct for this is shown below. It makes understanding it easy.
+
+```rust
+/// Calculated Commission Struct.
+/// This is the commission and profit details calculated when hitting on a ticket.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct CalculatedComission {
+    /// Starting with information on the user and ticket
+    pub script_uuid: String,
+    pub vgg_account_uuid: String,
+    pub kameleo_proifle_uuid: String,
+    pub customer_name: String,
+    pub profile_email: String,
+    pub url: String,
+    pub ticket_quantity: String,
+    pub event_id: String,
+    pub listing_id: String,
+    pub section: String,
+    /// Assume currency stays same for all listings. All below calcs are done with this currency in mind.
+    pub currency: String,
+    /// The price at which anything below we hit.
+    pub hit_threshold_per_ticket: String,
+    /// The tax as a % of raw price per ticket
+    pub per_ticket_tax_percentage: String,
+    /// The fees as a % of raw price per ticket
+    pub per_ticket_fees_percentage: String,
+    /// The price of each ticket bought (price per ticket = main listing info on vgg website)
+    pub bought_raw_price_per_ticket: String,
+    /// Total price paid (pp ticket * quantity bought)
+    pub bought_raw_price_total: String,
+    /// Combined total of fees and tax cost for all tickets bought
+    pub bought_tickets_overall_fees_and_tax: String,
+    /// Bought tickets overall cost - includes fees, tax, raw price and quantity bought
+    pub bought_tickets_overall_cost: String,
+    /// Info for next 3 listings
+    pub listing_2_raw_price_per_ticket: String,
+    pub listing_3_raw_price_per_ticket: String,
+    pub listing_4_raw_price_per_ticket: String,
+    /// Average ticket price of next 3 listings to compare to
+    pub average_benchmark_per_ticket: String,
+    /// Average total to compare to based on the average benchmark calculated
+    pub benchmark_total: String,
+    /// Combined total of fees and tax cost at benchmark price for amount of tickets bought
+    pub benchmark_tickets_overall_fees_and_tax: String,
+    /// Benchmark tickets overall cost - includes fees, tax, raw price and quantity bought
+    pub benchmark_tickets_overall_cost: String,
+    /// Overall profit  - difference between benchmark and bought
+    pub overall_profit_after_fees: String,
+}
+```
+
 ### Docker
 You must have docker installed on your machine. And you must spin up the necessary containers via `docker compose up -d`.
 

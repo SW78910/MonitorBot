@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 /// This is the commission and profit details calculated when hitting on a ticket.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CalculatedComission {
+    /// Starting with information on the user and ticket
     pub script_uuid: String,
     pub vgg_account_uuid: String,
     pub kameleo_proifle_uuid: String,
@@ -15,18 +16,36 @@ pub struct CalculatedComission {
     pub event_id: String,
     pub listing_id: String,
     pub section: String,
-    /// Assume currency stays same for all listings.
+    /// Assume currency stays same for all listings. All below calcs are done with this currency in mind.
     pub currency: String,
     /// The price at which anything below we hit.
     pub hit_threshold_per_ticket: String,
+    /// The tax as a % of raw price per ticket
+    pub per_ticket_tax_percentage: String,
+    /// The fees as a % of raw price per ticket
+    pub per_ticket_fees_percentage: String,
+    /// The price of each ticket bought (price per ticket = main listing info on vgg website)
     pub bought_raw_price_per_ticket: String,
+    /// Total price paid (pp ticket * quantity bought)
     pub bought_raw_price_total: String,
+    /// Combined total of fees and tax cost for all tickets bought
+    pub bought_tickets_overall_fees_and_tax: String,
+    /// Bought tickets overall cost - includes fees, tax, raw price and quantity bought
+    pub bought_tickets_overall_cost: String,
+    /// Info for next 3 listings
     pub listing_2_raw_price_per_ticket: String,
     pub listing_3_raw_price_per_ticket: String,
     pub listing_4_raw_price_per_ticket: String,
+    /// Average ticket price of next 3 listings to compare to
     pub average_benchmark_per_ticket: String,
+    /// Average total to compare to based on the average benchmark calculated
     pub benchmark_total: String,
-    pub overall_profit: String,
+    /// Combined total of fees and tax cost at benchmark price for amount of tickets bought
+    pub benchmark_tickets_overall_fees_and_tax: String,
+    /// Benchmark tickets overall cost - includes fees, tax, raw price and quantity bought
+    pub benchmark_tickets_overall_cost: String,
+    /// Overall profit  - difference between benchmark and bought
+    pub overall_profit_after_fees: String,
 }
 
 

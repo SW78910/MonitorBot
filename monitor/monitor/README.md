@@ -32,7 +32,8 @@ The monitor logic is quite heavy, so it may feel at first glance that this is ex
 
 ## Future Improvements
 - It would be good to add better testing of the actor system, and proper integration tests there. 
-- Ability to add more quantities without overburdening URLs?
+- Ability to add more monitor quantities without overburdening URLs?
+- The snapshot helpers should be made into traits really. 
 
 ## Redis Quick Guide 
 ### What objects look like in Redis (visual)

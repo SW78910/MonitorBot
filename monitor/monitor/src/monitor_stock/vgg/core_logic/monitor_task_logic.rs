@@ -36,14 +36,10 @@ pub fn assert_monitor_res_validity(vgg_event: &VggEvent, parsed_html_vec: &Vec<E
             format!("Failure parsing first info struct ticket quantity to u32 - {}", e),
             NanoServiceErrorStatus::BadRequest,
         ))?;
-        let section_number: u32 = first_info_struct.section.trim().parse().map_err( |e| NanoServiceError::new(
-            format!("Failure parsing first info struct section number to u32 - {}", e),
-            NanoServiceErrorStatus::BadRequest,
-        ))?;
 
         let ticket_quantity_validity = vgg_event.ticket_quantity == available_tickets;
         let vgg_price_validity = vgg_event.hit_price_threshold >= info_struct_price;
-        let section_reverse_validation = vgg_event.sections_to_avoid.contains(&section_number);
+        let section_reverse_validation = vgg_event.sections_to_avoid.contains(&first_info_struct.section);
 
         if ticket_quantity_validity && vgg_price_validity && !section_reverse_validation {
             // We only log if valid to avoid overpopulating stdout.
@@ -202,6 +198,8 @@ pub fn build_endpoint_body<Y: GetConfigVariable>(
 
 /// Calculate the commission for the monitor ping.
 /// Compensates for possible vec not being full.
+/// Calculate the commission for the monitor ping.
+/// Compensates for possible vec not being full.
 pub fn calculate_commission(
     vgg_event: &VggEvent,
     parsed: &[ExtractedMonitorInfo],
@@ -222,8 +220,8 @@ pub fn calculate_commission(
     };
 
     let qty = vgg_event.ticket_quantity;
-    let first_pp   = p("price_per_ticket[0]", &first.price_per_ticket)?;
-    let first_total= p("raw_price[0]", &first.raw_price)?;
+    let first_pp    = p("price_per_ticket[0]", &first.price_per_ticket)?;
+    let first_total = p("raw_price[0]",        &first.raw_price)?;
 
     // Sum up to the first 4 listings' per-ticket prices, with overflow check
     let (sum, count) = parsed
@@ -237,15 +235,51 @@ pub fn calculate_commission(
                 .ok_or_else(|| NanoServiceError::new("overflow while summing prices", NanoServiceErrorStatus::BadRequest))
         })?;
 
-    let avg_per_ticket = if count > 0 { sum / count } else { 0 };
-    let benchmark_total = avg_per_ticket.saturating_mul(qty);
-    let overall_profit = (benchmark_total as i64 - first_total as i64).to_string();
+    let avg_per_ticket   = if count > 0 { sum / count } else { 0 };
+    let benchmark_total  = avg_per_ticket.saturating_mul(qty);
+
+    // --- Fees & Taxes calculations ---
+    // Combine percentages (tax + fees), with overflow check on addition.
+    let combined_pct = vgg_event
+        .per_ticket_tax_percentage
+        .checked_add(vgg_event.per_ticket_fee_percentage)
+        .ok_or_else(|| NanoServiceError::new("overflow while adding tax and fee percentages", NanoServiceErrorStatus::BadRequest))?;
+
+    // Helper to compute total fees+tax for a given per-ticket base and quantity:
+    // total = floor((base_per_ticket * combined_pct / 100) * qty), using wide ints then checked downcast.
+    let fees_and_tax_total = |label: &str, per_ticket_base: u32, qty: u32, pct: u32| -> Result<u32, NanoServiceError> {
+        let per_ticket_component = (per_ticket_base as u128)
+            .checked_mul(pct as u128)
+            .ok_or_else(|| NanoServiceError::new(format!("overflow while calculating {label} per-ticket component"), NanoServiceErrorStatus::BadRequest))?
+            / 100u128;
+
+        let total = per_ticket_component
+            .checked_mul(qty as u128)
+            .ok_or_else(|| NanoServiceError::new(format!("overflow while calculating {label} total"), NanoServiceErrorStatus::BadRequest))?;
+
+        if total > u128::from(u32::MAX) {
+            return Err(NanoServiceError::new(format!("{label} exceeds u32 range"), NanoServiceErrorStatus::BadRequest));
+        }
+        Ok(total as u32)
+    };
+
+    // Bought at the first listing's per-ticket price
+    let bought_fees_tax_total = fees_and_tax_total("bought fees/tax", first_pp, qty, combined_pct)?;
+    let bought_overall_cost   = first_total.saturating_add(bought_fees_tax_total);
+
+    // Benchmark at the average per-ticket price
+    let bench_fees_tax_total = fees_and_tax_total("benchmark fees/tax", avg_per_ticket, qty, combined_pct)?;
+    let bench_overall_cost   = benchmark_total.saturating_add(bench_fees_tax_total);
+
+    // Keep the profit semantic from before, but now "after fees"
+    let overall_profit_after_fees = (bench_overall_cost as i64 - bought_overall_cost as i64).to_string();
 
     let listing_pp = |i: usize| parsed.get(i)
         .map(|x| x.price_per_ticket.clone())
         .unwrap_or_else(|| "0".into());
 
     let calculated_commission = CalculatedComission {
+        // User / ticket context
         script_uuid: script_uuid.to_string(),
         vgg_account_uuid: vgg_account_uuid.to_string(),
         kameleo_proifle_uuid: kameleo_proifle_uuid.to_string(),
@@ -256,16 +290,32 @@ pub fn calculate_commission(
         event_id: first.event_id.clone(),
         listing_id: first.listing_id.clone(),
         section: first.section.clone(),
+
+        // Currency & thresholds
         currency: first.listing_currency_code.clone(),
         hit_threshold_per_ticket: vgg_event.hit_price_threshold.to_string(),
+        per_ticket_tax_percentage: vgg_event.per_ticket_tax_percentage.to_string(),
+        per_ticket_fees_percentage: vgg_event.per_ticket_fee_percentage.to_string(),
+
+        // Bought (first listing)
         bought_raw_price_per_ticket: first_pp.to_string(),
         bought_raw_price_total: first_total.to_string(),
+        bought_tickets_overall_fees_and_tax: bought_fees_tax_total.to_string(),
+        bought_tickets_overall_cost: bought_overall_cost.to_string(),
+
+        // Nearby listings info
         listing_2_raw_price_per_ticket: listing_pp(1),
         listing_3_raw_price_per_ticket: listing_pp(2),
         listing_4_raw_price_per_ticket: listing_pp(3),
+
+        // Benchmarks (avg of up to first 4 listings)
         average_benchmark_per_ticket: avg_per_ticket.to_string(),
         benchmark_total: benchmark_total.to_string(),
-        overall_profit,
+        benchmark_tickets_overall_fees_and_tax: bench_fees_tax_total.to_string(),
+        benchmark_tickets_overall_cost: bench_overall_cost.to_string(),
+
+        // Profit after fees/taxes
+        overall_profit_after_fees,
     };
 
     tracing::info!(
@@ -330,7 +380,7 @@ mod tests {
     use io_tx::io_transaction;
     use kernel::define_static_config;
     use redis::{aio::ConnectionManager as RedisConnManager, Client as RedisClient};
-    use std::{path::PathBuf};
+    use std::path::PathBuf;
     use wreq::Client;
     use wreq_util::Emulation;
 
@@ -340,7 +390,7 @@ mod tests {
         crate::logging::init_test_logging();
     }
 
-    // ---------- path helpers (same as your snapshot tests) ----------
+    // ---------- path helpers (aligned with snapshot tests) ----------
     fn crate_path() -> PathBuf { PathBuf::from(env!("CARGO_MANIFEST_DIR")) }
     fn test_file(rel: &str) -> String { crate_path().join(rel).to_string_lossy().to_string() }
 
@@ -349,8 +399,9 @@ mod tests {
     fn vgg_accounts_path() -> String { test_file("../dal/files/test_files/test_vgg_accounts.json") }
     fn vgg_accounts_index_path() -> String { test_file("../dal/files/test_files/test_vgg_accounts_index.json") }
     fn isp_monitor_proxies_active_path() -> String { test_file("../dal/files/test_files/test_isp_monitor_proxies_active.json") }
+    fn monitor_proxies_index_path() -> String { test_file("../dal/files/test_files/test_isp_monitor_proxies_index.json") }
 
-    // ---------- configs (include BOTH snapshot file paths and monitor vars) ----------
+    // ---------- configs (include snapshot file paths + monitor vars) ----------
     define_static_config!(
         MonitorGoodCfg,
         // snapshot file paths
@@ -359,6 +410,7 @@ mod tests {
         "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
         "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
         "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
+        "ISP_MONITOR_PROXIES_INDEX" => monitor_proxies_index_path(),
         // monitor/redis/runtime
         "REDIS_URL" => "redis://127.0.0.1:6379",
         "PYTHON_MS_BASE_URL" => "http://localhost:9999",
@@ -375,6 +427,7 @@ mod tests {
         "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
         "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
         "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
+        "ISP_MONITOR_PROXIES_INDEX" => monitor_proxies_index_path(),
         // monitor/redis/runtime
         "REDIS_URL" => "redis://127.0.0.1:6379",
         "PYTHON_MS_BASE_URL" => "http://localhost:9999",
@@ -392,7 +445,10 @@ mod tests {
             url: "https://vgg.example.com/events/12345".into(),
             ticket_quantity: 2,
             hit_price_threshold: 150,
-            sections_to_avoid: vec![101, 102, 305],
+            // now strings for easy comparison
+            sections_to_avoid: vec!["101".into(), "102".into(), "305".into()],
+            per_ticket_tax_percentage: 40,
+            per_ticket_fee_percentage: 8,
         }
     }
 
@@ -424,9 +480,6 @@ mod tests {
     // =========================================================
     // IO HANDLE impls — MUST match the trait signatures exactly
     // =========================================================
-
-    // We don’t actually use Redis in the logic checks; we just provide
-    // a real ConnectionManager and no-op the ops that “use” it.
 
     pub struct TestIo;
 
@@ -518,14 +571,14 @@ mod tests {
     pub struct CpuOk;
     #[cpu_transaction(CpuOk, ExtractMonitorInfoVgg)]
     fn extract_monitor_info_vgg(_html: &str) -> Result<Vec<ExtractedMonitorInfo>, NanoServiceError> {
-        // qty=2, price=80 <= 150, section 201 (not avoided)
+        // qty=2, price=80 <= 150, section "201" (not avoided)
         Ok(vec![listing("L_OK","E_OK","201","2","160","80")])
     }
 
     pub struct CpuInvalid;
     #[cpu_transaction(CpuInvalid, ExtractMonitorInfoVgg)]
     fn extract_monitor_info_vgg(_html: &str) -> Result<Vec<ExtractedMonitorInfo>, NanoServiceError> {
-        // section 101 is avoided in sample_event_ok -> triggers early false
+        // section "101" is avoided in sample_event_ok -> triggers early false
         Ok(vec![listing("L_BAD","E_BAD","101","2","160","80")])
     }
 
@@ -678,21 +731,92 @@ mod tests {
     #[test]
     fn calculate_commission_ok_returns_struct() {
         init_logs();
-        let ev = VggEvent { url: "x".into(), ticket_quantity: 2, hit_price_threshold: 999, sections_to_avoid: vec![] };
+        // Use 0% fees/taxes to mirror old "no-fees" baseline and assert new fields.
+        let ev = VggEvent {
+            url: "x".into(),
+            ticket_quantity: 2,
+            hit_price_threshold: 999,
+            sections_to_avoid: vec![],
+            per_ticket_tax_percentage: 0,
+            per_ticket_fee_percentage: 0,
+        };
         let parsed = vec![listing("L1","E1","201","2","100","50")];
         let c = calculate_commission(&ev, &parsed, "script-1", "acc-uuid-1", "prof-uuid-1", "Alice", "alice@example.com").unwrap();
+
         assert_eq!(c.script_uuid, "script-1");
         assert_eq!(c.event_id, "E1");
         assert_eq!(c.listing_id, "L1");
+
+        // Averages/benchmarks unchanged
         assert_eq!(c.average_benchmark_per_ticket, "50");
         assert_eq!(c.benchmark_total, "100");
-        assert_eq!(c.overall_profit, "0");
+
+        // New fields reflect zero fees/taxes
+        assert_eq!(c.per_ticket_tax_percentage, "0");
+        assert_eq!(c.per_ticket_fees_percentage, "0");
+        assert_eq!(c.bought_tickets_overall_fees_and_tax, "0");
+        assert_eq!(c.benchmark_tickets_overall_fees_and_tax, "0");
+        assert_eq!(c.bought_tickets_overall_cost, "100");
+        assert_eq!(c.benchmark_tickets_overall_cost, "100");
+
+        // Profit field renamed and now "after fees"
+        assert_eq!(c.overall_profit_after_fees, "0");
+    }
+
+    #[test]
+    fn calculate_commission_includes_fees_and_taxes() {
+        init_logs();
+        // qty=3, prices: 100,120,140,160 -> avg = 130
+        // tax 10% + fee 5% = 15%
+        let ev = VggEvent {
+            url: "x".into(),
+            ticket_quantity: 3,
+            hit_price_threshold: 999,
+            sections_to_avoid: vec![],
+            per_ticket_tax_percentage: 10,
+            per_ticket_fee_percentage: 5,
+        };
+        let parsed = vec![
+            listing("L1","E1","201","3","300","100"),
+            listing("L2","E1","201","3","360","120"),
+            listing("L3","E1","201","3","420","140"),
+            listing("L4","E1","201","3","480","160"),
+        ];
+        let c = calculate_commission(&ev, &parsed, "script-2", "acc-uuid-2", "prof-uuid-2", "Bob", "bob@example.com").unwrap();
+
+        // Benchmarks
+        assert_eq!(c.average_benchmark_per_ticket, "130"); // (100+120+140+160)/4
+        assert_eq!(c.benchmark_total, "390");              // 130 * 3
+
+        // Fees/taxes:
+        // bought: 100 * 15% = 15 per ticket -> *3 = 45
+        assert_eq!(c.bought_raw_price_total, "300");
+        assert_eq!(c.bought_tickets_overall_fees_and_tax, "45");
+        assert_eq!(c.bought_tickets_overall_cost, "345");
+
+        // benchmark: 130 * 15% = 19 (integer floor) per ticket -> *3 = 57
+        assert_eq!(c.benchmark_tickets_overall_fees_and_tax, "57");
+        assert_eq!(c.benchmark_tickets_overall_cost, "447");
+
+        // Profit after fees = 447 - 345 = 102
+        assert_eq!(c.overall_profit_after_fees, "102");
+
+        // Percentages are echoed through
+        assert_eq!(c.per_ticket_tax_percentage, "10");
+        assert_eq!(c.per_ticket_fees_percentage, "5");
     }
 
     #[test]
     fn calculate_commission_errors_when_no_listings() {
         init_logs();
-        let ev = VggEvent { url: "x".into(), ticket_quantity: 1, hit_price_threshold: 0, sections_to_avoid: vec![] };
+        let ev = VggEvent {
+            url: "x".into(),
+            ticket_quantity: 1,
+            hit_price_threshold: 0,
+            sections_to_avoid: vec![],
+            per_ticket_tax_percentage: 0,
+            per_ticket_fee_percentage: 0,
+        };
         let err = calculate_commission(&ev, &[], "script-3", "acc-uuid-1", "prof-uuid-1", "Alice", "alice@example.com").unwrap_err();
         assert!(format!("{err}").contains("No listings"));
     }
@@ -719,7 +843,7 @@ mod tests {
         let ev = sample_event_ok();
         let client = Client::builder().build().unwrap();
         let wreq_client_profile = WreqClientProfile {
-            client: client,
+            client,
             profile: Emulation::Chrome136,
         };
         let ok = monitor_task_logic::<TestIo, MonitorGoodCfg, CpuInvalid>(&ev, &wreq_client_profile).await.unwrap();
@@ -732,7 +856,7 @@ mod tests {
         let ev = sample_event_ok();
         let client = Client::builder().build().unwrap();
         let wreq_client_profile = WreqClientProfile {
-            client: client,
+            client,
             profile: Emulation::Chrome136,
         };
         let ok = monitor_task_logic::<TestIo, MonitorGoodCfg, CpuOk>(&ev, &wreq_client_profile).await.unwrap();
@@ -745,7 +869,7 @@ mod tests {
         let ev = sample_event_ok();
         let client = Client::builder().build().unwrap();
         let wreq_client_profile = WreqClientProfile {
-            client: client,
+            client,
             profile: Emulation::Chrome136,
         };
         let err = monitor_task_logic::<FailingIo, MonitorGoodCfg, CpuOk>(&ev, &wreq_client_profile).await.unwrap_err();
