@@ -11,7 +11,7 @@ use io_traits::trait_definitions::IoDescriptor;
 use cpu_traits::trait_definitions::CpuDescriptor;
 
 
-#[tokio::main]
+#[tokio::main(worker_threads = 64)]
 async fn main() {
     init_live_logging();        
 
