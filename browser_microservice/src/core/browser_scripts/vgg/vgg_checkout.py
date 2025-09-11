@@ -1,4 +1,5 @@
 import re
+import os 
 import time
 import random
 import urllib.parse
@@ -151,7 +152,7 @@ class VggCheckoutScript:
             self.click_buy_now()
             if PRODUCTION == "TRUE":
                 # Enter cvv and go through 3DS
-                self.enter_cvv_and_complete_purchase()
+                self.handle_cvv_or_redirect()
                 self.wait_for_3ds_and_confirmation()
 
             self._dev_pause()
@@ -466,157 +467,69 @@ class VggCheckoutScript:
         except Exception as e:
             raise BrowserScriptError(f"Failed to click buy now: {e}")
 
-    def enter_cvv_and_complete_purchase(self) -> None:
-        extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
-        log.debug("Entering CVV in modal", extra=extra)
-        try:
-            modal = self.page.locator("#modal-root").first
-            modal.wait_for(state="visible", timeout=15000)
-
-            label = modal.locator("label", has_text=re.compile(r"\bCVV\b", re.I)).first
-            cvv_input = label.locator("input").first
-            cvv_input.wait_for(state="visible", timeout=8000)
-
-            self._move_mouse_to(cvv_input); cvv_input.click(); _sleep(MICRO)
-            cvv_input.fill(self.cvv); _sleep(MICRO)
-
-            complete = self._within_btn(modal, r"^Complete Purchase$")
-            if complete.count() == 0:
-                complete = modal.locator("button:has-text('Complete Purchase')").first
-
-            self.page.wait_for_function("b => !!b && !b.disabled", complete, timeout=6000)
-            self._move_mouse_to(complete); complete.click(timeout=15000)
-
-            log.debug("CVV submitted and 'Complete Purchase' clicked", extra=extra)
-        except Exception as e:
-            raise BrowserScriptError(f"Failed to enter CVV / submit: {e}")
-
-    def _body_text_safe(self, timeout: int = 1500) -> str:
-        """Best-effort lowercased body text without throwing."""
-        try:
-            return (self.page.inner_text("body", timeout=timeout) or "").lower()
-        except Exception:
-            try:
-                return (self.page.content() or "").lower()
-            except Exception:
-                return ""
-
-    def wait_for_3ds_and_confirmation(self) -> None:
+    def handle_cvv_or_redirect(self) -> None:
         """
-        Wait for the automatic processing pages and the external 3DS (Adyen/Revolut)
-        to complete, without depending on a specific final HTML shape.
-
-        Heuristics:
-        - Success: confirmation/receipt/complete URL paths OR generic success phrases.
-        - 3DS: PaymentVerification URL or Revolut messaging; just wait until it navigates away.
-        - Failure: obvious failure phrases.
+        After 'Buy Now', one of two things happens:
+        A) A dialog appears inside #modal-root asking for CVV.
+        B) The page navigates directly to ProcessPurchase / PaymentVerification (3DS).
+        We race these outcomes. We never wait on '#modal-root' itself.
         """
         extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
-        log.debug("Waiting for 3DS/payment flow to finish", extra=extra)
-        try:
-            max_wait = int(os.getenv("VGG_3DS_WAIT", "300"))  # default 5 minutes
-            deadline = time.time() + max_wait
-            saw_verification = False
-            last_heartbeat = 0.0
+        log.debug("Post 'Buy Now': waiting for CVV dialog or processing/3DS...", extra=extra)
 
-            success_url_re = re.compile(r"/secure/(?:buya|buy)/(?:confirmation|orderconfirmation|complete|receipt)", re.I)
-            success_text_re = re.compile(
-                r"(thank you|order (?:confirmed|number)|purchase (?:complete|confirmed)|you'?re all set|tickets? (?:purchased|confirmed))",
-                re.I,
-            )
-            fail_text_re = re.compile(
-                r"(payment (?:failed|declined|unsuccessful)|we couldn'?t process|try again|something went wrong)",
-                re.I,
-            )
+        deadline = time.time() + 25  # time to inject & render the modal
 
-            while time.time() < deadline:
-                url_now = self.page.url or ""
-                text = self._body_text_safe()
+        while time.time() < deadline:
+            url_now = (self.page.url or "").lower()
 
-                # --- Success checks ---
-                if success_url_re.search(url_now) or success_text_re.search(text):
-                    log.debug("Detected purchase success state", extra=extra)
-                    return
+            # Outcome B: immediate redirect to processing/3DS
+            if "processpurchase" in url_now or "paymentverification" in url_now:
+                log.debug("Navigated to processing/3DS; CVV dialog skipped.", extra=extra)
+                return
 
-                # --- Failure checks (best-effort) ---
-                if fail_text_re.search(text):
-                    raise BrowserScriptError("Payment appears to have failed")
+            # Outcome A: dialog under #modal-root becomes visible
+            dialog = self.page.locator("#modal-root [role='dialog'][aria-modal='true']").first
+            if dialog.count() and dialog.is_visible():
+                log.debug("CVV dialog detected; filling CVV.", extra=extra)
 
-                # --- 3DS presence (Adyen/Revolut) ---
-                if ("paymentverification" in url_now.lower()
-                    or "authorise this payment" in text
-                    or "verificationframe" in text
-                    or ("revolut" in text and "check your" in text and "app" in text)):
-                    if not saw_verification:
-                        log.debug("On 3DS verification page; awaiting approval…", extra=extra)
-                        saw_verification = True
-
-                # If we are on the verification page, just wait for navigation / content change
-                if saw_verification and "paymentverification" in url_now.lower():
-                    if last_heartbeat + 15 < time.time():
-                        log.debug("Still waiting for 3DS approval…", extra=extra)
-                        last_heartbeat = time.time()
-                    _sleep((0.8, 1.4))
-                    continue
-
-                # Light settle then re-check
-                try:
-                    self.page.wait_for_load_state("domcontentloaded", timeout=2000)
-                except Exception:
-                    pass
-                _sleep((0.5, 1.1))
-
-            raise BrowserScriptError("Timed out waiting for 3DS/confirmation")
-
-        except Exception as e:
-            log.exception(f"Error while waiting for 3DS/confirmation: {e}", extra=extra)
-            raise
-
-    def enter_cvv_and_complete_purchase(self) -> None:
-        """
-        Fill the CVV inside the buy-now modal and click 'Complete Purchase'.
-        The button becomes enabled only after simple validation.
-        """
-        extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
-        log.debug("Entering CVV in modal", extra=extra)
-        try:
-            modal = self.page.locator("#modal-root")
-            modal.wait_for(state="visible", timeout=15000)
-
-            # CVV input can be identified by name OR placeholder (defensive)
-            cvv_input = modal.locator("input[name='cvv'], input[placeholder='***']").first
-            cvv_input.wait_for(state="visible", timeout=8000)
-
-            self._move_mouse_to(cvv_input)
-            cvv_input.click()
-            _sleep(MICRO)
-            cvv_input.fill(self.cvv)
-            _sleep(MICRO)
-
-            # Button lives inside the same modal
-            complete = self._within_btn(modal, r"^Complete Purchase$")
-            if complete.count() == 0:
-                complete = modal.locator("button:has-text('Complete Purchase')").first
-            complete.wait_for(state="attached", timeout=8000)
-
-            # Wait until it becomes enabled; some UIs enable on blur → Tab once if needed
-            try:
-                self.page.wait_for_function("b => !!b && !b.disabled", complete, timeout=5000)
-            except Exception:
+                # Defensive selector for the CVV input
+                cvv_input = dialog.locator("input[name='cvv'], input[placeholder='***']").first
+                cvv_input.wait_for(state="visible", timeout=8000)
+                self._move_mouse_to(cvv_input)
+                cvv_input.click()
+                _sleep(MICRO)
+                cvv_input.fill(self.cvv)
+                _sleep(MICRO)
+                # Some UIs enable the button on blur
                 try:
                     cvv_input.press("Tab")
                 except Exception:
                     pass
-                self.page.wait_for_function("b => !!b && !b.disabled", complete, timeout=4000)
 
-            self._move_mouse_to(complete)
-            complete.click(timeout=15000)
-            log.debug("CVV submitted and 'Complete Purchase' clicked", extra=extra)
+                # Click once the button is enabled (pure CSS selector)
+                enabled_btn = dialog.locator("button:has-text('Complete Purchase'):not([disabled])").first
+                enabled_btn.wait_for(state="visible", timeout=10000)
+                self._move_mouse_to(enabled_btn)
+                enabled_btn.click(timeout=15000)
 
-        except TimeoutError as e:
-            raise BrowserScriptError(f"Timeout entering CVV / clicking Complete Purchase: {e}")
-        except Exception as e:
-            raise BrowserScriptError(f"Failed to enter CVV / submit: {e}")
+                log.debug("'Complete Purchase' clicked.", extra=extra)
+                return
+
+            _sleep((0.15, 0.30))
+
+        # Last-chance global probe (covers rare cases where dialog isn't under #modal-root)
+        field = self.page.locator("input[name='cvv'], [aria-modal='true'] input[placeholder='***']").first
+        if field.count() and field.is_visible():
+            field.click(); _sleep(MICRO); field.fill(self.cvv); _sleep(MICRO)
+            try:
+                field.press("Tab")
+            except Exception:
+                pass
+            self.page.locator("button:has-text('Complete Purchase'):not([disabled])").first.click(timeout=12000)
+            return
+
+        raise BrowserScriptError("No CVV dialog appeared and page did not navigate to processing/3DS.")
+
 
     def _body_text_safe(self, timeout: int = 1500) -> str:
         """Best-effort lowercased body text without throwing."""
@@ -630,63 +543,56 @@ class VggCheckoutScript:
 
     def wait_for_3ds_and_confirmation(self) -> None:
         """
-        Wait for the automatic processing pages and the external 3DS (Adyen/Revolut)
-        to complete, without depending on a specific final HTML shape.
-
-        Heuristics:
-        - Success: confirmation/receipt/complete URL paths OR generic success phrases.
-        - 3DS: PaymentVerification URL or Revolut messaging; just wait until it navigates away.
-        - Failure: obvious failure phrases.
+        Wait through:
+        - ProcessPurchase "please wait" page,
+        - PaymentVerification (3DS / Revolut / Adyen),
+        - final confirmation.
+        Uses URL + generic text heuristics to avoid brittle DOM coupling.
         """
         extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
         log.debug("Waiting for 3DS/payment flow to finish", extra=extra)
         try:
-            max_wait = int(os.getenv("VGG_3DS_WAIT", "300"))  # default 5 minutes
+            max_wait = int(os.getenv("VGG_3DS_WAIT", "300"))  # seconds; default 5 min
             deadline = time.time() + max_wait
             saw_verification = False
             last_heartbeat = 0.0
 
             success_url_re = re.compile(r"/secure/(?:buya|buy)/(?:confirmation|orderconfirmation|complete|receipt)", re.I)
-            success_text_re = re.compile(
-                r"(thank you|order (?:confirmed|number)|purchase (?:complete|confirmed)|you'?re all set|tickets? (?:purchased|confirmed))",
-                re.I,
-            )
-            fail_text_re = re.compile(
-                r"(payment (?:failed|declined|unsuccessful)|we couldn'?t process|try again|something went wrong)",
-                re.I,
-            )
+            success_text_re = re.compile(r"(thank you|order (?:confirmed|number)|purchase (?:complete|confirmed)|you'?re all set|tickets? (?:purchased|confirmed))", re.I)
+            fail_text_re    = re.compile(r"(payment (?:failed|declined|unsuccessful)|we couldn'?t process|try again|something went wrong)", re.I)
 
             while time.time() < deadline:
-                url_now = self.page.url or ""
-                text = self._body_text_safe()
+                url_now = (self.page.url or "")
+                body    = self._body_text_safe()
 
-                # --- Success checks ---
-                if success_url_re.search(url_now) or success_text_re.search(text):
+                # Success (URL or generic copy)
+                if success_url_re.search(url_now) or success_text_re.search(body):
                     log.debug("Detected purchase success state", extra=extra)
                     return
 
-                # --- Failure checks (best-effort) ---
-                if fail_text_re.search(text):
+                # Failure (best-effort)
+                if fail_text_re.search(body):
                     raise BrowserScriptError("Payment appears to have failed")
 
-                # --- 3DS presence (Adyen/Revolut) ---
-                if ("paymentverification" in url_now.lower()
-                    or "authorise this payment" in text
-                    or "verificationframe" in text
-                    or ("revolut" in text and "check your" in text and "app" in text)):
+                # 3DS presence signals
+                low_url = url_now.lower()
+                if ("paymentverification" in low_url
+                    or "authorise this payment" in body
+                    or "verificationframe" in body
+                    or ("revolut" in body and "check your" in body and "app" in body)):
                     if not saw_verification:
                         log.debug("On 3DS verification page; awaiting approval…", extra=extra)
                         saw_verification = True
 
-                # If we are on the verification page, just wait for navigation / content change
-                if saw_verification and "paymentverification" in url_now.lower():
+                # While explicitly on verification page, idle & poll
+                if saw_verification and "paymentverification" in low_url:
                     if last_heartbeat + 15 < time.time():
                         log.debug("Still waiting for 3DS approval…", extra=extra)
                         last_heartbeat = time.time()
                     _sleep((0.8, 1.4))
                     continue
 
-                # Light settle then re-check
+                # Light settle before re-checking
                 try:
                     self.page.wait_for_load_state("domcontentloaded", timeout=2000)
                 except Exception:
@@ -694,7 +600,6 @@ class VggCheckoutScript:
                 _sleep((0.5, 1.1))
 
             raise BrowserScriptError("Timed out waiting for 3DS/confirmation")
-
         except Exception as e:
             log.exception(f"Error while waiting for 3DS/confirmation: {e}", extra=extra)
             raise
