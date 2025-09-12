@@ -1,6 +1,6 @@
 use crate::io_traits::trait_definitions::{
     CacheVggAccount, DeleteVggAccount, GetRedisConnection, 
-    GetVggAccount, SendMonitorRequest, SendPythonMsRequest
+    GetVggAccount, SendMonitorRequest, SendVggCheckoutPost
 };
 use crate::io_traits::redis::utils::RedisEntityType;
 use crate::cpu_traits::trait_definitions::ExtractMonitorInfoVgg;
@@ -440,7 +440,7 @@ pub async fn monitor_task_logic<X, Y, Z>(
     wreq_client_profile: &WreqClientProfile,
 ) -> Result<bool, NanoServiceError> 
 where 
-    X: SendMonitorRequest + GetRedisConnection + CacheVggAccount + GetVggAccount + DeleteVggAccount + SendPythonMsRequest,
+    X: SendMonitorRequest + GetRedisConnection + CacheVggAccount + GetVggAccount + DeleteVggAccount + SendVggCheckoutPost,
     Y: GetConfigVariable,
     Z: ExtractMonitorInfoVgg,
 {
@@ -461,7 +461,7 @@ where
     // Call the python MS and log
     // We'll leave account in cache and leave cache to wipe itself - this gives accounts a 20m rest too
     let base_url = Y::get_config_variable("PYTHON_MS_BASE_URL".to_string())?; 
-    let result = X::send_python_ms_request(&base_url, Some("v1/vgg/checkout/post"), &endpoint_body).await?;
+    let result = X::send_vgg_checkout_post(&base_url, &endpoint_body).await?;
     tracing::debug!(response_body = %result, "Request to vgg checkout python MS endpoint successful");
 
     // Calculate commission - no need to use struct in rest of task.
@@ -491,7 +491,6 @@ mod tests {
     use wreq::Client;
     use wreq_util::Emulation;
     use crate::logging::init_test_logging;
-
 
     // ---------- path helpers (aligned with snapshot tests) ----------
     fn crate_path() -> PathBuf { PathBuf::from(env!("CARGO_MANIFEST_DIR")) }
@@ -538,6 +537,40 @@ mod tests {
         "VGG_LAST_LOGGED_IN_PERIOD_CUTOFF_MINUTES" => "100000000"
     );
 
+    // strict cutoff: ensures no account is within window -> cache_logic error path
+    define_static_config!(
+        MonitorStrictCutoffCfg,
+        // snapshot file paths
+        "BROWSER_PROFILES_PATH" => browser_profiles_path(),
+        "MONITORED_VGG_EVENTS_PATH" => monitored_events_path(),
+        "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
+        "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
+        "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
+        "ISP_MONITOR_PROXIES_INDEX" => monitor_proxies_index_path(),
+        // monitor/redis/runtime
+        "REDIS_URL" => "redis://127.0.0.1:6379",
+        "PYTHON_MS_BASE_URL" => "http://localhost:9999",
+        "VGG_CHECKOUT_RETRIES" => "3",
+        "VGG_LAST_LOGGED_IN_PERIOD_CUTOFF_MINUTES" => "0"
+    );
+
+    // bad cutoff: parse error path in cache_logic
+    define_static_config!(
+        MonitorBadCutoffCfg,
+        // snapshot file paths
+        "BROWSER_PROFILES_PATH" => browser_profiles_path(),
+        "MONITORED_VGG_EVENTS_PATH" => monitored_events_path(),
+        "VGG_ACCOUNTS_PATH" => vgg_accounts_path(),
+        "VGG_ACCOUNTS_INDEX_PATH" => vgg_accounts_index_path(),
+        "ISP_MONITOR_PROXIES_ACTIVE" => isp_monitor_proxies_active_path(),
+        "ISP_MONITOR_PROXIES_INDEX" => monitor_proxies_index_path(),
+        // monitor/redis/runtime
+        "REDIS_URL" => "redis://127.0.0.1:6379",
+        "PYTHON_MS_BASE_URL" => "http://localhost:9999",
+        "VGG_CHECKOUT_RETRIES" => "3",
+        "VGG_LAST_LOGGED_IN_PERIOD_CUTOFF_MINUTES" => "not-an-int"
+    );
+
     // ---------- small helpers ----------
     fn dt(y: i32, m: u32, d: u32, h: u32, min: u32, s: u32) -> NaiveDateTime {
         NaiveDate::from_ymd_opt(y, m, d).unwrap().and_hms_opt(h, min, s).unwrap()
@@ -548,7 +581,6 @@ mod tests {
             url: "https://vgg.example.com/events/12345".into(),
             ticket_quantity: 2,
             hit_price_threshold: 150,
-            // now strings for easy comparison
             sections_to_avoid: vec!["101".into(), "102".into(), "305".into()],
             per_ticket_tax_percentage: 40,
             per_ticket_fee_percentage: 8,
@@ -623,8 +655,8 @@ mod tests {
         Ok(()) // no-op
     }
 
-    #[io_transaction(TestIo, SendPythonMsRequest)]
-    async fn send_python_ms_request(_base_url: &str, _endpoint_url: Option<&str>, _body: &VggCheckoutBody) -> Result<String, NanoServiceError> {
+    #[io_transaction(TestIo, SendVggCheckoutPost)]
+    async fn send_vgg_checkout_post(_base_url: &str, body: &VggCheckoutBody) -> Result<String, NanoServiceError> {
         Ok(r#"{"ok":true}"#.to_string())
     }
 
@@ -662,8 +694,8 @@ mod tests {
         -> Result<(), NanoServiceError>
     { Ok(()) }
 
-    #[io_transaction(FailingIo, SendPythonMsRequest)]
-    async fn send_python_ms_request(_base_url: &str, _endpoint_url: Option<&str>, _body: &VggCheckoutBody) -> Result<String, NanoServiceError> {
+    #[io_transaction(FailingIo, SendVggCheckoutPost)]
+    async fn send_vgg_checkout_post(_base_url: &str, _body: &VggCheckoutBody) -> Result<String, NanoServiceError> {
         Err(NanoServiceError::new("boom", NanoServiceErrorStatus::BadRequest))
     }
 
@@ -689,6 +721,41 @@ mod tests {
     #[cpu_transaction(CpuEmpty, ExtractMonitorInfoVgg)]
     fn extract_monitor_info_vgg(_html: &str) -> Result<Vec<ExtractedMonitorInfo>, NanoServiceError> {
         Ok(vec![])
+    }
+
+    // =========================
+    // major_units extractors
+    // =========================
+
+    #[test]
+    fn major_units_from_formatted_u64_basic_and_commas() {
+        init_test_logging();
+        assert_eq!(major_units_from_formatted_u64("£1,234"), Some(1234));
+        assert_eq!(major_units_from_formatted_u64("USD 999"), Some(999));
+        assert_eq!(major_units_from_formatted_u64("no-digits"), None);
+    }
+
+    #[test]
+    fn major_units_from_formatted_u64_overflow_none() {
+        init_test_logging();
+        let s = "9".repeat(40);
+        assert!(major_units_from_formatted_u64(&s).is_none());
+    }
+
+    #[test]
+    fn major_units_from_formatted_u32_basic_and_commas() {
+        init_test_logging();
+        assert_eq!(major_units_from_formatted_u32("€2.099"), Some(2099));
+        assert_eq!(major_units_from_formatted_u32("GBP 0"), Some(0));
+        assert_eq!(major_units_from_formatted_u32("none"), None);
+    }
+
+    #[test]
+    fn major_units_from_formatted_u32_overflow_none() {
+        init_test_logging();
+        // definitely beyond u32
+        let s = "9".repeat(20);
+        assert!(major_units_from_formatted_u32(&s).is_none());
     }
 
     // =========================
@@ -728,14 +795,32 @@ mod tests {
         assert!(!assert_monitor_res_validity(&ev, &parsed).unwrap());
     }
 
-    // #[test]
-    // fn validity_errors_on_non_numeric_fields() {
-    //     init_test_logging();
-    //     let ev = sample_event_ok();
-    //     let parsed = vec![listing("L1","E1","201","2","160","eighty")];
-    //     let err = assert_monitor_res_validity(&ev, &parsed).unwrap_err();
-    //     assert!(format!("{err}").contains("price per ticket"));
-    // }
+    #[test]
+    fn validity_errors_on_non_numeric_price() {
+        init_test_logging();
+        let ev = sample_event_ok();
+        let parsed = vec![listing("L1","E1","201","2","160","eighty")];
+        let err = assert_monitor_res_validity(&ev, &parsed).unwrap_err();
+        assert!(format!("{err}").contains("Could not parse formatted_price_per_ticket"));
+    }
+
+    #[test]
+    fn validity_errors_on_non_numeric_ticket_qty() {
+        init_test_logging();
+        let ev = sample_event_ok();
+        let parsed = vec![listing("L1","E1","201","two","160","80")];
+        let err = assert_monitor_res_validity(&ev, &parsed).unwrap_err();
+        assert!(format!("{err}").contains("Failure parsing first info struct ticket quantity to u32"));
+    }
+
+    #[test]
+    fn validity_errors_when_no_listings() {
+        init_test_logging();
+        let ev = sample_event_ok();
+        let parsed: Vec<ExtractedMonitorInfo> = vec![];
+        let err = assert_monitor_res_validity(&ev, &parsed).unwrap_err();
+        assert!(format!("{err}").contains("No parsed info structs"));
+    }
 
     // =========================
     // build_endpoint_body
@@ -772,6 +857,34 @@ mod tests {
         assert_eq!(body.listing_info.listing_id, "L2");
         assert_eq!(body.listing_info.min_price, "80");
         assert_eq!(body.listing_info.ticket_quantity, "2");
+    }
+
+    #[test]
+    fn build_endpoint_body_parses_currency_and_commas() {
+        init_test_logging();
+        let ev = sample_event_ok();
+        let parsed = vec![listing("L3","E3","201","2","160","£1,234")];
+
+        let acc = VggAccount {
+            vgg_account_uuid: "acc-uuid-2".into(),
+            kameleo_profile_uuid: "prof-uuid-2".into(),
+            last_logged_in_vgg: dt(2025, 1, 1, 0, 0, 0),
+            email: "acc2@example.com".into(),
+            password: "secret".into(),
+            last_four_digits_cc: 1111,
+            cvv: 222,
+        };
+        let prof = TrimmedKameleoBrowserProfile {
+            kameleo_profile_uuid: "prof-uuid-2".into(),
+            kameleo_profile_name: "Profile Two".into(),
+            customer_name: "Bob".into(),
+            profile_email: "bob@example.com".into(),
+            proxy_str: "".into(),
+            clipped: false,
+        };
+
+        let body = build_endpoint_body::<MonitorGoodCfg>(&ev, &parsed, &acc, &prof).unwrap();
+        assert_eq!(body.listing_info.min_price, "1234"); // currency/commas stripped
     }
 
     #[test]
@@ -864,6 +977,15 @@ mod tests {
 
         // Profit field renamed and now "after fees"
         assert_eq!(c.overall_profit_after_fees, "0");
+
+        // Optional neighbor listing fields should default to "0"
+        assert_eq!(c.listing_2_raw_price_per_ticket, "0");
+        assert_eq!(c.listing_3_raw_price_per_ticket, "0");
+        assert_eq!(c.listing_4_raw_price_per_ticket, "0");
+
+        // Currency code propagation (from first listing)
+        assert_eq!(c.buyer_currency_code, "GBP");
+        assert_eq!(c.listing_currency_code, "GBP");
     }
 
     #[test]
@@ -907,6 +1029,87 @@ mod tests {
         // Percentages are echoed through
         assert_eq!(c.per_ticket_tax_percentage, "10");
         assert_eq!(c.per_ticket_fees_percentage, "5");
+
+        // Neighbor listing digits extraction
+        assert_eq!(c.listing_2_raw_price_per_ticket, "120");
+        assert_eq!(c.listing_3_raw_price_per_ticket, "140");
+        assert_eq!(c.listing_4_raw_price_per_ticket, "160");
+    }
+
+    #[test]
+    fn calculate_commission_partial_vec_and_non_digit_neighbors() {
+        init_test_logging();
+        // qty=2; second listing has a non-numeric formatted price -> strict average should error
+        let ev = VggEvent {
+            url: "x".into(),
+            ticket_quantity: 2,
+            hit_price_threshold: 999,
+            sections_to_avoid: vec![],
+            per_ticket_tax_percentage: 1,
+            per_ticket_fee_percentage: 1,
+        };
+        let parsed = vec![
+            listing("L1","E1","201","2","200","£100"), // ok, parses to 100
+            listing("L2","E1","201","2","??","foo"),   // BAD: fails parsing for average at idx 1
+        ];
+
+        let err = calculate_commission(
+            &ev,
+            &parsed,
+            "script-3",
+            "acc-uuid-3",
+            "prof-uuid-3",
+            "Cara",
+            "cara@example.com",
+        )
+        .unwrap_err();
+
+        assert!(format!("{err}").contains("could not parse formatted price at index 1"));
+    }
+
+    #[test]
+    fn calculate_commission_overflow_in_combined_percentage_errors() {
+        init_test_logging();
+        let ev = VggEvent {
+            url: "x".into(),
+            ticket_quantity: 1,
+            hit_price_threshold: 0,
+            sections_to_avoid: vec![],
+            per_ticket_tax_percentage: u32::MAX,
+            per_ticket_fee_percentage: 1,
+        };
+        let parsed = vec![listing("L1","E1","201","1","100","50")];
+        let err = calculate_commission(&ev, &parsed, "script-4", "acc-uuid-4", "prof-uuid-4", "D", "d@example.com").unwrap_err();
+        assert!(format!("{err}").contains("overflow while adding tax and fee percentages"));
+    }
+
+    #[test]
+    fn calculate_commission_negative_profit_is_allowed() {
+        init_test_logging();
+        // Bought per ticket = 200, neighbors cheap (avg 100)
+        let ev = VggEvent {
+            url: "x".into(),
+            ticket_quantity: 2,
+            hit_price_threshold: 999,
+            sections_to_avoid: vec![],
+            per_ticket_tax_percentage: 0,
+            per_ticket_fee_percentage: 0,
+        };
+        let parsed = vec![
+            listing("L1","E1","201","2","400","200"), // bought
+            listing("L2","E1","201","2","200","100"),
+            listing("L3","E1","201","2","200","100"),
+        ];
+        let c = calculate_commission(&ev, &parsed, "script-5", "acc-uuid-5", "prof-uuid-5", "E", "e@example.com").unwrap();
+
+        // avg per ticket = floor((200 + 100 + 100) / 3) = 133 (integer division in code is u64 sum / count)
+        // benchmark_total = 133 * 2 = 266
+        // bought_total = 200 * 2 = 400
+        // profit after fees = 266 - 400 = -134
+        assert_eq!(c.average_benchmark_per_ticket, "133");
+        assert_eq!(c.benchmark_total, "266");
+        assert_eq!(c.bought_raw_price_total, "400");
+        assert_eq!(c.overall_profit_after_fees, "-134");
     }
 
     #[test]
@@ -925,7 +1128,7 @@ mod tests {
     }
 
     // =========================
-    // cache_logic (uses snapshot via MonitorGoodCfg)
+    // cache_logic (uses snapshot via Monitor*Cfg)
     // =========================
 
     #[tokio::test]
@@ -934,6 +1137,20 @@ mod tests {
         let acc = cache_logic::<TestIo, MonitorGoodCfg>().await.unwrap();
         assert!(!acc.vgg_account_uuid.is_empty());
         assert!(!acc.kameleo_profile_uuid.is_empty());
+    }
+
+    #[tokio::test]
+    async fn cache_logic_errors_when_all_accounts_too_old() {
+        init_test_logging();
+        let err = cache_logic::<TestIo, MonitorStrictCutoffCfg>().await.unwrap_err();
+        assert!(format!("{err}").contains("couldn't find any available"));
+    }
+
+    #[tokio::test]
+    async fn cache_logic_errors_when_bad_cutoff_env() {
+        init_test_logging();
+        let err = cache_logic::<TestIo, MonitorBadCutoffCfg>().await.unwrap_err();
+        assert!(format!("{err}").contains("must be an integer"));
     }
 
     // =========================
@@ -977,5 +1194,18 @@ mod tests {
         };
         let err = monitor_task_logic::<FailingIo, MonitorGoodCfg, CpuOk>(&ev, &wreq_client_profile).await.unwrap_err();
         assert!(format!("{err}").contains("boom"));
+    }
+
+    #[tokio::test]
+    async fn monitor_task_propagates_empty_parse_error() {
+        init_test_logging();
+        let ev = sample_event_ok();
+        let client = Client::builder().build().unwrap();
+        let wreq_client_profile = WreqClientProfile {
+            client,
+            profile: Emulation::Chrome136,
+        };
+        let err = monitor_task_logic::<TestIo, MonitorGoodCfg, CpuEmpty>(&ev, &wreq_client_profile).await.unwrap_err();
+        assert!(format!("{err}").contains("No parsed info structs"));
     }
 }

@@ -5,10 +5,9 @@ use kernel::endpoints::{VggCheckoutBody};
 use tokio::time::sleep;
 use crate::io_traits::trait_definitions::{
     IoDescriptor,
-    SendPythonMsRequest
+    SendVggCheckoutPost
 };
 use io_tx::io_transaction;
-use url::Url;
 
 
 /// Global request timing controls.
@@ -16,28 +15,9 @@ const REQUEST_TIMEOUT_SECS: u64 = 15; // whole-request timeout
 const HOLD_OPEN_MILLIS: u64 = 0; // keep response "open" before reading
 
 /// Public entry point - POST checkout body to /vgg/checkout/post.
-/// Incoming endpoint_url should emit a leading slash e.g. v1/vgg/checkout/post
-#[io_transaction(IoDescriptor, SendPythonMsRequest)]
-async fn send_python_ms_request(base_url: &str, endpoint_url: Option<&str>, body: Option<&VggCheckoutBody>) -> Result<String, NanoServiceError> {
-    let url = {
-        let base = Url::parse(base_url).map_err(|e| {
-            NanoServiceError::new(
-                format!("Invalid base URL '{base_url}' - {e}"),
-                NanoServiceErrorStatus::BadRequest,
-            )
-        })?;
-
-        match endpoint_url {
-            Some(ep) if !ep.is_empty() => base.join(ep).map_err(|e| {
-                NanoServiceError::new(
-                    format!("Invalid endpoint '{ep}' - {e}"),
-                    NanoServiceErrorStatus::BadRequest,
-                )
-            })?,
-            _ => base,
-        }
-    };
-    
+#[io_transaction(IoDescriptor, SendVggCheckoutPost)]
+async fn send_vgg_checkout_post(base_url: &str, body: &VggCheckoutBody) -> Result<String, NanoServiceError> {
+    let url = format!("{base_url}/v1/vgg/checkout/post");
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(REQUEST_TIMEOUT_SECS))
         .build()
@@ -46,7 +26,7 @@ async fn send_python_ms_request(base_url: &str, endpoint_url: Option<&str>, body
         ), NanoServiceErrorStatus::BadRequest))?;
 
     let resp = client
-        .post(url)
+        .post(&url)
         .header(header::ACCEPT, "application/json")
         .json(body)
         .send()

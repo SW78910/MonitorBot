@@ -25,11 +25,10 @@ pub trait SendMonitorRequest {
 }
 
 /// POST /v1/vgg/checkout/post
-pub trait SendPythonMsRequest {
-    fn send_python_ms_request(
+pub trait SendVggCheckoutPost {
+    fn send_vgg_checkout_post(
         base_url: &str,
-        endpoint_url: Option<&str>,
-        body: Option<&VggCheckoutBody>,
+        body: &VggCheckoutBody,
     ) -> impl Future<Output = Result<String, NanoServiceError>> + Send;
 }
 
