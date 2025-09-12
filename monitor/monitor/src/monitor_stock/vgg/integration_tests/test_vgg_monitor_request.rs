@@ -56,54 +56,87 @@ async fn send_monitor_request_smoke_and_parse() {
 
 #[cfg(feature = "integration-test-long-running")]
 #[tokio::test]
-async fn send_monitor_request_long_running() {
+async fn send_monitor_request_long_running_two_targets() {
     use std::time::{Duration, Instant};
     use tokio::time::sleep;
 
     init_test_logging();
 
-    let proxy = env("INTEGRATION_TEST_PROXY_URL");
     let poll_secs: u64 = env("INTEGRATION_TEST_POLL_INTERVAL_SECS").parse().expect("valid secs");
     let duration_mins: u64 = env("INTEGRATION_TEST_DURATION_MINS").parse().expect("valid mins");
 
-    let wreq = build_random_wreq_client(Some(&proxy)).expect("wreq client");
-    let ev = base_event();
+    // Primary target + proxy
+    let proxy1 = env("INTEGRATION_TEST_PROXY_URL");
+    let wreq1 = build_random_wreq_client(Some(&proxy1)).expect("wreq1 client");
+    let url1 = base_event().url;
+
+    // Optional second target + proxy (falls back to proxy1)
+    let url2 = std::env::var("INTEGRATION_TEST_TARGET_URL_2").ok();
+    let wreq2 = url2.as_ref().map(|_| {
+        let proxy2 = std::env::var("INTEGRATION_TEST_PROXY_URL_2").unwrap_or_else(|_| proxy1.clone());
+        build_random_wreq_client(Some(&proxy2)).expect("wreq2 client")
+    });
 
     let end_at = Instant::now() + Duration::from_secs(duration_mins * 60);
-    let mut attempts = 0u32;
-    let mut successes = 0u32;
-    let mut parses = 0u32;
+
+    // Counters
+    let (mut attempts1, mut successes1, mut parses1) = (0u32, 0u32, 0u32);
+    let (mut attempts2, mut successes2, mut parses2) = (0u32, 0u32, 0u32);
 
     while Instant::now() < end_at {
-        attempts += 1;
-        tracing::debug!(attempt = attempts, "Running long integration test - sending monitor ping now");
+        attempts1 += 1;
+        if url2.is_some() { attempts2 += 1; }
 
-        match IoDescriptor::send_monitor_request(&ev.url, wreq.client.clone(), wreq.profile.clone()).await {
-            Ok(html) => {
-                if html.is_empty() {
-                    tracing::debug!("Error - Empty html body");
-                } else {
-                    successes += 1;
-                    match CpuDescriptor::extract_monitor_info_vgg(&html) {
-                        Ok(extracted) => {
-                            parses += 1;
-                            tracing::debug!(listings = extracted.len(), first_listing = ?extracted.get(0), "Parsed listings successfully");
+        tracing::debug!("Running long integration test - sending monitor pings now");
+
+        // Result handler (updates counters)
+        let mut handle = |name: &str, res, successes: &mut u32, parses: &mut u32| {
+            match res {
+                Ok(html) => {
+                    if html.is_empty() {
+                        tracing::debug!(target = name, "Error - Empty html body");
+                    } else {
+                        *successes += 1;
+                        match CpuDescriptor::extract_monitor_info_vgg(&html) {
+                            Ok(extracted) => {
+                                *parses += 1;
+                                tracing::debug!(
+                                    target = name,
+                                    listings = extracted.len(),
+                                    first_listing = ?extracted.get(0),
+                                    "Parsed listings successfully"
+                                );
+                            }
+                            Err(e) => tracing::debug!(target = name, error = %e, "Error - Parse error"),
                         }
-                        Err(e) => tracing::debug!(error = %e, "Error - Parse error"),
                     }
                 }
+                Err(e) => tracing::debug!(target = name, error = %e, "Error - Monitor request failed"),
             }
-            Err(e) => {
-                tracing::debug!(error = %e, "Error - Monitor request failed");
-            }
+        };
+
+        if let (Some(u2), Some(w2)) = (url2.as_ref(), wreq2.as_ref()) {
+            let (r1, r2) = tokio::join!(
+                IoDescriptor::send_monitor_request(&url1, wreq1.client.clone(), wreq1.profile.clone()),
+                IoDescriptor::send_monitor_request(u2, w2.client.clone(), w2.profile.clone())
+            );
+            handle("primary",   r1, &mut successes1, &mut parses1);
+            handle("secondary", r2, &mut successes2, &mut parses2);
+        } else {
+            let r1 = IoDescriptor::send_monitor_request(&url1, wreq1.client.clone(), wreq1.profile.clone()).await;
+            handle("primary", r1, &mut successes1, &mut parses1);
         }
 
         sleep(Duration::from_secs(poll_secs)).await;
     }
 
-    tracing::debug!(attempts, successes, parses, "Long running integration test completed - Summary Logged Here");
+    tracing::debug!(target = "primary",   attempts = attempts1, successes = successes1, parses = parses1, "Summary");
+    assert!(successes1 > 0, "Expected at least one successful HTTP fetch for primary");
+    assert!(parses1 > 0, "Expected at least one successful parse for primary");
 
-    // Make the test meaningful but not flaky.
-    assert!(successes > 0, "Expected at least one successful HTTP fetch");
-    assert!(parses > 0, "Expected at least one successful parse");
+    if url2.is_some() {
+        tracing::debug!(target = "secondary", attempts = attempts2, successes = successes2, parses = parses2, "Summary");
+        assert!(successes2 > 0, "Expected at least one successful HTTP fetch for secondary");
+        assert!(parses2 > 0, "Expected at least one successful parse for secondary");
+    }
 }

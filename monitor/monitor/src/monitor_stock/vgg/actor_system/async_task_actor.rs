@@ -31,7 +31,6 @@ pub fn build_wreq_client_dynamically<X: GetConfigVariable>(
 ) -> Result<WreqClientProfile, NanoServiceError> {
     let initial_proxy = get_monitor_proxy::<X>(proxy_id)?;
     let wreq = build_random_wreq_client(Some(initial_proxy))?;
-    bump_proxy_tracker();
     
     Ok(wreq)
 }
@@ -75,6 +74,7 @@ where
     // --- per-task mutable state ---
     let mut wreq_state = build_wreq_client_dynamically::<Y>(&initial_monitor_proxy_id)?;
     let mut wreq_error_count: u32 = 0;
+    bump_proxy_tracker();
 
     // --- fixed-delay loop: run -> handle -> sleep(every) ---
     loop {

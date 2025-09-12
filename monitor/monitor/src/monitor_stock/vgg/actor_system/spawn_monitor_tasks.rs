@@ -29,14 +29,27 @@ where
     let events = get_vgg_events::<Y>()?;
     let proxies = get_monitor_proxies_index::<Y>()?;
 
+    // Old logic - 1:1 proxy for event
+    // if proxies.len() < events.len() {
+    //     return Err(NanoServiceError::new(
+    //         "Error spawning monitor tasks - not enough proxies to match events".to_string(),
+    //         NanoServiceErrorStatus::BadRequest,
+    //     ));
+    // }
+    // for (event, proxy_id) in events.into_iter().zip(proxies.into_iter()) {
+
+    // We do throw if proxies are empty however
     if proxies.len() < events.len() {
         return Err(NanoServiceError::new(
-            "Error spawning monitor tasks - not enough proxies to match events".to_string(),
-            NanoServiceErrorStatus::BadRequest,
+             "Error spawning monitor tasks - no proxies found".to_string(),
+             NanoServiceErrorStatus::BadRequest,
         ));
     }
 
-    for (event, proxy_id) in events.into_iter().zip(proxies.into_iter()) {
+    // New logic is we allow (much) less proxies than events 
+    // Use round robin to evenly distribute proxies to events
+    for (event, proxy_id) in events.into_iter().zip(proxies.iter().cycle().clone()) {
+
         let proxy_id = proxy_id.to_string();
         let event = event.clone(); // requires VggEvent: Clone
 
