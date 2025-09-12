@@ -174,6 +174,10 @@ Notes -
 - Per ticket fee % is the amount added onto the ticket price in fees per ticket.
 
 ### Commission Calculation
+So although the commission struct contains both, really it's the buyer currency which sets the currency for all of the other data. This I believe VGG auto sets from the proxy, and it allows them to serve the buyer listing in their native currency.
+
+Also, when we calculate the price, and send info to the checkout endpoint, we do that by extracting the number from what's the original "price" field from vgg. This we store in our `ExtractedMonitorInfo` struct as `formatted_price_per_ticket`. It's initially shown as something like `£420` but we extract the integer from that.
+
 When we calculate commission, we note the currency. (I believe) all integers shown in that commission calculation will be in that currency. We assume that the benchmark listings and listing bought hold the same currency. Currency is likely to be set via proxy. 
 
 The struct for this is shown below. It makes understanding it easy.
@@ -195,14 +199,21 @@ pub struct CalculatedComission {
     pub listing_id: String,
     pub section: String,
     /// Assume currency stays same for all listings. All below calcs are done with this currency in mind.
-    pub currency: String,
+    /// This is taken from the buyer_currency_code of the first listing in the HTML response.
+    /// This is what determines the actual values we see in the calculation cause it determines the listing price in the HTML.
+    pub buyer_currency_code: String,
+    /// This is taken from the listing_currency_code of the first listing in the HTML response.
+    pub listing_currency_code: String,
     /// The price at which anything below we hit.
     pub hit_threshold_per_ticket: String,
     /// The tax as a % of raw price per ticket
     pub per_ticket_tax_percentage: String,
     /// The fees as a % of raw price per ticket
     pub per_ticket_fees_percentage: String,
+    /// The informal formatted price for each ticket (incudes currency code)
+    pub bought_formatted_price_per_ticket: String,
     /// The price of each ticket bought (price per ticket = main listing info on vgg website)
+    /// When we say raw we meant raw price extracted from formatted price. Not the actual raw data.
     pub bought_raw_price_per_ticket: String,
     /// Total price paid (pp ticket * quantity bought)
     pub bought_raw_price_total: String,
@@ -227,6 +238,14 @@ pub struct CalculatedComission {
 }
 ```
 
+### Proxy Notes
+So we don't need as many proxies as events to monitor. We use a round robin algo in our `spawn_monitor_tasks.rs` file to randomnly allocate proxies to the amount of events we need to monitor. We allow monitor requests to fail up to a threshold, then rotate the proxy at that point. If there are no new proxies to rotate to we end that task/monitor.
+
+If we need test ISPs for anything, the best place to look at is the`./browser_microservice/scripts/python_scripts/tmp_script_files/profile_proxies.txt` file. Or the `./browser_microservice/tests/integration_tests/test_isps.txt`. 
+
+### Proxy Spec
+TODO
+
 ### Docker
 You must have docker installed on your machine. And you must spin up the necessary containers via `docker compose up -d`.
 
@@ -242,7 +261,7 @@ All paths (e.g., BROWSER_PROFILES_PATH) should be absolute or relative to the wo
 
 Proxy files should list at least 1-2 entries for rotation, format proxy strings as "http://user:pass@ip:port" for Wreq compatibility.
 
-Logging levels are now set via `LOG_LEVEL` (for running the app) and `TEST_LOG_LEVEL` (for tests) in your `.env` file. The scripts construct `RUST_LOG` using these values (assuming the crate/module is "monitor"—adjust if different). If unset, the init functions fall back to "info" for live and "trace" for tests. For manual test runs without the script, set `RUST_LOG=monitor=trace` (or your desired level) before `cargo test`.
+Logging levels are now set via `LOG_LEVEL` (for running the app). The script for running the server constructs `RUST_LOG` using this value. If unset, the init functions fall back to "info" for live and "trace" for tests. For manual test runs without the script, set `RUST_LOG=monitor=trace` (or your desired level) before `cargo test`. Test bash scripts are set to trace, although the fallback as said is also trace with the init_test_logging function.
 
 ```
 # Redis connection URL
@@ -291,22 +310,28 @@ Then for integration testing we need further env variables. For basic integratio
 ```
 INTEGRATION_TEST_PROXY_URL="<real proxy url>" 
 INTEGRATION_TEST_EVENT_URL="real event url>" 
+INTEGRATION_TEST_PYTHON_MS_BASE_URL="python MS base url"
 ```
 
 And for long running integration tests we'll want the below.
 
 ```
 INTEGRATION_TEST_PROXY_URL="<real proxy url>" 
-INTEGRATION_TEST_EVENT_URL="real event url>" 
+INTEGRATION_TEST_EVENT_URL="real event url>"
+INTEGRATION_TEST_TARGET_URL_2="real event url 2"
+INTEGRATION_TEST_PROXY_URL_2="real proxy url 2"
 INTEGRATION_TEST_POLL_INTERVAL_SECS=5 
 INTEGRATION_TEST_DURATION_MINS=2 
 ```
 
-### Running Unittests and the Server
-To run full unittests please run `sh ./bash_scripts/run_unittests.sh`.
+### Testing
+To run full unittests please run `sh ./bash_scripts/run_unittests.sh`. As a pre-requisite to this you just need to have the docker compose running.
 
-To run the server please run `sh ./bash_scripts/run_monitor.sh`.
+To run core integration tests please run `sh ./bash_scripts/run_integration_tests.sh`. As a pre-requisite to this you again just need to have docker compose running, but you do also need to have the integration testing .env variables discussed in the above section. This bash script starts the test with the `integration-test` feature which integration tests are gated behind. This allows us to test redis transactions, and the HTTP I/O operations. It basically allows us to test our trait operations.
 
-### Formatter
+Then to run the long running integration tests please run `sh ./bash_scripts/run_long_running_integration_tests.sh`. We also need to have docker compose running, and the correct .env variables. This bash script starts the test with the `integration-test-long-running` feature which integration tests are gated behind. This tests long running benchmarking HTTP operations - for example continuously polling 2 urls with a proxy to look at rate limits.
+
+### Running Formatter and Server
 To run the rust formatter, please run `sh ./bash_sripts/rust_formatter.sh`.
 
+To run the server please run `sh ./bash_scripts/run_monitor.sh`.

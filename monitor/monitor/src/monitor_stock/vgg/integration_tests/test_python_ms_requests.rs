@@ -48,7 +48,7 @@ async fn vgg_checkout_post_returns_404_for_invalid_schema() {
     init_test_logging();
 
     // e.g. "http://localhost:5004" (no trailing slash preferred)
-    let base_url = env_required("INTEGRATION_TEST_CHECKOUT_BASE_URL");
+    let base_url = env_required("INTEGRATION_TEST_PYTHON_MS_BASE_URL");
 
     let body = invalid_checkout_body_for_404();
 

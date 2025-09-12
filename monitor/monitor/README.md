@@ -8,8 +8,8 @@ On my linux desktop, with 14 cores, 20 threads, around 64 worker threads is a so
 I've tried to make testing a balance. Here's what that means.
 - I didn't unittest the I/O transactions. These are hard to unittest without excessive mocking. We'll rely on integration tests and the power of Rust's compiler here.
 - We also didn't unittest the actors themelves. We unittested all logic they called, but decided to rely on Rust's compiler and my knowledge of async there. Maybe this will change in future.
-- When we use the `integration-testing` feature we can run integration tests, which are in the `src/integration_tests` module. These tests are just separate because it reduces file bloat. Our unittests on each file already used trait dependency injection to test thoroughly. Currently, these integration tests just test the trait wrapped IO functions - such as the monitor request, the python MS checkout request, or the redis transactions. This does require some integration testing env variables to be set (see root README for env setup and running tests).
-- We test the HTML parsing with replica test HTML/JSON files.
+- When we use the `integration-test` or `integration-test-long-running` feature we can run integration tests, which are in the `src/integration_tests` module. These tests are just separate because it reduces file bloat. Our unittests on each file already used trait dependency injection to test thoroughly. Currently, these integration tests just test the trait wrapped IO functions - such as the monitor request, the python MS checkout request, or the redis transactions. This does require some integration testing env variables to be set (see root README for env setup and running tests).
+- We test the HTML parsing with replica test HTML files. These are found in `src/html_parser/vgg_monitor_parser/parser_test_files`. These replicate what we expect from vgg very closely, so are a good reference aswell.
 
 ## Logging Notes
 - Our root modules like dal, html parser, io traits etc. - they don't log just bubble errors.
@@ -21,6 +21,7 @@ I've tried to make testing a balance. Here's what that means.
 - We also don't delete items from the redis cache. We could do this, but for now we're just deciding to rely on the 20m auto-deletion setting.
 - We introduced the NanoserviceErrorStatus `WreqRequestError` type. Any monitor ping error will register as this, and when it bubbles up to our actor after a threshold we rotate the proxy/wreq client.
 - Our SNAPSHOT panics with an init error, which should bubble up. This is desired.
+- We use a round robin algo in our `spawn_monitor_tasks.rs` file to randomnly allocate proxies to the amount of events we need to monitor. We allow monitor requests to fail up to a threshold, then rotate the proxy at that point.
 
 ## Performance
 Assumptions - Good broadband (100+ Mbps), low-latency connection to external sites/microservices (50-200ms round-trip latency). 300KB download adds negligible time (~0.02s at 100Mbps). Redis is assumed to be local (<1ms per op) - if remote add 5-10ms total.
@@ -32,8 +33,9 @@ The monitor logic is quite heavy, so it may feel at first glance that this is ex
 
 ## Future Improvements
 - It would be good to add better testing of the actor system, and proper integration tests there. 
-- Ability to add more monitor quantities without overburdening URLs?
 - The snapshot helpers should be made into traits really. 
+- We could make the way we get prices more robust. Taking the ints from a formatted string with a currency code could be more robust. It's simple however.
+- One other thing here is we retry if there's an error in the actor - we retry and call it (in our spawn file). This is fine if it's an error on startup, but say we run out of proxies, try to rotate to a new one, then that fails... we may restart the monitor with the old proxy again. This is OK for now but maybe better error handling here would be nice so the retry doesn't work if it's a proxy error. That being said, we only retry 2 times total so it's not a big deal. We just have another go with an outdated proxy. If it fails it fails.
 
 ## Redis Quick Guide 
 ### What objects look like in Redis (visual)

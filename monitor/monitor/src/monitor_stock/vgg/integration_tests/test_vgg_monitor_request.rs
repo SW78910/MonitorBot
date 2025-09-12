@@ -35,8 +35,8 @@ async fn send_monitor_request_smoke_and_parse() {
     init_test_logging();
 
     let proxy = env("INTEGRATION_TEST_PROXY_URL");
-    // let wreq = build_random_wreq_client(Some(&proxy)).expect("wreq client");
-    let wreq = build_random_wreq_client(None).expect("wreq client");
+    let wreq = build_random_wreq_client(Some(&proxy)).expect("wreq client");
+    // let wreq = build_random_wreq_client(None).expect("wreq client");
     let ev = base_event();
 
     let html = IoDescriptor::send_monitor_request(&ev.url, wreq.client.clone(), wreq.profile.clone())
