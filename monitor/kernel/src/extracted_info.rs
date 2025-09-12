@@ -17,14 +17,21 @@ pub struct CalculatedComission {
     pub listing_id: String,
     pub section: String,
     /// Assume currency stays same for all listings. All below calcs are done with this currency in mind.
-    pub currency: String,
+    /// This is taken from the buyer_currency_code of the first listing in the HTML response.
+    /// This is what determines the actual values we see in the calculation cause it determines the listing price in the HTML.
+    pub buyer_currency_code: String,
+    /// This is taken from the listing_currency_code of the first listing in the HTML response.
+    pub listing_currency_code: String,
     /// The price at which anything below we hit.
     pub hit_threshold_per_ticket: String,
     /// The tax as a % of raw price per ticket
     pub per_ticket_tax_percentage: String,
     /// The fees as a % of raw price per ticket
     pub per_ticket_fees_percentage: String,
+    /// The informal formatted price for each ticket (incudes currency code)
+    pub bought_formatted_price_per_ticket: String,
     /// The price of each ticket bought (price per ticket = main listing info on vgg website)
+    /// When we say raw we meant raw price extracted from formatted price. Not the actual raw data.
     pub bought_raw_price_per_ticket: String,
     /// Total price paid (pp ticket * quantity bought)
     pub bought_raw_price_total: String,
@@ -58,8 +65,10 @@ pub struct ExtractedMonitorInfo {
     pub section: String,
     pub section_id: String,
     pub available_tickets: String,
+    // Raw price of ticket (e.g. 420.02)
     pub raw_price: String,
-    pub price_per_ticket: String,
+    /// Formatted price per ticket available to user (e.g. £420)
+    pub formatted_price_per_ticket: String,
     pub listing_currency_code: String,
     pub buyer_currency_code: String,
     pub face_value: String,
@@ -86,15 +95,15 @@ pub struct Grid {
 #[derive(Debug, Default, Deserialize)]
 pub struct GridItem {
     #[serde(rename = "listingId")]
-    pub listing_id: Option<u64>,
+    pub listing_id: Option<i64>,
     #[serde(rename = "eventId")]
-    pub event_id: Option<u64>,
+    pub event_id: Option<i64>,
     #[serde(rename = "section")]
     pub section: Option<String>,
     #[serde(rename = "sectionId")]
-    pub section_id: Option<u64>,
+    pub section_id: Option<i64>,
     #[serde(rename = "availableTickets")]
-    pub available_tickets: Option<u64>,
+    pub available_tickets: Option<i64>,
     #[serde(rename = "rawPrice")]
     pub raw_price: Option<f64>,
     #[serde(rename = "price")]

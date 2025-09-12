@@ -39,7 +39,7 @@ pub fn build_random_wreq_client(proxy_url: Option<&str>) -> Result<WreqClientPro
 }
 
 
-#[cfg(test)]
+#[cfg(all(test, not(any(feature = "integration-test", feature = "integration-test-long-running"))))]
 mod tests {
     use super::*;
 

@@ -14,7 +14,7 @@ log = setup_logger("app", LOG_LEVEL)
 
 @app.route("/")
 def home():
-    return "Kameleo Runner is alive"
+    return "Browser MS is alive"
 
 for view in get_api_views():
     method_view, view_url, view_name = view

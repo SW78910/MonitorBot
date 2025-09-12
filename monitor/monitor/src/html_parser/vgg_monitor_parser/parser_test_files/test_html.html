@@ -1,107 +1,223 @@
 <!DOCTYPE html>
 <html lang="en-GB">
-    <head>
-        <meta charset="utf-8" />
-        <title>fixture</title>
-        <style>/* noise we don't care about */</style>
-        <script>/* more noise */</script>
-    </head>
-    <body>
-        <div id="app"></div>
-        <div id="modal-root"></div>
+  <head>
+    <meta charset="utf-8" />
+    <title>fixture</title>
+    <style>/* noise we don't care about */</style>
+    <script>/* more noise */</script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="modal-root"></div>
 
-        <!-- Irrelevant script to simulate the real page -->
-        <script id="page-content" type="application/json">
-        [{"Id":"abc","Title":null,"Body":"ignore me"}]
-        </script>
+    <!-- Irrelevant script to simulate the real page -->
+    <script id="page-content" type="application/json">
+      [{"Id":"abc","Title":null,"Body":"ignore me"}]
+    </script>
 
-        <!-- This is what the extractor reads -->
-        <script id="index-data" type="application/json">
-        {
-            "appName": "viagogo-event",
-            "grid": {
-            "items": [
-                {
-                "listingId": 1,
-                "eventId": 10,
-                "section": "A1",
-                "sectionId": 101,
-                "availableTickets": 2,
-                "rawPrice": 101.0,
-                "price": "£101",
-                "listingCurrencyCode": "GBP",
-                "buyerCurrencyCode": "GBP",
-                "faceValue": 50.0,
-                "faceValueCurrencyCode": "GBP",
-                "createdDateTime": "2025-01-01T00:00:01Z",
-                "formattedActiveSince": "just now"
-                },
-                {
-                "listingId": 2,
-                "eventId": 11,
-                "section": "A2",
-                "sectionId": 102,
-                "availableTickets": 2,
-                "rawPrice": 102.0,
-                "price": "£102",
-                "listingCurrencyCode": "GBP",
-                "buyerCurrencyCode": "GBP",
-                "faceValue": 51.0,
-                "faceValueCurrencyCode": "GBP",
-                "createdDateTime": "2025-01-01T00:00:02Z",
-                "formattedActiveSince": "just now"
-                },
-                {
-                "listingId": 3,
-                "eventId": 12,
-                "section": "A3",
-                "sectionId": 103,
-                "availableTickets": 2,
-                "rawPrice": 103.0,
-                "price": "£103",
-                "listingCurrencyCode": "GBP",
-                "buyerCurrencyCode": "GBP",
-                "faceValue": 52.0,
-                "faceValueCurrencyCode": "GBP",
-                "createdDateTime": "2025-01-01T00:00:03Z",
-                "formattedActiveSince": "just now"
-                },
-                {
-                "listingId": 4,
-                "eventId": 13,
-                "section": "A4",
-                "sectionId": 104,
-                "availableTickets": 2,
-                "rawPrice": 104.0,
-                "price": "£104",
-                "listingCurrencyCode": "GBP",
-                "buyerCurrencyCode": "GBP",
-                "faceValue": 53.0,
-                "faceValueCurrencyCode": "GBP",
-                "createdDateTime": "2025-01-01T00:00:04Z",
-                "formattedActiveSince": "just now"
-                },
-                {
-                "listingId": 5,
-                "eventId": 14,
-                "section": "A5",
-                "sectionId": 105,
-                "availableTickets": 2,
-                "rawPrice": 105.0,
-                "price": "£105",
-                "listingCurrencyCode": "GBP",
-                "buyerCurrencyCode": "GBP",
-                "faceValue": 54.0,
-                "faceValueCurrencyCode": "GBP",
-                "createdDateTime": "2025-01-01T00:00:05Z",
-                "formattedActiveSince": "just now"
-                }
-            ]
-            }
-        }
-        </script>
+    <!-- This is what the extractor reads -->
+    <script id="index-data" type="application/json">
+{
+  "appName": "viagogo-event",
+  "grid": {
+    "items": [
+      {
+        "id": 10275037041,
+        "eventId": 155368481,
+        "section": "Upper Tier",
+        "sectionId": 57042,
+        "sectionMapName": "Upper Tier",
+        "sectionType": 3,
+        "row": "",
+        "hasSeatDetails": false,
+        "hasSeatDetailsUS": false,
+        "availableTickets": 2,
+        "listingPreviewPriceAndFeeDisclosure": { "hasValue": false },
+        "gridListingPriceAndFeeDisclosure": { "hasValue": false },
+        "isAllInGridListingPriceAndFeeDisclosure": false,
+        "showRecentlySold": false,
+        "showPartnershipLogo": false,
+        "showClearView": true,
+        "availableQuantities": [2],
+        "ticketClass": 301,
+        "ticketClassName": "Upper Tier",
+        "maxQuantity": 2,
+        "hasListingNotes": true,
+        "listingNotes": [
+          {
+            "listingNoteId": 124,
+            "listingNoteContentId": 1809869,
+            "formattedListingNoteContent": "Under 16s accompanied by an adult",
+            "listingNoteTypeId": 2,
+            "showToBuyer": true,
+            "hideInMock": false,
+            "siteAddedListingNote": false,
+            "aisleListingNoteWithSplit": false,
+            "listingNoteDescriptionContentId": 1809870,
+            "formattedListingNoteDescription": "Children under 16 must be accompanied by an adult to the event"
+          },
+          {
+            "listingNoteId": -1,
+            "listingNoteContentId": 3338094,
+            "formattedListingNoteContent": "Clear view",
+            "listingNoteTypeId": 3,
+            "showToBuyer": true,
+            "hideInMock": false,
+            "siteAddedListingNote": false,
+            "aisleListingNoteWithSplit": false,
+            "listingNoteDescriptionContentId": 3338095,
+            "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+          }
+        ],
+        "rowId": 399870,
+        "isUsersListing": false,
+        "isPreUploaded": false,
+        "rowContent": "Row",
+        "isSpeculativeRow": true,
+        "rawPrice": 420.02,
+        "price": "£420",
+        "strikeThroughPrice": "£604",
+        "ticketTypeId": 10,
+        "ticketTypeName": "Mobile Transfer ticket",
+        "ticketTypeGroupId": 3,
+        "listingTypeId": 1,
+        "listingCurrencyCode": "EUR",
+        "buyerCurrencyCode": "GBP",
+        "faceValue": 120.0000,
+        "faceValueCurrencyCode": "EUR",
+        "vfsUrl": "",
+        "formattedActiveSince": "yesterday",
+        "isSeatedTogether": true,
+        "showVfsInListing": false,
+        "hideSeatAndRowInfo": true,
+        "aipHash": "HQpSSo9hPH%2fQ%2fsmJfdFQrVorSntzf000I7iFstonD%2b0%3d",
+        "isMLBVerified": false,
+        "ticketsRemainingMessage": {
+          "message": "2 tickets remaining",
+          "qualifier": "in this listing",
+          "hasValue": true,
+          "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+        },
+        "createdDateTime": "2025-09-10T15:13:56.3070000Z",
+        "showCheapestTag": true,
+        "showBestDealTag": false,
+        "showBestViewTag": false,
+        "isMostAffordable": false,
+        "isSponsored": false,
+        "isCheapestListing": true,
+        "isFavorite": false,
+        "aggregateFavorites": 0,
+        "listingId": 10275037041,
+        "canBeRelisted": false,
+        "listingImpressionId": "3F677807-42D1-4CA5-A220-44667FD4375F",
+        "isBetterValueListing": false
+      },
+      {
+        "id": 10085226853,
+        "eventId": 155368481,
+        "section": "531",
+        "sectionId": 98541,
+        "sectionMapName": "531",
+        "sectionType": 1,
+        "row": "22",
+        "seat": "151_152",
+        "seatFromInternal": "151",
+        "hasSeatDetails": false,
+        "hasSeatDetailsUS": false,
+        "availableTickets": 2,
+        "listingPreviewPriceAndFeeDisclosure": { "hasValue": false },
+        "gridListingPriceAndFeeDisclosure": { "hasValue": false },
+        "isAllInGridListingPriceAndFeeDisclosure": false,
+        "inventoryListingScore": {
+          "discount": "-0.01597132779275605",
+          "starRating": 3,
+          "dealScore": "6.181957139230965",
+          "seatQualityScore": "0.6634182412"
+        },
+        "showRecentlySold": false,
+        "showPartnershipLogo": false,
+        "showClearView": true,
+        "availableQuantities": [2],
+        "ticketClass": 301,
+        "ticketClassName": "Upper Tier",
+        "maxQuantity": 2,
+        "hasListingNotes": true,
+        "listingNotes": [
+          {
+            "listingNoteId": 106,
+            "listingNoteContentId": 1683691,
+            "formattedListingNoteContent": "Under 15s accompanied by an adult",
+            "listingNoteTypeId": 2,
+            "showToBuyer": true,
+            "hideInMock": false,
+            "siteAddedListingNote": false,
+            "aisleListingNoteWithSplit": false,
+            "listingNoteDescriptionContentId": 1683692,
+            "formattedListingNoteDescription": "Children under 15 must be accompanied by an adult aged 18 or over."
+          },
+          {
+            "listingNoteId": 0,
+            "listingNoteContentId": 1036421,
+            "formattedListingNoteContent": "Limited or restricted view",
+            "listingNoteTypeId": 1,
+            "showToBuyer": true,
+            "hideInMock": false,
+            "siteAddedListingNote": false,
+            "aisleListingNoteWithSplit": false,
+            "listingNoteDescriptionContentId": 1277345,
+            "formattedListingNoteDescription": "Limited or restricted view tickets may have a limited view of the pitch, stage or field (as defined by the venue). A great way of saving money as tickets in this category are typically cheaper!"
+          }
+        ],
+        "rowId": 3127736,
+        "isUsersListing": false,
+        "isPreUploaded": false,
+        "rowContent": "Row",
+        "isSpeculativeRow": false,
+        "rawPrice": 431.72,
+        "price": "£432",
+        "strikeThroughPrice": "£546",
+        "ticketTypeId": 10,
+        "ticketTypeName": "Mobile Transfer ticket",
+        "ticketTypeGroupId": 3,
+        "listingTypeId": 1,
+        "listingCurrencyCode": "GBP",
+        "buyerCurrencyCode": "GBP",
+        "faceValue": 88.0000,
+        "faceValueCurrencyCode": "GBP",
+        "vfsUrl": "https://img.vggcdn.net/img/vfsnew/2d/468/1636220.jpg?v=1&im=Resize=(500,271)",
+        "formattedActiveSince": "24 days ago",
+        "formattedDealScore": "6.2",
+        "isSeatedTogether": true,
+        "showVfsInListing": false,
+        "hideSeatAndRowInfo": false,
+        "aipHash": "12%2bjFDZoUPoL8IBHxEcMnPQFLEsR66%2fGku4O4%2fk6nQQ%3d",
+        "isMLBVerified": false,
+        "ticketsRemainingMessage": {
+          "message": "2 tickets remaining",
+          "qualifier": "in this listing",
+          "hasValue": true,
+          "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+        },
+        "createdDateTime": "2025-08-19T09:10:41.8400000Z",
+        "showCheapestTag": false,
+        "showBestDealTag": false,
+        "showBestViewTag": false,
+        "isMostAffordable": false,
+        "isSponsored": false,
+        "isCheapestListing": false,
+        "isFavorite": false,
+        "aggregateFavorites": 0,
+        "listingId": 10085226853,
+        "canBeRelisted": false,
+        "listingImpressionId": "05341E7A-926F-4C41-8059-ED6F7F51EAD3",
+        "isBetterValueListing": false
+      }
+    ]
+  }
+}
+    </script>
 
-        <!-- Another irrelevant script to mimic the page -->
-        <script id="changes-data" type="application/json">{"ignore": true}</script>
-    </body>
+    <!-- Another irrelevant script to mimic the page -->
+    <script id="changes-data" type="application/json">{"ignore": true}</script>
+  </body>
 </html>

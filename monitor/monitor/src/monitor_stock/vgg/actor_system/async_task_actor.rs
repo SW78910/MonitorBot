@@ -5,7 +5,7 @@ use crate::monitor_stock::vgg::core_logic::{
 use crate::cpu_traits::trait_definitions::ExtractMonitorInfoVgg;
 use crate::io_traits::trait_definitions::{
     CacheVggAccount, DeleteVggAccount, GetRedisConnection, 
-    GetVggAccount, SendMonitorRequest, SendVggCheckoutPost
+    GetVggAccount, SendMonitorRequest, SendPythonMsRequest
 };
 use crate::monitor_stock::vgg::core_logic::monitor_tracker_cache::{
     bump_proxy_tracker, get_current_proxy_number
@@ -48,7 +48,7 @@ where
        + CacheVggAccount
        + GetVggAccount
        + DeleteVggAccount
-       + SendVggCheckoutPost,
+       + SendPythonMsRequest,
     Y: GetConfigVariable,
     Z: ExtractMonitorInfoVgg,
 {

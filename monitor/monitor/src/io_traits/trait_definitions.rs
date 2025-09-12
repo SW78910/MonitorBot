@@ -4,9 +4,6 @@ use kernel::accounts::VggAccount;
 use kernel::endpoints::{
     VggCheckoutBody
 };
-use kernel::extracted_info::{
-    ExtractedMonitorInfo
-};
 use redis::aio::ConnectionManager;
 use crate::io_traits::redis::utils::RedisEntityType;
 use wreq::Client;
@@ -28,10 +25,11 @@ pub trait SendMonitorRequest {
 }
 
 /// POST /v1/vgg/checkout/post
-pub trait SendVggCheckoutPost {
-    fn send_vgg_checkout_post(
+pub trait SendPythonMsRequest {
+    fn send_python_ms_request(
         base_url: &str,
-        body: &VggCheckoutBody,
+        endpoint_url: Option<&str>,
+        body: Option<&VggCheckoutBody>,
     ) -> impl Future<Output = Result<String, NanoServiceError>> + Send;
 }
 

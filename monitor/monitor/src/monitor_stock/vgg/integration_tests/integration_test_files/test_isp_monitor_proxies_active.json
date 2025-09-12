@@ -1,4 +1,0 @@
-{
-    "monitor_proxy_1": "http://user:pass@203.0.113.10:8000",
-    "monitor_proxy_2": "http://user:pass@203.0.113.11:8000"
-}

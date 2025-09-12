@@ -1,7 +1,7 @@
 use crate::cpu_traits::trait_definitions::ExtractMonitorInfoVgg;
 use crate::io_traits::trait_definitions::{
     CacheVggAccount, DeleteVggAccount, GetRedisConnection, 
-    GetVggAccount, SendMonitorRequest, SendVggCheckoutPost
+    GetVggAccount, SendMonitorRequest, SendPythonMsRequest
 };
 use crate::monitor_stock::vgg::actor_system::async_task_actor::vgg_monitor_task_actor;
 use kernel::{
@@ -22,7 +22,7 @@ use rand::Rng as _;
 /// This sets up all our tokio monitor tasks for polling.
 pub async fn spawn_and_detach<X, Y, Z>() -> Result<(), NanoServiceError>
 where
-    X: SendMonitorRequest + GetRedisConnection + CacheVggAccount + GetVggAccount + DeleteVggAccount + SendVggCheckoutPost + 'static,
+    X: SendMonitorRequest + GetRedisConnection + CacheVggAccount + GetVggAccount + DeleteVggAccount + SendPythonMsRequest + 'static,
     Y: GetConfigVariable + 'static,
     Z: ExtractMonitorInfoVgg + 'static,
 {

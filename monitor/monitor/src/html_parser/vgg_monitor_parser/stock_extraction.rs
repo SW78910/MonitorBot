@@ -1,8 +1,5 @@
+use kernel::extracted_info::{ExtractedMonitorInfo, IndexData};
 use kernel::utils::errors::{NanoServiceError, NanoServiceErrorStatus};
-use kernel::extracted_info::{
-    ExtractedMonitorInfo,
-    IndexData
-};
 use serde_json;
 
 
@@ -15,7 +12,7 @@ pub fn extract_first_four_from_index_json(
             format!("Failed to parse index-data JSON - {}", e.to_string()),
             NanoServiceErrorStatus::BadRequest,
         )
-    })?; // :contentReference[oaicite:4]{index=4}
+    })?;
 
     let mut out = Vec::new();
 
@@ -27,7 +24,7 @@ pub fn extract_first_four_from_index_json(
             section_id: opt_num_to_string(item.section_id),
             available_tickets: opt_num_to_string(item.available_tickets),
             raw_price: opt_float_to_string(item.raw_price),
-            price_per_ticket: item.price.clone().unwrap_or_default(),
+            formatted_price_per_ticket: item.price.clone().unwrap_or_default(),
             listing_currency_code: item.listing_currency_code.clone().unwrap_or_default(),
             buyer_currency_code: item.buyer_currency_code.clone().unwrap_or_default(),
             face_value: opt_float_to_string(item.face_value),
@@ -40,81 +37,124 @@ pub fn extract_first_four_from_index_json(
     Ok(out)
 }
 
-/// Helper to convert from number to string.
+
+/// HTML → extract `#index-data` JSON → map first four listings.
+pub fn extract_first_four_from_html(html: &str) -> Result<Vec<ExtractedMonitorInfo>, NanoServiceError> {
+    // Use the shared HTML extractor (single source of truth for locating the JSON blob).
+    let raw_json =
+        crate::html_parser::vgg_monitor_parser::html_extraction::extract_index_data_json(html)?;
+    extract_first_four_from_index_json(&raw_json)
+}
+
+
+// ---------- helpers ----------
+
 fn opt_num_to_string<T: ToString>(n: Option<T>) -> String {
     n.map(|x| x.to_string()).unwrap_or_default()
 }
 
-/// Helper to convert from float to string.
 fn opt_float_to_string(f: Option<f64>) -> String {
-    f.map(|x| {
-        x.to_string()
-    })
-    .unwrap_or_default()
+    f.map(|x| x.to_string()).unwrap_or_default()
 }
 
 
+// ---------- tests (HTML-only) ----------
 
-#[cfg(test)]
+#[cfg(all(test, not(any(feature = "integration-test", feature = "integration-test-long-running"))))]
 mod tests {
     use super::*;
 
-    // Two JSON fixtures that exercise happy path and "missing fields become empty strings".
-    const JSON_MINIMAL_5: &str = include_str!(concat!(
+    // Canonical happy-path HTML fixture (shared with the HTML extractor tests)
+    const TEST_HTML_HAPPY: &str = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/src/html_parser/vgg_monitor_parser/parser_test_files/index_data_minimal.json"
+        "/src/html_parser/vgg_monitor_parser/parser_test_files/test_html.html"
     ));
 
-    const JSON_MISSING_FIELDS: &str = include_str!(concat!(
+    // Edge - 6 listings -> ensure we cap at 4 and preserve order
+    const TEST_HTML_SIX_ITEMS: &str = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/src/html_parser/vgg_monitor_parser/parser_test_files/index_data_missing_fields.json"
+        "/src/html_parser/vgg_monitor_parser/parser_test_files/test_html_six_items.html"
+    ));
+
+    // Edge - missing optional fields -> ensure we default to empty strings
+    const TEST_HTML_MISSING_FIELDS: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/src/html_parser/vgg_monitor_parser/parser_test_files/test_html_missing_fields.html"
+    ));
+
+    // Edge - malformed JSON inside #index-data -> ensure we bubble a parse error
+    const TEST_HTML_BAD_JSON: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/src/html_parser/vgg_monitor_parser/parser_test_files/test_html_bad_json.html"
     ));
 
     #[test]
-    fn extracts_first_four_and_maps_fields_from_fixture() {
-        let items = extract_first_four_from_index_json(JSON_MINIMAL_5)
-            .expect("JSON should parse and map");
+    fn extracts_first_two_from_realistic_happy_fixture() {
+        let items = extract_first_four_from_html(TEST_HTML_HAPPY)
+            .expect("HTML -> JSON -> map ok");
 
-        // should cap at 4 even though fixture has 5
-        assert_eq!(items.len(), 4, "must only take the first four items");
+        assert!(items.len() >= 2, "expected at least two items in happy fixture");
 
-        // spot-check the first item
+        // First item (Upper Tier) — values mirror the real snippet
         let a = &items[0];
-        assert_eq!(a.listing_id, "1");
-        assert_eq!(a.event_id, "10");
-        assert_eq!(a.section, "A1");
-        assert_eq!(a.section_id, "101");
+        assert_eq!(a.listing_id, "10275037041");
+        assert_eq!(a.event_id, "155368481");
+        assert_eq!(a.section, "Upper Tier");
+        assert_eq!(a.section_id, "57042");
         assert_eq!(a.available_tickets, "2");
-        assert_eq!(a.raw_price, "101");
-        assert_eq!(a.price_per_ticket, "£101");
-        assert_eq!(a.listing_currency_code, "GBP");
+        assert_eq!(a.raw_price, "420.02");
+        assert_eq!(a.formatted_price_per_ticket, "£420");
+        assert_eq!(a.listing_currency_code, "EUR");
         assert_eq!(a.buyer_currency_code, "GBP");
-        assert_eq!(a.face_value, "50");
-        assert_eq!(a.face_value_currency_code, "GBP");
+        assert_eq!(a.face_value, "120");
+        assert_eq!(a.face_value_currency_code, "EUR");
+        assert_eq!(a.formatted_active_since, "yesterday");
         assert!(!a.created_date_time.is_empty());
-        assert!(!a.formatted_active_since.is_empty());
 
-        // and the fourth (ensures ordering preserved)
-        let d = &items[3];
-        assert_eq!(d.listing_id, "4");
-        assert_eq!(d.price_per_ticket, "£104");
+        // Second item (section 531)
+        let b = &items[1];
+        assert_eq!(b.listing_id, "10085226853");
+        assert_eq!(b.event_id, "155368481");
+        assert_eq!(b.section, "531");
+        assert_eq!(b.section_id, "98541");
+        assert_eq!(b.available_tickets, "2");
+        assert_eq!(b.raw_price, "431.72");
+        assert_eq!(b.formatted_price_per_ticket, "£432");
+        assert_eq!(b.listing_currency_code, "GBP");
+        assert_eq!(b.buyer_currency_code, "GBP");
+        assert_eq!(b.face_value, "88");
+        assert!(!b.created_date_time.is_empty());
+        assert!(!b.formatted_active_since.is_empty());
     }
 
     #[test]
-    fn missing_optional_fields_become_empty_strings() {
-        let items = extract_first_four_from_index_json(JSON_MISSING_FIELDS)
-            .expect("JSON should parse");
+    fn caps_at_four_items_and_preserves_order() {
+        let items = extract_first_four_from_html(TEST_HTML_SIX_ITEMS)
+            .expect("should parse six-item HTML");
+
+        assert_eq!(items.len(), 4, "must only take the first four items");
+        assert_eq!(items[0].listing_id, "11");
+        assert_eq!(items[1].listing_id, "12");
+        assert_eq!(items[2].listing_id, "13");
+        assert_eq!(items[3].listing_id, "14");
+    }
+
+    #[test]
+    fn missing_optional_fields_become_empty_strings_html() {
+        let items = extract_first_four_from_html(TEST_HTML_MISSING_FIELDS)
+            .expect("should parse missing-fields HTML");
+
         assert_eq!(items.len(), 2);
 
+        // Item 0: only IDs present, rest default to empty strings
         let a = &items[0];
         assert_eq!(a.listing_id, "1");
         assert_eq!(a.event_id, "10");
-        // everything else should default to empty string
         assert_eq!(a.section, "");
         assert_eq!(a.section_id, "");
         assert_eq!(a.available_tickets, "");
         assert_eq!(a.raw_price, "");
-        assert_eq!(a.price_per_ticket, "");
+        assert_eq!(a.formatted_price_per_ticket, "");
         assert_eq!(a.listing_currency_code, "");
         assert_eq!(a.buyer_currency_code, "");
         assert_eq!(a.face_value, "");
@@ -122,21 +162,21 @@ mod tests {
         assert_eq!(a.created_date_time, "");
         assert_eq!(a.formatted_active_since, "");
 
+        // Item 1: a couple of fields set
         let b = &items[1];
-        // second item has a couple of fields set; ensure they come through
         assert_eq!(b.listing_id, "2");
         assert_eq!(b.event_id, "20");
         assert_eq!(b.section, "B1");
-        assert_eq!(b.price_per_ticket, "£200");
+        assert_eq!(b.formatted_price_per_ticket, "£200");
     }
 
     #[test]
-    fn invalid_json_reports_parse_error() {
-        let bad = "{this is not valid json}";
-        let err = extract_first_four_from_index_json(bad).unwrap_err();
+    fn bad_json_inside_index_data_propagates_parse_error() {
+        let err = extract_first_four_from_html(TEST_HTML_BAD_JSON).unwrap_err();
+        let msg = err.to_string();
         assert!(
-            err.to_string().contains("Failed to parse index-data JSON"),
-            "should return a friendly parse error"
+            msg.contains("Failed to parse index-data JSON"),
+            "unexpected error message: {msg}"
         );
     }
 }

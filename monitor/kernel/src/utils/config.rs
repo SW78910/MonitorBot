@@ -39,6 +39,8 @@ impl GetConfigVariable for EnvConfig {
 /// Defines a static config (useful for testing). We can run the by the following:
 ///
 /// ```
+/// use kernel::define_static_config;
+/// 
 /// define_static_config!(
 ///     TestConfig,
 ///     "one" => "1",

@@ -48,7 +48,7 @@ pub fn extract_index_data_json(html: &str) -> Result<String, NanoServiceError> {
 }
 
 
-#[cfg(test)]
+#[cfg(all(test, not(any(feature = "integration-test", feature = "integration-test-long-running"))))]
 mod tests {
     use super::*;
     use serde_json::Value;

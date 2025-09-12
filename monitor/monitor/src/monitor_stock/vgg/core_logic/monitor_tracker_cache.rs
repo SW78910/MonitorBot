@@ -35,7 +35,7 @@ pub fn get_current_proxy_number() -> u32 {
 }
 
 
-#[cfg(test)]
+#[cfg(all(test, not(any(feature = "integration-test", feature = "integration-test-long-running"))))]
 mod tests {
     use super::*;
     use std::sync::{Mutex, OnceLock};

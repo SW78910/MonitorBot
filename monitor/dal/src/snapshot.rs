@@ -138,7 +138,7 @@ pub fn get_monitor_proxies_index<X: GetConfigVariable>() -> Result<&'static Vec<
 }
 
 
-#[cfg(test)]
+#[cfg(all(test, not(any(feature = "integration-test", feature = "integration-test-long-running"))))]
 mod tests {
     use super::*;
     use kernel::define_static_config;

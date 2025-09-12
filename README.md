@@ -248,8 +248,9 @@ Logging levels are now set via `LOG_LEVEL` (for running the app) and `TEST_LOG_L
 # Redis connection URL
 REDIS_URL=redis://localhost:6379
 
-# Base URL for the Python microservice handling VGG checkouts
-PYTHON_MS_BASE_URL=http://localhost:5004
+# Base URL for the Python microservice handling VGG checkouts 
+# This should have a trailing slash
+PYTHON_MS_BASE_URL=http://localhost:5004/
 
 # Number of retries for VGG checkout attempts (integer, e.g. 2)
 VGG_CHECKOUT_RETRIES=2
@@ -283,9 +284,22 @@ VGG_WREQ_ERROR_THRESHOLD=5
 
 # Logging level for run script (e.g., info, debug, trace)
 LOG_LEVEL=info
+```
 
-# Logging level for test script (usually trace for detailed output)
-TEST_LOG_LEVEL=trace
+Then for integration testing we need further env variables. For basic integration tests we want the below `.env` file.
+
+```
+INTEGRATION_TEST_PROXY_URL="<real proxy url>" 
+INTEGRATION_TEST_EVENT_URL="real event url>" 
+```
+
+And for long running integration tests we'll want the below.
+
+```
+INTEGRATION_TEST_PROXY_URL="<real proxy url>" 
+INTEGRATION_TEST_EVENT_URL="real event url>" 
+INTEGRATION_TEST_POLL_INTERVAL_SECS=5 
+INTEGRATION_TEST_DURATION_MINS=2 
 ```
 
 ### Running Unittests and the Server
