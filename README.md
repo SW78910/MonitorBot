@@ -241,10 +241,10 @@ pub struct CalculatedComission {
 ### Proxy Notes
 So we don't need as many proxies as events to monitor. We use a round robin algo in our `spawn_monitor_tasks.rs` file to randomnly allocate proxies to the amount of events we need to monitor. We allow monitor requests to fail up to a threshold, then rotate the proxy at that point. If there are no new proxies to rotate to we end that task/monitor.
 
-If we need test ISPs for anything, the best place to look at is the`./browser_microservice/scripts/python_scripts/tmp_script_files/profile_proxies.txt` file. Or the `./browser_microservice/tests/integration_tests/test_isps.txt`. 
+If we need test ISPs for anything, the best place to look at is the`./browser_microservice/scripts/python_scripts/tmp_script_files/profile_proxies.txt` file. Or the `./browser_microservice/tests/integration_tests/test_isps.txt`. Of course the proxies in the `profile_proxies.txt` file will be used to create actual profiles, but that can be cleaned pretty easily.
 
 ### Proxy Spec
-TODO
+In `./files/active` we of course store our proxies. This is both the monitor proxies within `./isp_monitor_proxes_active` and `isp_proxile_proxies_active.txt`. The main thing is that these need to be in full URL form. It's acceptable to call the python MS with a shorthand version of a proxy e.g. `82.26.15.218:6535:B1WgTh4RlM:z4ZXdqMXJh` because the proxy parsing logic will parse that into a Kameleo `ProxyChoice` object. However, this doesn't work with the monitor proxies. wreq expects a full **http** url such as `http://B1WgTh4RlM:z4ZXdqMXJh@82.26.9.254:7892`. https doesn't work.
 
 ### Docker
 You must have docker installed on your machine. And you must spin up the necessary containers via `docker compose up -d`.
@@ -318,7 +318,7 @@ And for long running integration tests we'll want the below.
 ```
 INTEGRATION_TEST_PROXY_URL="<real proxy url>" 
 INTEGRATION_TEST_EVENT_URL="real event url>"
-INTEGRATION_TEST_TARGET_URL_2="real event url 2"
+INTEGRATION_TEST_EVENT_URL_2="real event url 2"
 INTEGRATION_TEST_PROXY_URL_2="real proxy url 2"
 INTEGRATION_TEST_POLL_INTERVAL_SECS=5 
 INTEGRATION_TEST_DURATION_MINS=2 

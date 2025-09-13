@@ -1,12 +1,15 @@
 #![cfg(all(test, any(feature = "integration-test", feature = "integration-test-long-running")))]
 use kernel::events::VggEvent;
 use kernel::utils::config::{EnvConfig, GetConfigVariable};
+use kernel::utils::errors::NanoServiceError;
+use kernel::extracted_info::ExtractedMonitorInfo;
 
 use crate::cpu_traits::trait_definitions::{CpuDescriptor, ExtractMonitorInfoVgg};
 use crate::io_traits::trait_definitions::{IoDescriptor, SendMonitorRequest};
 use crate::monitor_stock::vgg::core_logic::monitor_task_logic::assert_monitor_res_validity;
 use crate::monitor_stock::vgg::core_logic::utils::build_random_wreq_client;
 use crate::logging::init_test_logging;
+
 
 
 // -------- helpers --------
@@ -71,7 +74,7 @@ async fn send_monitor_request_long_running_two_targets() {
     let url1 = base_event().url;
 
     // Optional second target + proxy (falls back to proxy1)
-    let url2 = std::env::var("INTEGRATION_TEST_TARGET_URL_2").ok();
+    let url2 = std::env::var("INTEGRATION_TEST_EVENT_URL_2").ok();
     let wreq2 = url2.as_ref().map(|_| {
         let proxy2 = std::env::var("INTEGRATION_TEST_PROXY_URL_2").unwrap_or_else(|_| proxy1.clone());
         build_random_wreq_client(Some(&proxy2)).expect("wreq2 client")
@@ -90,7 +93,7 @@ async fn send_monitor_request_long_running_two_targets() {
         tracing::debug!("Running long integration test - sending monitor pings now");
 
         // Result handler (updates counters)
-        let mut handle = |name: &str, res, successes: &mut u32, parses: &mut u32| {
+        let mut handle = |name: &str, res: Result<String, NanoServiceError>, successes: &mut u32, parses: &mut u32| {
             match res {
                 Ok(html) => {
                     if html.is_empty() {

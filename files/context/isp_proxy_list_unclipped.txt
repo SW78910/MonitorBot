@@ -1,0 +1,24 @@
+# Oxylab ISPs
+## GB
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8004
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8005
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8006
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8007
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8008
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8009
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8010
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8011
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8012
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8013
+
+## US
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8001
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8002
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8003
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8014
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8015
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8016
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8017
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8018
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8019
+https://user-sh123_gtIRo:OxyMonitor123+@isp.oxylabs.io:8020
