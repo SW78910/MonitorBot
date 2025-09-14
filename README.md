@@ -105,8 +105,8 @@ On MacOS you can do the below instead -
 1. `cd /Applications/Kameleo.app/Contents/Resources/CLI/`
 2. `./Kameleo.CLI email=<YOUR_EMAIL> password=<YOUR_PASSWORD>`
 
-#### Server and Integration Tests
-To start the server please from `./browser_microservice` run `python3 src/app.py`.
+#### Server Dev and Integration Tests
+To start the server in development please from `./browser_microservice` run `python3 src/app.py`.
 
 Then to run full integration tests please from the same location run `sh scripts/bash_scripts/run_integration_tests.sh`. Note, when running the checkout scripts we don't do the full checkout unless PRODUCTION=TRUE.
 
@@ -144,6 +144,9 @@ Listing all profiles -
 And checking a profile's status -
 
 `python3 scripts/python_scripts/kameleo_utils.py get_profile_status --profile-id <id>`
+
+### Server Production
+To start the server in production please from `./browser_microservice` run `gunicorn -c gunicorn.conf.py "src.app:app"`.
 
 ## Rust Monitor
 ### Input Event Data
