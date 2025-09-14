@@ -1,0 +1,12 @@
+{
+    "events": [
+        {
+            "url": "https://vgg.example.com/events/12345",
+            "ticket_quantity": 2,
+            "hit_price_threshold": 150,
+            "sections_to_avoid": ["101", "102", "305"],
+            "per_ticket_tax_percentage": 40,
+            "per_ticket_fee_percentage": 8
+        }
+    ]
+}

@@ -40,6 +40,32 @@ class KameleoProfileService:
             fps = self.client.fingerprint.search_fingerprints(**config_dict)
             return fps
 
+            # config_dict_1 = {}
+            # config_dict_2 = {}
+
+            # for key, value in config_dict.items():
+            #     if isinstance(value, list): 
+            #         if len(value) == 1:
+            #             config_dict_1[key] = value[0]
+            #             config_dict_2[key] = value[0]
+
+            #         elif len(value) == 2:
+            #             config_dict_1[key] = value[0]
+            #             config_dict_2[key] = value[1]
+                    
+            #         else:
+            #             config_dict_1[key] = random.choice(value)
+            #             config_dict_2[key] = random.choice(value)
+            
+            # print(config_dict_1)
+            # print(config_dict_2)
+
+            # fps_1 = self.client.fingerprint.search_fingerprints(**config_dict_1)
+            # fps_2 = self.client.fingerprint.search_fingerprints(**config_dict_2)
+
+            # joined = fps_1[:15] + fps_2[:15]
+            # return random.shuffle(joined)
+
         except Exception as e:
             self.client_status.current_status = ClientState.FAILURE
             self.client_status.action = "searching fingerprints"
@@ -143,7 +169,7 @@ class KameleoProfileService:
             new_fps = self.search_fingerprints()
             if not new_fps:
                 break
-            fingerprints.extend(new_fps[:10])  # Take first 10 (newest versions first)
+            fingerprints.extend(new_fps)  
 
         if len(fingerprints) < num_needed:
             raise BrowserClientError(f"Could not fetch enough fingerprints. Got {len(fingerprints)}, needed {num_needed}")
