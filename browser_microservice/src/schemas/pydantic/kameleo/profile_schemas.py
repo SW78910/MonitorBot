@@ -7,7 +7,7 @@ from pathlib import Path
 from kameleo.local_api_client.models import ProxyChoice
 
 
-class CreateProfileSchema(BaseModel):
+class KameleoKameleoCreateProfileSchema(BaseModel):
     """
     Exhaustive profile-creation payload, mapped to Kameleo CreateProfileRequest.
     export_path_dir is the directory to export these profiles too.
@@ -22,19 +22,19 @@ class CreateProfileSchema(BaseModel):
     def validate_proxy(cls, v):
         return parse_proxy_to_choice(v)
 
-class CreateBatchProfilesSchema(BaseModel):
+class KameleoCreateBatchProfilesSchema(BaseModel):
     """
     The schema to create batch profiles.
     """
-    profiles_to_create: List[CreateProfileSchema] = Field(min_length=1)
+    profiles_to_create: List[KameleoCreateProfileSchema] = Field(min_length=1)
 
-class DeleteBatchProfilesSchema(BaseModel):
+class KameleoDeleteBatchProfilesSchema(BaseModel):
     """
     The schema to delete a batch of profiles.
     """
     profiles_to_delete: List[uuid.UUID] = Field(min_length=1)
 
-class UpdateProfileProxySchema(BaseModel):
+class KameleoUpdateProfileProxySchema(BaseModel):
     """
     The schema to update the proxy on a profile.
     """
@@ -46,7 +46,7 @@ class UpdateProfileProxySchema(BaseModel):
     def validate_proxy(cls, v):
         return parse_proxy_to_choice(v)
 
-class UpdateBatchProxiesSchema(BaseModel):
+class KameleoUpdateBatchProxiesSchema(BaseModel):
     """
     The schema to udpate many proxies at once.
     """

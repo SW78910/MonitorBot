@@ -7,8 +7,10 @@ class BrowserScriptTypes(Enum):
     """
     Script types you plan to implement in Puppeteer (not implemented here).
     """
-    VGG_LOGIN = "VGG_LOGIN"
-    VGG_CHECKOUT = "VGG_CHECKOUT"
+    KAMELEO_VGG_LOGIN = "KAMELEO_VGG_LOGIN"
+    KAMELEO_VGG_CHECKOUT = "KAMELEO_VGG_CHECKOUT"
+    MULTILOGIN_VGG_LOGIN = "MULTILOGIN_VGG_LOGIN"
+    MULTILOGIN_VGG_LOGIN = "MULTILOGIN_VGG_LOGIN"
 
     @classmethod
     def from_str(cls, value: str) -> "BrowserScriptTypes":

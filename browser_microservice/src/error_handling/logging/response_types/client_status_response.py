@@ -2,6 +2,7 @@ from enum import Enum
 from typing import Dict, Any, Optional
 from src.error_handling.custom_errors.browser_client_error import BrowserClientError
 from src.error_handling.logging.core_logging.logging_config import setup_logger
+from src.schemas.mapping.headless_browser_type import HeadlessBrowserType
 from src.config import LOG_LEVEL
 
 
@@ -44,6 +45,7 @@ class ClientStatusResponse:
 
     def __init__(self) -> None:
         self.current_status: Optional[ClientState] = None
+        self.headless_browser_type = Optional[HeadlessBrowserType] = None
         self.action: Optional[str] = None
         self.profile_uuid: Optional[str] = None
         self.profile_name: Optional[str] = None
@@ -56,6 +58,7 @@ class ClientStatusResponse:
         Wipes self.
         """
         self.current_status = None
+        self.headless_browser_type = None
         self.action = None
         self.profile_uuid = None
         self.profile_name = None
@@ -71,6 +74,7 @@ class ClientStatusResponse:
         """
         if (
             self.current_status is None
+            or self.headless_browser_type is None
             or self.action is None
         ):
             raise BrowserClientError(
@@ -79,6 +83,7 @@ class ClientStatusResponse:
 
         payload: Dict[str, Any] = {
             "current_status": self.current_status.value,
+            "headless_browser_type": self.headless_browser_type,
             "action": self.action,
             "profile_uuid": self.profile_uuid or None, 
             "profile_name": self.profile_name or None,

@@ -10,7 +10,7 @@ from src.config import KAMELEO_HTTP_ENDPOINT, KAMELEO_WS_ENDPOINT, FINGERPRINT_C
 
 from src.error_handling.custom_errors.browser_client_error import BrowserClientError
 from src.error_handling.logging.response_types.client_status_response import ClientStatusResponse, ClientState
-
+from src.schemas.mapping.headless_browser_type import HeadlessBrowserType
 from src.schemas.pydantic.profile_schemas import CreateProfileSchema
 from src.schemas.pydantic.kameleo_config_schemas import FingerprintConfig, SpoofingConfig
 
@@ -68,6 +68,7 @@ class KameleoProfileService:
 
         except Exception as e:
             self.client_status.current_status = ClientState.FAILURE
+            self.client_status.headless_browser_type = HeadlessBrowserType.KAMELEO
             self.client_status.action = "searching fingerprints"
             self.client_status.log_exception(message=f"Failure searching fingerprints - {e}")
             self.client_status.wipe_self()
@@ -123,6 +124,7 @@ class KameleoProfileService:
                 "created_profile": profile_dict
             }
             self.client_status.current_status = ClientState.SUCCESS
+            self.client_status.headless_browser_type = HeadlessBrowserType.KAMELEO
             self.client_status.action = "profile_creation"
             self.client_status.profile_uuid = profile.id
             self.client_status.profile_name = profile.name
@@ -135,6 +137,7 @@ class KameleoProfileService:
 
         except Exception as e:
             self.client_status.current_status = ClientState.FAILURE
+            self.client_status.headless_browser_type = HeadlessBrowserType.KAMELEO
             self.client_status.action = "profile_creation"
             self.client_status.log_exception(
                 message=f"Failed to create profile - {e}",
@@ -196,6 +199,7 @@ class KameleoProfileService:
             resp = self.client.profile.update_profile(profile_uuid, req)
 
             self.client_status.current_status = ClientState.SUCCESS
+            self.client_status.headless_browser_type = HeadlessBrowserType.KAMELEO
             self.client_status.action = "update_profile_proxy"
             self.client_status.profile_uuid = profile_uuid
             self.client_status.profile_name = current.name
@@ -210,6 +214,7 @@ class KameleoProfileService:
             
         except Exception as e:
             self.client_status.current_status = ClientState.FAILURE
+            self.client_status.headless_browser_type = HeadlessBrowserType.KAMELEO
             self.client_status.action = "update_profile_proxy"
             self.client_status.profile_uuid = profile_uuid
             self.client_status.log_exception(f"Failed to update proxy - {e}")
@@ -223,6 +228,7 @@ class KameleoProfileService:
         try:
             status = self.client.profile.get_profile_status(profile_id=profile_uuid)
             self.client_status.current_status = ClientState.SUCCESS
+            self.client_status.headless_browser_type = HeadlessBrowserType.KAMELEO
             self.client_status.action = "get_profile_status"
             self.client_status.profile_uuid = profile_uuid
             self.client_status.log_debug(
@@ -235,6 +241,7 @@ class KameleoProfileService:
 
         except Exception as e:
             self.client_status.current_status = ClientState.FAILURE
+            self.client_status.headless_browser_type = HeadlessBrowserType.KAMELEO
             self.client_status.action = "get_profile_status"
             self.client_status.profile_uuid = profile_uuid
             self.client_status.log_exception(f"Failed to get profile status - {e}")
@@ -248,6 +255,7 @@ class KameleoProfileService:
         try:
             resp = self.client.profile.upgrade_profile_kernel(profile_id=profile_uuid)
             self.client_status.current_status = ClientState.SUCCESS
+            self.client_status.headless_browser_type = HeadlessBrowserType.KAMELEO
             self.client_status.action = "upgrade_profile"
             self.client_status.profile_uuid = profile_uuid
             self.client_status.log_debug("Upgraded profile")
@@ -255,6 +263,7 @@ class KameleoProfileService:
 
         except Exception as e:
             self.client_status.current_status = ClientState.FAILURE
+            self.client_status.headless_browser_type = HeadlessBrowserType.KAMELEO
             self.client_status.action = "upgrade_profile"
             self.client_status.profile_uuid = profile_uuid
             self.client_status.log_exception(f"Failed to upgrade profile - {e}")
@@ -269,6 +278,7 @@ class KameleoProfileService:
             req = ExportProfileRequest(path=path)
             self.client.profile.export_profile(profile_uuid, req)
             self.client_status.current_status = ClientState.SUCCESS
+            self.client_status.headless_browser_type = HeadlessBrowserType.KAMELEO
             self.client_status.action = "export_profile"
             self.client_status.profile_uuid = profile_uuid
             self.client_status.log_debug(
@@ -281,6 +291,7 @@ class KameleoProfileService:
 
         except Exception as e:
             self.client_status.current_status = ClientState.FAILURE
+            self.client_status.headless_browser_type = HeadlessBrowserType.KAMELEO
             self.client_status.action = "export_profile"
             self.client_status.profile_uuid = profile_uuid
             self.client_status.log_exception(
@@ -300,6 +311,7 @@ class KameleoProfileService:
             imported: ProfileResponse = self.client.profile.import_profile(ImportProfileRequest(path=path))
 
             self.client_status.current_status = ClientState.SUCCESS
+            self.client_status.headless_browser_type = HeadlessBrowserType.KAMELEO
             self.client_status.action = "import_profile"
             self.client_status.profile_uuid = getattr(imported, "id", None)
             self.client_status.profile_name = getattr(imported, "name", None)
@@ -314,6 +326,7 @@ class KameleoProfileService:
 
         except Exception as e:
             self.client_status.current_status = ClientState.FAILURE
+            self.client_status.headless_browser_type = HeadlessBrowserType.KAMELEO
             self.client_status.action = "import_profile"
             self.client_status.log_exception(
                 message=f"Failed to import profile - {e}",
@@ -328,6 +341,7 @@ class KameleoProfileService:
         try:
             self.client.profile.delete_profile(profile_id=profile_uuid)
             self.client_status.current_status = ClientState.SUCCESS
+            self.client_status.headless_browser_type = HeadlessBrowserType.KAMELEO
             self.client_status.action = "delete_profile"
             self.client_status.profile_uuid = profile_uuid
             self.client_status.log_debug("Deleted profile")
@@ -335,6 +349,7 @@ class KameleoProfileService:
 
         except Exception as e:
             self.client_status.current_status = ClientState.FAILURE
+            self.client_status.headless_browser_type = HeadlessBrowserType.KAMELEO
             self.client_status.action = "delete_profile"
             self.client_status.profile_uuid = profile_uuid
             self.client_status.log_exception(f"Failed to delete profile - {e}")

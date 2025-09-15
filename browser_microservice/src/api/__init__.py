@@ -11,9 +11,9 @@ def get_profiles_views() -> List[Tuple[Type[MethodView], str, str]]:
     from src.api.profiles.update_batch_profiles_proxy import UpdateBatchProfilesProxyPost
 
     return [
-        (CreateBatchProfilesPost, "/v1/profiles/batch/create/post", "CreateBatchProfilesPost"),
-        (DeleteBatchProfilesPost, "/v1/profiles/batch/delete/post", "DeleteBatchProfilesPost"),
-        (UpdateBatchProfilesProxyPost, "/v1/profiles/batch/update/proxy/post", "UpdateBatchProfilesProxyPost"),
+        (CreateBatchProfilesPost, "/v1/profiles/kameleo/batch/create/post", "CreateBatchProfilesPost"),
+        (DeleteBatchProfilesPost, "/v1/profiles/batch/kameleo/delete/post", "DeleteBatchProfilesPost"),
+        (UpdateBatchProfilesProxyPost, "/v1/profiles/batch/kameleo/update/proxy/post", "UpdateBatchProfilesProxyPost"),
     ]
 
 
@@ -25,8 +25,8 @@ def get_vgg_views() -> List[Tuple[Type[MethodView], str, str]]:
     from src.api.vgg.vgg_login import VGGLoginPost
 
     return [
-        (VGGCheckoutPost, "/v1/vgg/checkout/post", "VGGCheckoutPost"),
-        (VGGLoginPost, "/v1/vgg/login/post", "VGGLoginPost"),
+        (VGGCheckoutPost, "/v1/vgg/kameleo/checkout/post", "VGGCheckoutPost"),
+        (VGGLoginPost, "/v1/vgg/kameleo/login/post", "VGGLoginPost"),
     ]
 
 

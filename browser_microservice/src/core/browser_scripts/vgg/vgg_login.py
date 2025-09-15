@@ -38,8 +38,9 @@ class VggLoginScript:
     chunked typing, gentle mouse movement. No gratuitous long idle waits.
     """
 
-    def __init__(self, page: Page, email: str, password: str, script_uuid: str, profile_uuid: str) -> None:
+    def __init__(self, page: Page, headless_browser_type: str, email: str, password: str, script_uuid: str, profile_uuid: str) -> None:
         self.page = page
+        self.headless_browser_type = headless_browser_type,
         self.email = email
         self.password = password
         self.script_uuid = script_uuid

@@ -73,9 +73,10 @@ class PlaywrightScriptRunner:
         Raising an error is fine because it will be handled by the parent.
         Returns the finished message of the playwright script.
         """ 
-        if script_type == BrowserScriptTypes.VGG_LOGIN:
+        if script_type == BrowserScriptTypes.KAMELEO_VGG_LOGIN:
             script_class = VggLoginScript(
                 page=page,
+                headless_browser_type=script_args["headless_browser_type"],
                 email=script_args["email"],
                 password=script_args["password"],
                 script_uuid=script_args["script_uuid"],
@@ -84,9 +85,10 @@ class PlaywrightScriptRunner:
             result = script_class.run()
             return result
 
-        elif script_type == BrowserScriptTypes.VGG_CHECKOUT:
+        elif script_type == BrowserScriptTypes.KAMELEO_VGG_CHECKOUT:
             script_class = VggCheckoutScript(
                 page=page,
+                headless_browser_type=script_args["headless_browser_type"],
                 script_uuid=script_args["script_uuid"],
                 profile_uuid=script_args["profile_uuid"],
                 email=script_args["email"],

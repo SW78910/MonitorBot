@@ -35,6 +35,7 @@ class VggCheckoutScript:
     def __init__(
         self,
         page: Page,
+        headless_browser_type: str,
         script_uuid: str,
         profile_uuid: str,
         email: str,
@@ -48,6 +49,7 @@ class VggCheckoutScript:
         ticket_quantity: str
     ):
         self.page = page
+        self.headless_browser_type = headless_browser_type,
         self.context = page.context
         self.script_uuid = script_uuid
         self.profile_uuid = profile_uuid

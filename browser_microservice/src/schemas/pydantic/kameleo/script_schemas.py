@@ -26,11 +26,11 @@ class ScriptCommon(BaseModel):
     password: SecretStr
     retries: int = Field(default=0, ge=0)
 
-class VGGLoginBody(ScriptCommon):
+class KameleoVGGLoginBody(ScriptCommon):
     """Inputs for VGG_LOGIN. Either profile_id or profile_tag is required (validated server-side)."""
     pass
 
-class VGGCheckoutBody(ScriptCommon):
+class KameleoVGGCheckoutBody(ScriptCommon):
     """Inputs for VGG_CHECKOUT, including card last-4, cvv and listing info."""
     profile_name: str
     last_four_digits: str = Field(min_length=4, max_length=4)
