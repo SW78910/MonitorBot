@@ -79,3 +79,7 @@ class MLXIdsBody(BaseHelperModel):
     profile_uuids: List[UUID] = Field(min_length=1)
 
 
+# -------- Generic IDs Body --------
+
+class MLXGetFoldersInWorkspace(BaseModel):
+    workspace_uuid: str = Field(min_length=1)
