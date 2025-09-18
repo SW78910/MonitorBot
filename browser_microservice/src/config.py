@@ -16,7 +16,10 @@ load_dotenv()
 PRODUCTION: bool = os.getenv("PRODUCTION", "FALSE")
 LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").upper()
 
-# -------------------- Kameleo --------------------
+# -------------------- Script Config --------------------
+VGG_LOGIN_URL: str = os.getenv("VGG_LOGIN_URL", "https://www.viagogo.com")
+
+# -------------------- Kameleo Auth --------------------
 KAMELEO_PORT: str = os.getenv("KAMELEO_PORT", "5050")
 KAMELEO_IP: str = os.getenv("KAMELEO_IP", "localhost")
 KAMELEO_PROTOCOL: str = os.getenv("KAMELEO_PROTOCOL", "http")
@@ -27,7 +30,7 @@ KAMELEO_WS_ENDPOINT: str = f"ws://{KAMELEO_IP}:{KAMELEO_PORT}"
 # The pw bridge path when running a firefox client
 PW_BRIDGE_PATH: Optional[str] = os.getenv("PW_BRIDGE_PATH", None)
 
-# -------------------- Fingerprint / Spoofing (unchanged) --------------------
+# -------------------- Kameleo Fingerprint / Spoofing --------------------
 FINGERPRINT_CONFIG: Dict[str, List[str]] = {
     "device_type": ["desktop"],
     "os_family": ["windows", "macos", "linux"],
@@ -49,5 +52,16 @@ SPOOFING_DICT: Dict[str, str] = {
     "hardwareConcurrency": "automatic",
 }
 
-# -------------------- Script Config --------------------
-VGG_LOGIN_URL: str = os.getenv("VGG_LOGIN_URL", "https://www.viagogo.com")
+# -------------------- Multilogin Auth --------------------
+MLX_API_BASE = os.getenv("MLX_API_BASE", "https://api.multilogin.com")
+MLX_LAUNCHER_BASE = os.getenv("MLX_LAUNCHER_BASE", "https://launcher.mlx.yt:45001/api")
+
+# --------------------  Multilogin Fingerprint / Spoofing --------------------
+MLX_CREATE_CONFIG: dict = {
+    "browser_type": "mimic", # enum: "mimic" | "stealthfox"
+    "os_type": "macos", # enum: "linux" | "macos" | "windows" | "android"
+    "storage": {
+        "is_local": True,
+        "save_service_worker": True,
+    },
+}

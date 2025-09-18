@@ -1,133 +1,129 @@
 from typing import Any, Dict
-from src.error_handling.logging.response_types.script_status_response import ScriptStatusResponse
 from src.error_handling.custom_errors.schema_validation_error import SchemaValidationError
-from src.schemas.pydantic.script_schemas import KameleoKameleoVGGLoginBody, KameleoKameleoVGGCheckoutBody
+from src.error_handling.logging.response_types.script_status_response import ScriptStatusResponse
 from src.schemas.mapping.browser_script_types import BrowserScriptTypes
 from src.schemas.mapping.headless_browser_type import HeadlessBrowserType
+from src.schemas.pydantic.script_schemas import (
+    KameleoVGGLoginBody,
+    KameleoVGGCheckoutBody,
+)
+from src.schemas.pydantic.multilogin.script_schemas import (
+    MLXVGGLoginBody,
+    MLXVGGCheckoutBody,
+)
 
 
 class ScriptModelMapper:
     """
-    Allows you to map between script types and input data.
+    Maps between script types and validated Pydantic inputs, and can produce:
+      - a ScriptStatusResponse with common context
+      - the argument dict needed by the Playwright runner
 
-    This class HOLDS:
-      - `script_type`: a BrowserScriptTypes enum value
-      - `model`: a Pydantic instance (ALREADY validated elsewhere)
-                 either KameleoVGGLoginBody or KameleoVGGCheckoutBody
-
-    Simplicity rules:
-      - Direct attribute access (we assume prevalidation)
-      - Minimal branching by script type
-      - Error handling mirrors the original pattern
+    For Multilogin VGG scripts, `folder_id` is required to launch profiles.
     """
 
     def __init__(
-        self, 
-        script_type: BrowserScriptTypes, 
-        headless_browser_type: HeadlessBrowserType, 
-        model: KameleoVGGLoginBody | KameleoVGGCheckoutBody
+        self,
+        script_type: BrowserScriptTypes,
+        headless_browser_type: HeadlessBrowserType,
+        model: KameleoVGGLoginBody | KameleoVGGCheckoutBody | MLXVGGLoginBody | MLXVGGCheckoutBody,
     ):
-        self.script_type: BrowserScriptTypes = script_type
-        self.headless_browser_type: HeadlessBrowserType = headless_browser_type
-        self.model: KameleoVGGLoginBody | KameleoVGGCheckoutBody = model
-
-    def str_script_type(self) -> str:
-        """String form of the script type for logs/serialization."""
-        return self.script_type.value
+        self.script_type = script_type
+        self.headless_browser_type = headless_browser_type
+        self.model = model
 
     def create_status_response(self) -> ScriptStatusResponse:
-        """
-        Build and return a fresh ScriptStatusResponse from held data.
-        Assumes keys like 'profile_uuid', 'profile_name', 'email' exist due to prior validation.
-        """
         status = ScriptStatusResponse()
-
         try:
             m = self.model
-            status.script_type = self.str_script_type()
+            status.script_type = self.script_type.value
             status.headless_browser_type = self.headless_browser_type
             status.script_uuid = str(m.script_uuid)
             status.profile_uuid = str(m.profile_uuid)
             status.email = m.email
 
-            if self.script_type.value == "VGG_CHECKOUT" and isinstance(m, KameleoVGGCheckoutBody):
-                # Omit cvv for safety reasons
-                extra = {
+            if isinstance(m, (KameleoVGGCheckoutBody, MLXVGGCheckoutBody)):
+                status.extra = {
                     "listing_info": {
                         "url": str(m.listing_info.url),
                         "listing_id": m.listing_info.listing_id,
                         "event_id": m.listing_info.event_id,
                         "min_price": m.listing_info.min_price,
-                        "ticket_quantity": m.listing_info.ticket_quantity
+                        "ticket_quantity": m.listing_info.ticket_quantity,
                     },
                     "last_four_digits": m.last_four_digits,
                 }
-                status.extra = extra
 
         except Exception as e:
             raise SchemaValidationError(
-                f"ScriptModelMapper error when parsing data into ScriptStatusResponse despite using prevalidated data - {e}"
+                f"ScriptModelMapper error when parsing data into ScriptStatusResponse - {e}"
             )
-
         return status
+
+    # def folder_id_required_for_mlx(self) -> str:
+    #     """
+    #     Returns folder_id for MLX scripts; raises otherwise.
+    #     """
+    #     if isinstance(self.model, (MLXVGGLoginBody, MLXVGGCheckoutBody)):
+    #         return str(self.model.folder_id)
+    #     raise SchemaValidationError("folder_id is only available on Multilogin script bodies")
 
     def return_script_args(self) -> Dict[str, Any]:
         """
-        This is how we return the script args from the input schemas. This is the only place we need to think about
-        converting between the two.
+        Return args for the concrete Playwright script.
         """
-        if self.script_type.value == "KAMELEO_VGG_CHECKOUT" and self.headless_browser_type.value == "KAMELEO"
-            m: KameleoVGGCheckoutBody = self.model  
-            return {
-                "script_uuid": str(m.script_uuid),
-                "headless_browser_type": self.headless_browser_type.value
-                "profile_uuid": str(m.profile_uuid),
-                "last_four_digits": m.last_four_digits,
-                "cvv": m.cvv,
-                "email": m.email,
-                "password": m.password.get_secret_value(),
-                "url": str(m.listing_info.url),
-                "listing_id": m.listing_info.listing_id,
-                "event_id": m.listing_info.event_id,
-                "min_price": m.listing_info.min_price,
-                "ticket_quantity": m.listing_info.ticket_quantity
-            }
-        elif self.script_type.value == "KAMELEO_VGG_LOGIN" and self.headless_browser_type.value == "KAMELEO":
-            m: KameleoVGGLoginBody = self.model  
-            return {
-                "script_uuid": str(m.script_uuid),
-                "headless_browser_type": self.headless_browser_type.value,
-                "profile_uuid": str(m.profile_uuid),
-                "email": m.email,
-                "password": m.password.get_secret_value(),
-            }
-        if self.script_type.value == "MULTILOGIN_VGG_CHECKOUT" and self.headless_browser_type.value == "MULTILOGIN"
-            m: MultiloginVGGCheckoutBody = self.model  
-            return {
-                "script_uuid": str(m.script_uuid),
-                "headless_browser_type": self.headless_browser_type.value
-                "profile_uuid": str(m.profile_uuid),
-                "last_four_digits": m.last_four_digits,
-                "cvv": m.cvv,
-                "email": m.email,
-                "password": m.password.get_secret_value(),
-                "url": str(m.listing_info.url),
-                "listing_id": m.listing_info.listing_id,
-                "event_id": m.listing_info.event_id,
-                "min_price": m.listing_info.min_price,
-                "ticket_quantity": m.listing_info.ticket_quantity
-            }
-        elif self.script_type.value == "MULTILOGIN_VGG_LOGIN" and self.headless_browser_type.value == "MULTILOGIN":
-            m: MultiloginVGGLoginBody = self.model  
-            return {
-                "script_uuid": str(m.script_uuid),
-                "headless_browser_type": self.headless_browser_type.value,
-                "profile_uuid": str(m.profile_uuid),
-                "email": m.email,
-                "password": m.password.get_secret_value(),
-            }
-        else:
-            raise SchemaValidationError(
-                f"Unknown script type and headless browser type for return_script_args - {self.script_type} - {self.headless_browser_type}"
-            )
+        m = self.model
 
+        if self.script_type == BrowserScriptTypes.KAMELEO_VGG_CHECKOUT and isinstance(m, KameleoVGGCheckoutBody):
+            return {
+                "script_uuid": str(m.script_uuid),
+                "headless_browser_type": self.headless_browser_type.value,
+                "profile_uuid": str(m.profile_uuid),
+                "last_four_digits": m.last_four_digits,
+                "cvv": m.cvv,
+                "email": m.email,
+                "password": m.password.get_secret_value(),
+                "url": str(m.listing_info.url),
+                "listing_id": m.listing_info.listing_id,
+                "event_id": m.listing_info.event_id,
+                "min_price": m.listing_info.min_price,
+                "ticket_quantity": m.listing_info.ticket_quantity,
+            }
+
+        if self.script_type == BrowserScriptTypes.KAMELEO_VGG_LOGIN and isinstance(m, KameleoVGGLoginBody):
+            return {
+                "script_uuid": str(m.script_uuid),
+                "headless_browser_type": self.headless_browser_type.value,
+                "profile_uuid": str(m.profile_uuid),
+                "email": m.email,
+                "password": m.password.get_secret_value(),
+            }
+
+        if self.script_type == BrowserScriptTypes.MULTILOGIN_VGG_CHECKOUT and isinstance(m, MLXVGGCheckoutBody):
+            return {
+                "script_uuid": str(m.script_uuid),
+                "headless_browser_type": self.headless_browser_type.value,
+                "profile_uuid": str(m.profile_uuid),
+                "last_four_digits": m.last_four_digits,
+                "cvv": m.cvv,
+                "email": m.email,
+                "password": m.password.get_secret_value(),
+                "url": str(m.listing_info.url),
+                "listing_id": m.listing_info.listing_id,
+                "event_id": m.listing_info.event_id,
+                "min_price": m.listing_info.min_price,
+                "ticket_quantity": m.listing_info.ticket_quantity,
+            }
+
+        if self.script_type == BrowserScriptTypes.MULTILOGIN_VGG_LOGIN and isinstance(m, MLXVGGLoginBody):
+            return {
+                "script_uuid": str(m.script_uuid),
+                "headless_browser_type": self.headless_browser_type.value,
+                "profile_uuid": str(m.profile_uuid),
+                "email": m.email,
+                "password": m.password.get_secret_value(),
+            }
+
+        raise SchemaValidationError(
+            f"Unknown script type/model combination - {self.script_type} - {type(self.model).__name__}"
+        )
