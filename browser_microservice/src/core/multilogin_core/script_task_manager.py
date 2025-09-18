@@ -14,10 +14,10 @@ class MLXScriptTaskManager:
     """
 
     def __init__(self, token: str):
-        self.token = token
+        pass
 
-    def run_script_task(self, mapper: ScriptModelMapper) -> Dict[str, Any]:
-        runner = MLXPlaywrightScriptRunner(token=self.token, script_type=mapper.script_type)
+    def run_script_task(self, token: str, mapper: ScriptModelMapper) -> Dict[str, Any]:
+        runner = MLXPlaywrightScriptRunner(token=token, script_type=mapper.script_type)
         status = mapper.create_status_response()
         retries = getattr(mapper.model, "retries", 2)
 
@@ -29,8 +29,6 @@ class MLXScriptTaskManager:
 
                 try:
                     result = runner.run_script(
-                        folder_id=mapper.folder_id_required_for_mlx(),
-                        profile_id=str(mapper.model.profile_uuid),
                         headless=False,
                         extra_preval_args=mapper.return_script_args(),
                     )
