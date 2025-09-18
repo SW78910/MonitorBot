@@ -18,7 +18,7 @@ from src.core.browser_scripts.vgg.vgg_login import VggLoginScript
 from src.core.browser_scripts.vgg.vgg_checkout import VggCheckoutScript
 
 
-class PlaywrightScriptRunner:
+class KameleoPlaywrightScriptRunner:
     """
     Starts a Kameleo profile and runs a Playwright script in-process.
 

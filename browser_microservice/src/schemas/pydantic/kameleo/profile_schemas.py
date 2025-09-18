@@ -51,3 +51,21 @@ class KameleoUpdateBatchProxiesSchema(BaseModel):
     The schema to udpate many proxies at once.
     """
     updates: List[UpdateProfileProxySchema] = Field(min_length=1)
+
+
+class MLXProfileSearch(BaseModel):
+    """
+    Typed params for the 'Search Profiles' endpoint.
+    We hard-code these in the client for a 'get all' sweep, but this schema
+    is handy for future filtering or validation.
+    """
+    is_removed: bool = False
+    storage_type: Literal["all", "cloud", "local"] = "all"
+    search_text: str = ""                
+    limit: int = 100                        
+    offset: int = 0                           
+    order_by: Literal["name", "created_at", "updated_at", "started_at", "removed_at"] = "name"
+    sort: Literal["asc", "desc"] = "asc"
+    folder_id: Optional[str] = None
+    tags: Optional[List[str]] = None
+

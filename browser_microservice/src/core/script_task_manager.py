@@ -4,7 +4,8 @@ from src.error_handling.custom_errors.browser_script_error import BrowserScriptE
 from src.error_handling.logging.response_types.script_status_response import ScriptStatusResponse, ScriptStatus
 from src.schemas.mapping.browser_script_types import BrowserScriptTypes
 from src.schemas.mapping.script_model_mapper import ScriptModelMapper
-from src.core.kameleo_core.playwright_script_runner import PlaywrightScriptRunner
+from src.core.kameleo_core.playwright_script_runner import KameleoPlaywrightScriptRunner
+from src.core.multilogin_core.playwright_script_runner import MLXPlaywrightScriptRunner
 
 
 class ScriptTaskManager:
@@ -25,7 +26,14 @@ class ScriptTaskManager:
         Loops through retries, calls playwright runner, runs the script appropriately.
         """
         # Build an instance of the playwright script runner
-        playwright_script_runner = PlaywrightScriptRunner(script_type=script_model_mapper.script_type)
+        playwright_script_runner: KameleoPlaywrightScriptRunner | MLXPlaywrightScriptRunner
+        if script_model_mapper.script_type == BrowserScriptTypes.KAMELEO_VGG_LOGIN or script_model_mapper.script_type == BrowserScriptTypes.KAMELEO_VGG_CHECKOUT:
+            playwright_script_runner = KameleoPlaywrightScriptRunner(script_type=script_model_mapper.script_type)
+        else if script_model_mapper.script_type == BrowserScriptTypes.MULTILOGIN_VGG_LOGIN or script_model_mapper.script_type == BrowserScriptTypes.MULTILOGIN_VGG_CHECKOUT:
+            playwright_script_runner = MLXPlaywrightScriptRunner(script_type=script_model_mapper.script_type)
+        else:
+            raise BrowserScriptError(f"Unknown script type - {script_model_mapper.script_type}")
+
         # Build status from the mapper (prevalidated model)
         status = script_model_mapper.create_status_response()
         # Retries come from the validated model (default 0 if absent)

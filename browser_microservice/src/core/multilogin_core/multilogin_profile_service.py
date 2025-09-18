@@ -56,7 +56,7 @@ class MultiloginProfileService:
         try:
             # First-time or missing token
             if not getattr(self.client, "user_token", None) or not getattr(self.client, "token_creation_time", None):
-                self.client.sign_in(MLX_EMAIL, MLX_PASSWORD)
+                self.client.sign_in(email=MLX_EMAIL, password=MLX_PASSWORD)
                 return
 
             # Proactive refresh if token is getting old
@@ -64,9 +64,9 @@ class MultiloginProfileService:
             if datetime.utcnow() - created >= _MLX_TOKEN_REFRESH_DELTA:
                 # If we have a refresh token, prefer refresh; otherwise re-sign-in
                 if getattr(self.client, "refresh_token", None):
-                    self.client.refresh_user_token(self.client.refresh_token, MLX_EMAIL)  # type: ignore[arg-type]
+                    self.client.refresh_user_token(refresh_token=self.client.refresh_token, email=MLX_EMAIL)  # type: ignore[arg-type]
                 else:
-                    self.client.sign_in(MLX_EMAIL, MLX_PASSWORD)
+                    self.client.sign_in(email=MLX_EMAIL, password=MLX_PASSWORD)
 
         except Exception as e:
             raise BrowserClientError(f"Multilogin auth failed - {e}")
@@ -284,3 +284,73 @@ class MultiloginProfileService:
                 extra={"workspace_uuid": workspace_uuid},
             )
             raise BrowserClientError(f"Failed to fetch workspace folders - {e}")
+
+    def stop_all_profiles(self, stop_type: Literal["all", "regular", "quick"] = "all") -> ClientStatusResponse:
+        """
+        Stop all launched profiles (regular/quick/all) via Launcher.
+        """
+        try:
+            self._ensure_signed_in()
+            self.client.stop_all_profiles(stop_type=stop_type)
+
+            self.client_status.current_status = ClientState.SUCCESS
+            self.client_status.headless_browser_type = HeadlessBrowserType.MULTILOGIN
+            self.client_status.action = "stop_all_profiles"
+            self.client_status.log_debug(
+                message="Stopped all running profiles",
+                extra={"type": stop_type},
+            )
+            return self.client_status
+        except Exception as e:
+            self.client_status.current_status = ClientState.FAILURE
+            self.client_status.headless_browser_type = HeadlessBrowserType.MULTILOGIN
+            self.client_status.action = "stop_all_profiles"
+            self.client_status.log_exception(
+                message=f"Failed to stop all profiles - {e}",
+                extra={"type": stop_type},
+            )
+            raise BrowserClientError(f"Failed to stop all profiles - {e}")
+
+    def search_profiles_get_all(
+        self,
+        *,
+        include_removed: bool = False,
+        storage_type: Literal["all", "cloud", "local"] = "all",
+        order_by: Literal["name", "created_at", "updated_at", "started_at", "removed_at"] = "name",
+        sort: Literal["asc", "desc"] = "asc",
+        folder_id: Optional[str] = None,
+    ) -> ClientStatusResponse:
+        """
+        Get ALL profiles by paging the Search Profiles endpoint.
+        Returns the aggregated list of profile objects.
+        """
+        try:
+            self._ensure_signed_in()
+            profiles = self.client.search_profiles_all(
+                include_removed=include_removed,
+                storage_type=storage_type,
+                order_by=order_by,
+                sort=sort,
+                folder_id=folder_id,
+            )
+
+            self.client_status.current_status = ClientState.SUCCESS
+            self.client_status.headless_browser_type = HeadlessBrowserType.MULTILOGIN
+            self.client_status.action = "search_profiles_get_all"
+            self.client_status.log_debug(
+                message="Fetched all profiles via search",
+                extra={
+                    "count": len(profiles), 
+                    "fetched_profiles": profiles
+                },
+            )
+            return profiles
+
+        except Exception as e:
+            self.client_status.current_status = ClientState.FAILURE
+            self.client_status.headless_browser_type = HeadlessBrowserType.MULTILOGIN
+            self.client_status.action = "search_profiles_get_all"
+            self.client_status.log_exception(
+                message=f"Failed to search profiles - {e}",
+            )
+            raise BrowserClientError(f"Failed to search profiles - {e}")

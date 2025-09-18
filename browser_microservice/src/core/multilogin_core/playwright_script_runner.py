@@ -2,6 +2,7 @@ import time
 from typing import Dict, Any, Literal
 
 from playwright.sync_api import sync_playwright, Page
+from src.config import MLX_EMAIL, MLX_PASSWORD
 
 from src.core.multilogin_core.mlx_client import MultiloginClient
 from src.error_handling.custom_errors.browser_script_error import BrowserScriptError
@@ -16,8 +17,8 @@ class MLXPlaywrightScriptRunner:
     Starts a Multilogin profile via Launcher and runs a Playwright script in-process.
     """
 
-    def __init__(self, token: str, script_type: BrowserScriptTypes) -> None:
-        self.client = MultiloginClient(token=token)
+    def __init__(self, script_type: BrowserScriptTypes) -> None:
+        self.client = MultiloginClient()
         self.script_type = script_type
 
     def _spawn_page(self, playwright, cdp_http_url: str) -> Page:
@@ -39,7 +40,7 @@ class MLXPlaywrightScriptRunner:
         Run the correct script and return its success message.
         """
         if self.script_type == BrowserScriptTypes.MULTILOGIN_VGG_LOGIN:
-            return VggLoginScript(
+            success_message = VggLoginScript(
                 page=page,
                 headless_browser_type=args["headless_browser_type"],
                 email=args["email"],
@@ -49,7 +50,7 @@ class MLXPlaywrightScriptRunner:
             ).run()
 
         elif self.script_type == BrowserScriptTypes.MULTILOGIN_VGG_CHECKOUT:
-            return VggCheckoutScript(
+            success_message = VggCheckoutScript(
                 page=page,
                 headless_browser_type=args["headless_browser_type"],
                 script_uuid=args["script_uuid"],
@@ -65,18 +66,16 @@ class MLXPlaywrightScriptRunner:
                 ticket_quantity=args["ticket_quantity"],
             ).run()
 
-        return ""
+        return success_message
 
-    def run_script(self, *, folder_id: str, profile_id: str, headless: bool, extra_preval_args: Dict[str, Any]) -> Dict[str, Any]:
+    def run_script(self, *, headless: bool, extra_preval_args: Dict[str, Any]) -> Dict[str, Any]:
         """
         Starts MLX profile, connects over CDP, runs the selected script, stops profile.
         """
         try:
-            launcher = self.client.start_profile_playwright(folder_id=folder_id, profile_id=profile_id, headless=headless)
-            port = launcher.get("data", {}).get("port")
-            if not port:
-                raise BrowserScriptError("Launcher did not return a port for Playwright CDP")
-
+            self.client.sign_in(email=MLX_EMAIL, password=MLX_PASSWORD)
+            launcher = self.client.start_profile_playwright(folder_id=extra_preval_args["folder_uuid"], profile_id=extra_preval_args["profile_uuid"], headless=headless)
+            port = launcher["port"]
             cdp_url = f"http://127.0.0.1:{port}"
             with sync_playwright() as pw:
                 page = self._spawn_page(playwright=pw, cdp_http_url=cdp_url)
@@ -89,7 +88,9 @@ class MLXPlaywrightScriptRunner:
 
         finally:
             try:
-                self.client.stop_profile(profile_id=profile_id)
-            except Exception:
-                # don't mask original error
-                pass
+                self.client.stop_profile(profile_id=extra_preval_args["profile_uuid"])
+            except Exception as e:
+                # Need to figure this out - could log it
+                # If we raise it'll mask the original error
+                # raise BrowserScriptError(f"Failed to close profile - {e}")
+                print(f"Failed to close profile - {e}", file=sys.stderr)

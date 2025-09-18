@@ -54,7 +54,7 @@ SPOOFING_DICT: Dict[str, str] = {
 
 # -------------------- Multilogin Auth --------------------
 MLX_API_BASE = os.getenv("MLX_API_BASE", "https://api.multilogin.com")
-MLX_LAUNCHER_BASE = os.getenv("MLX_LAUNCHER_BASE", "https://launcher.mlx.yt:45001/api")
+MLX_LAUNCHER_BASE = os.getenv("MLX_LAUNCHER_BASE", "https://launcher.mlx.yt:45001")
 
 MLX_EMAIL = os.getenv("MLX_EMAIL", "test_email") # Required
 MLX_PASSWORD = os.getenv("MLX_PASSWORD", "test_password") # Required
