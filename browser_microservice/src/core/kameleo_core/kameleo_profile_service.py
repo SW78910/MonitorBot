@@ -34,37 +34,36 @@ class KameleoProfileService:
         """
         try:
             config_dict = FingerprintConfig.model_validate(FINGERPRINT_CONFIG).model_dump()
-            for key, value in config_dict.items():
-                if isinstance(value, list):
-                    config_dict[key] = ','.join(value)
-            fps = self.client.fingerprint.search_fingerprints(**config_dict)
-            return fps
-
-            # config_dict_1 = {}
-            # config_dict_2 = {}
-
             # for key, value in config_dict.items():
-            #     if isinstance(value, list): 
-            #         if len(value) == 1:
-            #             config_dict_1[key] = value[0]
-            #             config_dict_2[key] = value[0]
+            #     if isinstance(value, list):
+            #         config_dict[key] = ','.join(value)
+            # fps = self.client.fingerprint.search_fingerprints(**config_dict)
+            # return fps
 
-            #         elif len(value) == 2:
-            #             config_dict_1[key] = value[0]
-            #             config_dict_2[key] = value[1]
+            # Works when there's options - should be made simpler if we move to one os only
+            config_dict_1 = {}
+            config_dict_2 = {}
+
+            for key, value in config_dict.items():
+                if isinstance(value, list): 
+                    if len(value) == 1:
+                        config_dict_1[key] = value[0]
+                        config_dict_2[key] = value[0]
+
+                    elif len(value) == 2:
+                        config_dict_1[key] = value[0]
+                        config_dict_2[key] = value[1]
                     
-            #         else:
-            #             config_dict_1[key] = random.choice(value)
-            #             config_dict_2[key] = random.choice(value)
-            
-            # print(config_dict_1)
-            # print(config_dict_2)
+                    else:
+                        config_dict_1[key] = random.choice(value)
+                        config_dict_2[key] = random.choice(value)
 
-            # fps_1 = self.client.fingerprint.search_fingerprints(**config_dict_1)
-            # fps_2 = self.client.fingerprint.search_fingerprints(**config_dict_2)
+            fps_1 = self.client.fingerprint.search_fingerprints(**config_dict_1)
+            fps_2 = self.client.fingerprint.search_fingerprints(**config_dict_2)
 
-            # joined = fps_1[:15] + fps_2[:15]
-            # return random.shuffle(joined)
+            joined = fps_1[:15] + fps_2[:15] # Newer browser options first so we don't take all 25
+            random.shuffle(joined)
+            return joined
 
         except Exception as e:
             self.client_status.current_status = ClientState.FAILURE
