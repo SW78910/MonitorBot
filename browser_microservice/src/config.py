@@ -56,10 +56,22 @@ SPOOFING_DICT: Dict[str, str] = {
 MLX_API_BASE = os.getenv("MLX_API_BASE", "https://api.multilogin.com")
 MLX_LAUNCHER_BASE = os.getenv("MLX_LAUNCHER_BASE", "https://launcher.mlx.yt:45001/api")
 
+MLX_EMAIL = os.getenv("MLX_EMAIL", "test_email") # Required
+MLX_PASSWORD = os.getenv("MLX_PASSWORD", "test_password") # Required
+
 # --------------------  Multilogin Fingerprint / Spoofing --------------------
-MLX_CREATE_CONFIG: dict = {
+MLX_CREATE_CONFIG_1: dict = {
     "browser_type": "mimic", # enum: "mimic" | "stealthfox"
-    "os_type": "macos", # enum: "linux" | "macos" | "windows" | "android"
+    "os_type": "macos", # enum: "linux" | "macos" | "windows" | "android" - should match actual os
+    "storage": {
+        "is_local": True,
+        "save_service_worker": True,
+    },
+}
+
+MLX_CREATE_CONFIG_2: dict = {
+    "browser_type": "stealthfox", # enum: "mimic" | "stealthfox"
+    "os_type": "macos", # enum: "linux" | "macos" | "windows" | "android" - should match actual os
     "storage": {
         "is_local": True,
         "save_service_worker": True,

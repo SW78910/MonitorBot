@@ -60,14 +60,6 @@ class ScriptModelMapper:
             )
         return status
 
-    # def folder_id_required_for_mlx(self) -> str:
-    #     """
-    #     Returns folder_id for MLX scripts; raises otherwise.
-    #     """
-    #     if isinstance(self.model, (MLXVGGLoginBody, MLXVGGCheckoutBody)):
-    #         return str(self.model.folder_id)
-    #     raise SchemaValidationError("folder_id is only available on Multilogin script bodies")
-
     def return_script_args(self) -> Dict[str, Any]:
         """
         Return args for the concrete Playwright script.
@@ -103,6 +95,7 @@ class ScriptModelMapper:
             return {
                 "script_uuid": str(m.script_uuid),
                 "headless_browser_type": self.headless_browser_type.value,
+                "folder_uuid": str(m.folder_uuid),
                 "profile_uuid": str(m.profile_uuid),
                 "last_four_digits": m.last_four_digits,
                 "cvv": m.cvv,
@@ -119,6 +112,7 @@ class ScriptModelMapper:
             return {
                 "script_uuid": str(m.script_uuid),
                 "headless_browser_type": self.headless_browser_type.value,
+                "folder_uuid": str(m.folder_uuid),
                 "profile_uuid": str(m.profile_uuid),
                 "email": m.email,
                 "password": m.password.get_secret_value(),
