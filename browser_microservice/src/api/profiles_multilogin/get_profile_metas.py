@@ -3,7 +3,7 @@ from pydantic import ValidationError
 from src.error_handling.logging.core_logging.logging_config import setup_logger
 from src.error_handling.custom_errors.api_error_handling import handle_server_errors
 from src.core.multilogin_core.multilogin_profile_service import MultiloginProfileService
-from src.core.multilogin_core.multilogin_config_schemas import MLXIdsBody
+from src.schemas.pydantic.multilogin.profile_schemas import MLXIdsBody
 from src.config import LOG_LEVEL
 
 log = setup_logger("api.profiles_multilogin.get_profile_metas", LOG_LEVEL)

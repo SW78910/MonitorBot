@@ -66,22 +66,33 @@ LOG_LEVEL="INFO"
 VGG_LOGIN_RETRIES="2"
 ```
 
-Similarly for our main python app, our config file ensures defaults. But if we wanted to manually set all variables, we'd want a .env file which looks like the below. Here, LOG_LEVEL is the threshold - it decides which logs will be shown or not.
+Similarly for our main python app, our config file largely ensures defaults. But if we wanted to manually set all variables, we'd want a .env file which looks like the below. Here, LOG_LEVEL is the threshold - it decides which logs will be shown or not. The MLX_EMAIL and MLX_PASSWORD are the only two required env vars. These are necessary for MLX auth.
 
 ```
 # -------------------- App --------------------
 PRODUCTION="FALSE"
 LOG_LEVEL="INFO"
 
-# -------------------- Kameleo --------------------
+# -------------------- Script Config --------------------
+VGG_LOGIN_URL="https://www.viagogo.com"
+
+# -------------------- Kameleo Auth --------------------
 KAMELEO_PORT="5050"
 KAMELEO_IP="localhost"
 KAMELEO_PROTOCOL="http"
-PW_BRIDGE_PATH="/absolute/path/to/pw_bridge"  # or remove
 
-# -------------------- Script Config --------------------
-VGG_LOGIN_URL="https://www.viagogo.com"
+# Optional: path to the Playwright bridge when using Firefox (or remove)
+# PW_BRIDGE_PATH="/absolute/path/to/pw_bridge"
+
+# -------------------- Multilogin Auth --------------------
+MLX_API_BASE="https://api.multilogin.com"
+MLX_LAUNCHER_BASE="https://launcher.mlx.yt:45001"
+MLX_EMAIL="your_email@example.com"
+MLX_PASSWORD="your_secure_password"
 ```
+
+### Hardcoded Configs
+In the fingerprint hardcoded configs for both kameleo and MLX it's best to put the os type as the OS of the computer running the actual browser profiles.
 
 ### Testing Setup
 All our kameleo tests also require you to set ISPs in our `./tests/integration_tests/test_isps.txt` file. The script tests require sensitive account info for the vgg account to be set in the env variables to run. See the env variable section above for more.

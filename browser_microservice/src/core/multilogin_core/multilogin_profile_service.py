@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Literal
 
 from src.core.multilogin_core.multilogin_client import MultiloginClient
 from src.config import (
@@ -15,7 +15,7 @@ from src.error_handling.logging.response_types.client_status_response import (
 )
 from src.schemas.mapping.headless_browser_type import HeadlessBrowserType
 
-from src.core.multilogin_core.multilogin_config_schemas import (
+from src.schemas.pydantic.multilogin.profile_schemas import (
     MLXCreateProfileBody,
     MLXCreateProfileDynamicConfig,
     MLXCreateProfileHardConfig,
@@ -107,7 +107,7 @@ class MultiloginProfileService:
             self.client_status.log_exception(
                 message=f"Failed to create profile - {e}",
                 extra={
-                    "customer_name": dynamic.customer_name
+                    "customer_name": dynamic.customer_name,
                     "folder_id": dynamic.folder_id,
                     "use_stealthfox": use_stealthfox,
                 },

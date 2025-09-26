@@ -17,7 +17,7 @@ from tests.integration_tests.test_server import ServerThread
 
 
 CONNECT_TIMEOUT_S = float(os.getenv("TEST_CONNECT_TIMEOUT_S", "5"))
-READ_TIMEOUT_S = float(os.getenv("TEST_READ_TIMEOUT_S", "600"))
+READ_TIMEOUT_S = float(os.getenv("TEST_READ_TIMEOUT_S", "300"))
 
 
 class TestVGGCheckoutPost(TestCase):
@@ -33,9 +33,9 @@ class TestVGGCheckoutPost(TestCase):
     def setUp(self) -> None:
         
         self.urls = URLs()
-        self.checkout_endpoint = self.urls.vgg + "/checkout/post"
-        self.login_endpoint = self.urls.vgg + "/login/post"            
-        self.create_endpoint = self.urls.profiles + "/batch/create/post"
+        self.checkout_endpoint = self.urls.kameleo_vgg + "/checkout/post"
+        self.login_endpoint = self.urls.kameleo_vgg + "/login/post"            
+        self.create_endpoint = self.urls.kameleo_profiles + "/batch/create/post"
 
         self.helper = KameleoUtils()
 
@@ -236,6 +236,7 @@ class TestVGGCheckoutPost(TestCase):
         # Create a profile
         create_payload = self.build_create_payload(n=1)
         create_response = self.create_api_call(create_payload)
+        print(create_response.text)
         self.assertEqual(create_response.status_code, 201)
 
         create_body = create_response.json()

@@ -2,8 +2,8 @@ from flask.views import MethodView, request
 from pydantic import ValidationError
 from src.error_handling.logging.core_logging.logging_config import setup_logger
 from src.error_handling.custom_errors.api_error_handling import handle_server_errors
-from src.core.kameleo_core.script_task_manager import ScriptTaskManager
-from src.schemas.pydantic.script_schemas import MLXVGGCheckoutBody
+from src.core.script_task_manager import ScriptTaskManager
+from src.schemas.pydantic.multilogin.script_schemas import MLXVGGCheckoutBody
 from src.schemas.mapping.browser_script_types import BrowserScriptTypes
 from src.schemas.mapping.script_model_mapper import ScriptModelMapper
 from src.config import LOG_LEVEL

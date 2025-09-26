@@ -3,6 +3,6 @@
 class URLs:
     def __init__(self) -> None:
         self.base: str = "http://0.0.0.0:5004"
-        self.profiles: str = self.base + "/v1/profiles"
-        self.vgg: str = self.base + "/v1/vgg"
+        self.kameleo_profiles: str = self.base + "/v1/profiles/kameleo"
+        self.kameleo_vgg: str = self.base + "/v1/vgg/kameleo"
 

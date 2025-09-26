@@ -21,8 +21,8 @@ class TestUpdateBatchProfilesProxyPost(TestCase):
     """
     def setUp(self) -> None:
         self.urls = URLs()
-        self.endpoint = self.urls.profiles + "/batch/update/proxy/post"
-        self.create_endpoint = self.urls.profiles + "/batch/create/post"
+        self.endpoint = self.urls.kameleo_profiles + "/batch/update/proxy/post"
+        self.create_endpoint = self.urls.kameleo_profiles + "/batch/create/post"
         self.helper = KameleoUtils()
 
         try:

@@ -44,8 +44,8 @@
 
 #     def setUp(self) -> None:
 #         self.urls = URLs()
-#         self.endpoint = self.urls.vgg + "/login/post"  # Adjust if URL mapping differs
-#         self.create_endpoint = self.urls.profiles + "/batch/create/post"
+#         self.endpoint = self.urls.kameleo_vgg + "/login/post"  # Adjust if URL mapping differs
+#         self.create_endpoint = self.urls.kameleo_profiles + "/batch/create/post"
 #         self.helper = KameleoUtils()
 #         self.test_email = os.getenv("VGG_TEST_EMAIL")
 #         self.test_password = os.getenv("VGG_TEST_PASSWORD")

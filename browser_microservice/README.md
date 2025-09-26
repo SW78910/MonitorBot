@@ -14,6 +14,9 @@ The Kameleo SDK will raise automatically if the underlying api call returns a no
 ### Script Endpoint Bodys
 One thing is that all our schemas take in str(ints). We like to have all script input info as a string. The other thing is that when calling with a listing, we expect to call with URL params so we can navigate to a page where a given listing ID is present.
 
+### Fingerprint Search
+For kameleo ensure fingerprint search params contain only singular strings - no command separated lists. Also ensure on both kameleo and MLX that your os type matches the actual os of the laptop running the profiles.
+
 ## Production and Testing Notes
 ### General
 So everything is unittested outside of the core Kameleo modules which use the Kameleo SDK. So the `KameleoProfileService` and `PlaywrightScriptRunner`, and our Playwright scripts we don't unittest. We just run integration tests on these. This could be changed in the future.

@@ -33,7 +33,7 @@ PW_BRIDGE_PATH: Optional[str] = os.getenv("PW_BRIDGE_PATH", None)
 # -------------------- Kameleo Fingerprint / Spoofing --------------------
 FINGERPRINT_CONFIG: Dict[str, List[str]] = {
     "device_type": ["desktop"],
-    "os_family": ["windows", "macos", "linux"],
+    "os_family": ["macos"], # Match the os of the computer you're on
     "browser_product": ["chrome", "firefox"],
 }
 
@@ -54,7 +54,7 @@ SPOOFING_DICT: Dict[str, str] = {
 
 # -------------------- Multilogin Auth --------------------
 MLX_API_BASE = os.getenv("MLX_API_BASE", "https://api.multilogin.com")
-MLX_LAUNCHER_BASE = os.getenv("MLX_LAUNCHER_BASE", "https://launcher.mlx.yt:45001")
+MLX_LAUNCHER_BASE = os.getenv("MLX_LAUNCHER_BASE", "http://127.0.0.1:35000")
 
 MLX_EMAIL = os.getenv("MLX_EMAIL", "test_email") # Required
 MLX_PASSWORD = os.getenv("MLX_PASSWORD", "test_password") # Required
