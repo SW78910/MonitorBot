@@ -12,7 +12,7 @@ import requests
 from tests.integration_tests.urls import URLs
 from tests.integration_tests.kameleo_utils import KameleoUtils
 from tests.integration_tests.proxy_loader import load_proxies
-from src.schemas.pydantic.proxy_utils import parse_proxy_to_choice
+from src.schemas.pydantic.kameleo.proxy_utils import parse_proxy_to_choice
 
 
 class TestUpdateBatchProfilesProxyPost(TestCase):

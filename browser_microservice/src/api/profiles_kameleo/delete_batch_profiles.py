@@ -7,7 +7,7 @@ from src.core.kameleo_core.kameleo_profile_service import KameleoProfileService
 from src.config import LOG_LEVEL
 
 
-log = setup_logger("api.profiles.delete_batch_profiles", LOG_LEVEL)
+log = setup_logger("api.profile_kameleo.delete_batch_profiles", LOG_LEVEL)
 
 class DeleteBatchProfilesPost(MethodView):
     """

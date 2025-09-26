@@ -5,10 +5,11 @@ from src.core.script_task_manager import ScriptTaskManager
 from src.schemas.pydantic.kameleo.script_schemas import KameleoVGGCheckoutBody
 from src.schemas.mapping.browser_script_types import BrowserScriptTypes
 from src.schemas.mapping.script_model_mapper import ScriptModelMapper
+from src.schemas.mapping.headless_browser_type import HeadlessBrowserType
 from src.error_handling.custom_errors.api_error_handling import handle_server_errors
 from src.config import LOG_LEVEL
 
-log = setup_logger("api.vgg.checkout", LOG_LEVEL)
+log = setup_logger("api.vgg_kameleo.checkout", LOG_LEVEL)
 
 class VGGCheckoutPost(MethodView):
     @handle_server_errors
@@ -24,7 +25,8 @@ class VGGCheckoutPost(MethodView):
             return {"Error": f"Validation of vgg checkout post schema failed - {e}"}, 404
 
         model_mapper = ScriptModelMapper(
-            script_type=BrowserScriptTypes.VGG_CHECKOUT,
+            script_type=BrowserScriptTypes.KAMELEO_VGG_CHECKOUT,
+            headless_browser_type=HeadlessBrowserType.KAMELEO,
             model=schema
         )
         script_task_manager = ScriptTaskManager()

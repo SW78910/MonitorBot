@@ -78,12 +78,12 @@ class ClientStatusResponse:
             or self.action is None
         ):
             raise BrowserClientError(
-                "ClientStatus.to_json requires current_status, action, profile_uuid, profile_name to be set"
+                "ClientStatus.to_json requires current_status, action, headless browser type to be set"
             )
 
         payload: Dict[str, Any] = {
             "current_status": self.current_status.value,
-            "headless_browser_type": self.headless_browser_type,
+            "headless_browser_type": self.headless_browser_type.value,
             "action": self.action,
             "profile_uuid": self.profile_uuid or None, 
             "profile_name": self.profile_name or None,

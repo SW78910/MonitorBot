@@ -7,7 +7,7 @@ from src.core.kameleo_core.kameleo_profile_service import KameleoProfileService
 from src.config import LOG_LEVEL
 
 
-log = setup_logger("api.profiles.update_batch_proxies", LOG_LEVEL)
+log = setup_logger("api.profile_kameleo.update_batch_proxies", LOG_LEVEL)
 
 class UpdateBatchProfilesProxyPost(MethodView):
     """

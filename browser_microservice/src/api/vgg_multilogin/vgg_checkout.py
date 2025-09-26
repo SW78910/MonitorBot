@@ -3,6 +3,7 @@ from pydantic import ValidationError
 from src.error_handling.logging.core_logging.logging_config import setup_logger
 from src.error_handling.custom_errors.api_error_handling import handle_server_errors
 from src.core.script_task_manager import ScriptTaskManager
+from src.schemas.mapping.headless_browser_type import HeadlessBrowserType
 from src.schemas.pydantic.multilogin.script_schemas import MLXVGGCheckoutBody
 from src.schemas.mapping.browser_script_types import BrowserScriptTypes
 from src.schemas.mapping.script_model_mapper import ScriptModelMapper
@@ -25,7 +26,8 @@ class MLXVGGCheckoutPost(MethodView):
             return {"Error": f"Validation of MLX VGG_CHECKOUT body failed - {e}"}, 404
 
         model_mapper = ScriptModelMapper(
-            script_type=BrowserScriptTypes.VGG_CHECKOUT,
+            script_type=BrowserScriptTypes.MULTILOGIN_VGG_CHECKOUT,
+            headless_browser_type=HeadlessBrowserType.MULTILOGIN,
             model=schema
         )
         task_mgr = ScriptTaskManager()

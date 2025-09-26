@@ -10,6 +10,9 @@ def get_profiles_views() -> List[Tuple[Type[MethodView], str, str]]:
     from src.api.profiles_kameleo.create_batch_profiles import CreateBatchProfilesPost
     from src.api.profiles_kameleo.delete_batch_profiles import DeleteBatchProfilesPost
     from src.api.profiles_kameleo.update_batch_profiles_proxy import UpdateBatchProfilesProxyPost
+    from src.api.profiles_kameleo.get_all_profiles import GetAllProfilesGet
+    from src.api.profiles_kameleo.clean_workspace import CleanWorkspacePost
+    from src.api.profiles_kameleo.get_profile_statuses import GetProfileStatusesGet
 
     # --- Multilogin ---
     from src.api.profiles_multilogin.create_batch_profiles import MLXCreateBatchProfilesPost
@@ -23,8 +26,11 @@ def get_profiles_views() -> List[Tuple[Type[MethodView], str, str]]:
     return [
         # --- Kameleo ---
         (CreateBatchProfilesPost, "/v1/profiles/kameleo/batch/create/post", "CreateBatchProfilesPost"),
-        (DeleteBatchProfilesPost, "/v1/profiles/batch/kameleo/delete/post", "DeleteBatchProfilesPost"),
-        (UpdateBatchProfilesProxyPost, "/v1/profiles/batch/kameleo/update/proxy/post", "UpdateBatchProfilesProxyPost"),
+        (DeleteBatchProfilesPost, "/v1/profiles/kameleo/batch/delete/post", "DeleteBatchProfilesPost"),
+        (UpdateBatchProfilesProxyPost, "/v1/profiles/kameleo/batch/update/proxy/post", "UpdateBatchProfilesProxyPost"),
+        (GetAllProfilesGet, "/v1/profiles/kameleo/all/get", "GetAllProfilesGet"),
+        (CleanWorkspacePost, "/v1/profiles/kameleo/clean/post", "CleanWorkspacePost"),
+        (GetProfileStatusesGet, "/v1/profiles/kameleo/statuses/get", "GetProfileStatusesGet"),
 
         # --- Multilogin ---
         (MLXCreateBatchProfilesPost, "/v1/profiles/multilogin/batch/create/post", "MLXCreateBatchProfilesPost"),

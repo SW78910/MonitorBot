@@ -10,7 +10,7 @@ from kameleo.local_api_client.models import ProxyChoice
 class KameleoCreateProfileSchema(BaseModel):
     """
     Exhaustive profile-creation payload, mapped to Kameleo CreateProfileRequest.
-    export_path_dir is the directory to export these profiles too.
+    export_path_dir is the directory to export these profiles to.
     """
     customer_name: str = Field(min_length=1)
     profile_email: EmailStr 
@@ -52,3 +52,8 @@ class KameleoUpdateBatchProxiesSchema(BaseModel):
     """
     updates: List[KameleoUpdateProfileProxySchema] = Field(min_length=1)
 
+class KameleoGetProfilesStatusSchema(BaseModel):
+    """
+    The schema to fetch status for multiple profiles.
+    """
+    profile_uuids: List[uuid.UUID] = Field(min_length=1)
