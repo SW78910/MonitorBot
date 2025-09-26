@@ -16,6 +16,8 @@ log = setup_logger("browser_scripts.vgg.checkout", LOG_LEVEL)
 MICRO   = (0.02, 0.05)   # tiny jitter
 SHORT   = (0.06, 0.12)   # brief pause
 
+PROFILE_LINK_SELECTOR = ':is(a[href*="/secure/myaccount"], a[href$="/profile"], a[href*="/myaccount"])'
+
 def _sleep(a_b): time.sleep(random.uniform(*a_b))
 def _maybe(p: float) -> bool: return random.random() < p
 
@@ -165,6 +167,7 @@ class VggCheckoutScript:
             log.debug("Starting viagogo checkout script", extra=extra)
             self.navigate_to_url()
             # self.accept_cookies()
+            self.ensure_logged_in_or_bail()
             self.select_listing()
             self.click_select_in_popup()   
             self.switch_to_new_tab()        
@@ -236,6 +239,18 @@ class VggCheckoutScript:
     #         _sleep(SHORT)
     #     except TimeoutError:
     #         pass
+
+    def ensure_logged_in_or_bail(self) -> None:
+        """
+        Instant check: if the profile link isn't present, abort immediately.
+        No waits, no sleeps.
+        """
+        extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
+        el = self.page.query_selector(f'a[href="{PROFILE_LINK_SELECTOR}"]')  # immediate DOM probe
+        if el is None:
+            # exit early with a clear message
+            raise BrowserScriptError("Not logged in - aborting checkout early.")
+        log.debug("Login status OK (profile link present).", extra=extra)
 
     def select_listing(self) -> None:
         """

@@ -75,7 +75,36 @@ class TestListingInfo(unittest.TestCase):
                 min_price="0",
                 ticket_quantity="1",
             )
+            
+    def test_min_price_with_commas_normalizes(self):
+        li = ListingInfo(
+            url="https://example.com",
+            listing_id="123",
+            event_id="456",
+            min_price="1,090",
+            ticket_quantity="1",
+        )
+        self.assertEqual(li.min_price, "1090")
 
+    def test_min_price_with_commas_and_spaces_normalizes(self):
+        li = ListingInfo(
+            url="https://example.com",
+            listing_id="123",
+            event_id="456",
+            min_price="1, 090",
+            ticket_quantity="1",
+        )
+        self.assertEqual(li.min_price, "1090")
+
+    def test_invalid_min_price_non_numeric_after_clean(self):
+        with self.assertRaises(SchemaValidationError):
+            ListingInfo(
+                url="https://example.com",
+                listing_id="123",
+                event_id="456",
+                min_price="1,09a0",  # letters remain after cleaning -> invalid
+                ticket_quantity="1",
+            )
 
 class TestScriptCommon(unittest.TestCase):
     def test_minimal_valid(self):

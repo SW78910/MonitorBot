@@ -17,7 +17,7 @@ from tests.integration_tests.test_server import ServerThread
 
 
 CONNECT_TIMEOUT_S = float(os.getenv("TEST_CONNECT_TIMEOUT_S", "5"))
-READ_TIMEOUT_S    = float(os.getenv("TEST_READ_TIMEOUT_S", "600"))
+READ_TIMEOUT_S    = float(os.getenv("TEST_READ_TIMEOUT_S", "300"))
 
 class TestVGGLoginPost(TestCase):
     """

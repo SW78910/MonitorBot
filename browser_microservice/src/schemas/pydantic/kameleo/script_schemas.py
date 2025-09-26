@@ -12,12 +12,28 @@ class ListingInfo(BaseModel):
     min_price: str
     ticket_quantity: str
 
-    @field_validator("listing_id", "event_id", "min_price", "ticket_quantity")
+    @field_validator("listing_id", "event_id", "ticket_quantity")
     @classmethod
     def _numeric(cls, v: str) -> str:
         if not re.fullmatch(r"\d+", v):
             raise SchemaValidationError("must be numeric string")
         return v
+
+    @field_validator("min_price", mode="before")
+    @classmethod
+    def _min_price_clean_numeric(cls, v: str) -> str:
+        """
+        Accepts values like "1,090", "1, 090", or "1090" and normalizes to "1090".
+        Rejects anything that isn't purely digits once commas/spaces are stripped.
+        """
+        if v is None:
+            raise SchemaValidationError("min_price is required")
+        s = str(v)
+        # Remove commas and whitespace (handles "1, 090", "1,090", etc.)
+        cleaned = re.sub(r"[,\s]+", "", s)
+        if not re.fullmatch(r"\d+", cleaned):
+            raise SchemaValidationError("min_price must be a numeric string (commas/spaces allowed)")
+        return cleaned
 
 class ScriptCommon(BaseModel):
     script_uuid: uuid.UUID
