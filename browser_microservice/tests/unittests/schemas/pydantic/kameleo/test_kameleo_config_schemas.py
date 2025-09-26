@@ -1,7 +1,7 @@
 import unittest
 from pydantic import ValidationError
 
-from src.schemas.pydantic.kameleo_config_schemas import SpoofingConfig, FingerprintConfig  
+from src.schemas.pydantic.kameleo.kameleo_config_schemas import SpoofingConfig, FingerprintConfig  
 from kameleo.local_api_client.models import (
     CanvasSpoofingType,
     WebglSpoofingType,

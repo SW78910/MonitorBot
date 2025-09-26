@@ -4,7 +4,7 @@ from typing import Dict, Any, Literal
 from playwright.sync_api import sync_playwright, Page
 from src.config import MLX_EMAIL, MLX_PASSWORD
 
-from src.core.multilogin_core.mlx_client import MultiloginClient
+from src.core.multilogin_core.multilogin_client import MultiloginClient
 from src.error_handling.custom_errors.browser_script_error import BrowserScriptError
 from src.schemas.mapping.browser_script_types import BrowserScriptTypes
 

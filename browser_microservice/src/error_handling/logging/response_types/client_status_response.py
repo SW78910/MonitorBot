@@ -45,7 +45,7 @@ class ClientStatusResponse:
 
     def __init__(self) -> None:
         self.current_status: Optional[ClientState] = None
-        self.headless_browser_type = Optional[HeadlessBrowserType] = None
+        self.headless_browser_type: Optional[HeadlessBrowserType] = None
         self.action: Optional[str] = None
         self.profile_uuid: Optional[str] = None
         self.profile_name: Optional[str] = None

@@ -38,8 +38,5 @@ So everything is unittested outside of the core Kameleo modules which use the Ka
 
 ### Future Additions
 A list of things to add  (not in Notion).
-- Overriding accounts - further than just changing a proxy.
-- Import/export.
 - Logging in into checkout script.
-- Upgrade profile endpoint (browser version), kernels, folders.
 

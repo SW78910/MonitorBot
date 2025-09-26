@@ -26,11 +26,20 @@ class ScriptTaskManager:
         Loops through retries, calls playwright runner, runs the script appropriately.
         """
         # Build an instance of the playwright script runner
-        playwright_script_runner: KameleoPlaywrightScriptRunner | MLXPlaywrightScriptRunner
-        if script_model_mapper.script_type == BrowserScriptTypes.KAMELEO_VGG_LOGIN or script_model_mapper.script_type == BrowserScriptTypes.KAMELEO_VGG_CHECKOUT:
-            playwright_script_runner = KameleoPlaywrightScriptRunner(script_type=script_model_mapper.script_type)
-        else if script_model_mapper.script_type == BrowserScriptTypes.MULTILOGIN_VGG_LOGIN or script_model_mapper.script_type == BrowserScriptTypes.MULTILOGIN_VGG_CHECKOUT:
-            playwright_script_runner = MLXPlaywrightScriptRunner(script_type=script_model_mapper.script_type)
+        if script_model_mapper.script_type in (
+            BrowserScriptTypes.KAMELEO_VGG_LOGIN,
+            BrowserScriptTypes.KAMELEO_VGG_CHECKOUT,
+        ):
+            playwright_script_runner = KameleoPlaywrightScriptRunner(
+                script_type=script_model_mapper.script_type
+            )
+        elif script_model_mapper.script_type in (
+            BrowserScriptTypes.MULTILOGIN_VGG_LOGIN,
+            BrowserScriptTypes.MULTILOGIN_VGG_CHECKOUT,
+        ):
+            playwright_script_runner = MLXPlaywrightScriptRunner(
+                script_type=script_model_mapper.script_type
+            )
         else:
             raise BrowserScriptError(f"Unknown script type - {script_model_mapper.script_type}")
 

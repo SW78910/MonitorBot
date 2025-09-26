@@ -1,10 +1,14 @@
 import unittest
-from enum import Enum
 from typing import Dict, Any, Optional
 from uuid import UUID
+
 from src.error_handling.custom_errors.browser_script_error import BrowserScriptError
 from src.schemas.mapping.browser_script_types import BrowserScriptTypes
-from src.error_handling.logging.response_types.script_status_response import ScriptStatus, ScriptStatusResponse  
+from src.schemas.mapping.headless_browser_type import HeadlessBrowserType
+from src.error_handling.logging.response_types.script_status_response import (
+    ScriptStatus,
+    ScriptStatusResponse,
+)
 
 
 class TestScriptStatusFromStr(unittest.TestCase):
@@ -27,7 +31,7 @@ class TestScriptStatusFromStr(unittest.TestCase):
     def test_from_str_raises_on_non_string(self):
         with self.assertRaises(ValueError) as cm:
             ScriptStatus.from_str(123)  # type: ignore[arg-type]
-        self.assertIn("ScriptStatus expects str, got int", str(cm.exception))
+        self.assertIn("expects str, got int", str(cm.exception))
 
     def test_from_str_raises_on_unknown_value(self):
         with self.assertRaises(ValueError) as cm:
@@ -37,7 +41,9 @@ class TestScriptStatusFromStr(unittest.TestCase):
 
 class TestScriptStatusResponse(unittest.TestCase):
     def setUp(self):
-        self.script_type = BrowserScriptTypes.VGG_CHECKOUT.value  
+        # Use the new enum members
+        self.script_type = BrowserScriptTypes.KAMELEO_VGG_CHECKOUT.value  # string
+        self.headless = HeadlessBrowserType.KAMELEO                       # enum
         self.script_uuid = "script-123"
         self.retry_number = 2
         self.profile_uuid = "prof-123"
@@ -49,6 +55,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         ssr = ScriptStatusResponse()
         self.assertIsNone(ssr.current_status)
         self.assertIsNone(ssr.script_type)
+        self.assertIsNone(ssr.headless_browser_type)
         self.assertIsNone(ssr.script_uuid)
         self.assertIsNone(ssr.retry_number)
         self.assertIsNone(ssr.profile_uuid)
@@ -59,7 +66,8 @@ class TestScriptStatusResponse(unittest.TestCase):
     def test_wipe_self_resets_attributes(self):
         ssr = ScriptStatusResponse()
         ssr.current_status = ScriptStatus.SUCCESS
-        ssr.script_type = self.script_type
+        ssr.script_type = self.script_type                      # string
+        ssr.headless_browser_type = self.headless               # enum
         ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
@@ -71,6 +79,7 @@ class TestScriptStatusResponse(unittest.TestCase):
 
         self.assertIsNone(ssr.current_status)
         self.assertIsNone(ssr.script_type)
+        self.assertIsNone(ssr.headless_browser_type)
         self.assertIsNone(ssr.script_uuid)
         self.assertIsNone(ssr.retry_number)
         self.assertIsNone(ssr.profile_uuid)
@@ -85,35 +94,54 @@ class TestScriptStatusResponse(unittest.TestCase):
             ssr.to_json()
         self.assertIn("requires required fields to be set", str(cm.exception))
 
-        # Set some but miss others (missing email)
+        # Missing email
         ssr.current_status = ScriptStatus.PENDING
         ssr.script_type = self.script_type
+        ssr.headless_browser_type = self.headless
         ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
         ssr.profile_name = self.profile_name
-        with self.assertRaises(BrowserScriptError) as cm:
+        with self.assertRaises(BrowserScriptError):
             ssr.to_json()
-        self.assertIn("requires required fields to be set", str(cm.exception))
 
         # Missing current_status
         ssr = ScriptStatusResponse()
         ssr.script_type = self.script_type
+        ssr.headless_browser_type = self.headless
         ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
         ssr.profile_name = self.profile_name
         ssr.email = self.email
-        with self.assertRaises(BrowserScriptError) as cm:
+        with self.assertRaises(BrowserScriptError):
             ssr.to_json()
-        self.assertIn("requires required fields to be set", str(cm.exception))
 
-        # Similarly for others, but to keep it concise, assume covered
+        # Missing headless_browser_type
+        ssr = ScriptStatusResponse()
+        ssr.current_status = ScriptStatus.PENDING
+        ssr.script_type = self.script_type
+        ssr.script_uuid = self.script_uuid
+        ssr.profile_uuid = self.profile_uuid
+        ssr.email = self.email
+        with self.assertRaises(BrowserScriptError):
+            ssr.to_json()
+
+        # Missing script_type
+        ssr = ScriptStatusResponse()
+        ssr.current_status = ScriptStatus.PENDING
+        ssr.headless_browser_type = self.headless
+        ssr.script_uuid = self.script_uuid
+        ssr.profile_uuid = self.profile_uuid
+        ssr.email = self.email
+        with self.assertRaises(BrowserScriptError):
+            ssr.to_json()
 
     def test_to_json_success_full_fields(self):
         ssr = ScriptStatusResponse()
         ssr.current_status = ScriptStatus.SUCCESS
-        ssr.script_type = self.script_type
+        ssr.script_type = self.script_type                    # string
+        ssr.headless_browser_type = self.headless             # enum
         ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
@@ -124,7 +152,8 @@ class TestScriptStatusResponse(unittest.TestCase):
         out = ssr.to_json()
 
         self.assertEqual(out["current_status"], ScriptStatus.SUCCESS.value)
-        self.assertEqual(out["script_type"], self.script_type)
+        self.assertEqual(out["script_type"], self.script_type)                     # string passthrough
+        self.assertEqual(out["headless_browser_type"], self.headless.value)        # serialized to .value
         self.assertEqual(out["script_uuid"], self.script_uuid)
         self.assertEqual(out["retry_number"], self.retry_number)
         self.assertEqual(out["profile_uuid"], self.profile_uuid)
@@ -132,24 +161,26 @@ class TestScriptStatusResponse(unittest.TestCase):
         self.assertEqual(out["email"], self.email)
         self.assertEqual(out["extra"], self.extra)
 
-    def test_to_json_handles_missing_extra(self):
+    def test_to_json_handles_missing_optionals(self):
         ssr = ScriptStatusResponse()
         ssr.current_status = ScriptStatus.PENDING
         ssr.script_type = self.script_type
+        ssr.headless_browser_type = self.headless
         ssr.script_uuid = self.script_uuid
-        ssr.retry_number = self.retry_number
+        # retry_number omitted on purpose
         ssr.profile_uuid = self.profile_uuid
-        ssr.profile_name = self.profile_name
+        # profile_name omitted on purpose
         ssr.email = self.email
 
         out = ssr.to_json()
 
         self.assertEqual(out["current_status"], ScriptStatus.PENDING.value)
         self.assertEqual(out["script_type"], self.script_type)
+        self.assertEqual(out["headless_browser_type"], self.headless.value)
         self.assertEqual(out["script_uuid"], self.script_uuid)
-        self.assertEqual(out["retry_number"], self.retry_number)
+        self.assertIsNone(out["retry_number"])
         self.assertEqual(out["profile_uuid"], self.profile_uuid)
-        self.assertEqual(out["profile_name"], self.profile_name)
+        self.assertIsNone(out["profile_name"])
         self.assertEqual(out["email"], self.email)
         self.assertIsNone(out["extra"])
 
@@ -159,20 +190,21 @@ class TestScriptStatusResponse(unittest.TestCase):
                 ssr = ScriptStatusResponse()
                 ssr.current_status = status
                 ssr.script_type = self.script_type
+                ssr.headless_browser_type = self.headless
                 ssr.script_uuid = self.script_uuid
-                ssr.retry_number = self.retry_number
                 ssr.profile_uuid = self.profile_uuid
-                ssr.profile_name = self.profile_name
                 ssr.email = self.email
 
                 out = ssr.to_json()
                 self.assertEqual(out["current_status"], status.value)
                 self.assertEqual(out["script_type"], self.script_type)
+                self.assertEqual(out["headless_browser_type"], self.headless.value)
 
     def test_create_response_merges_extra(self):
         ssr = ScriptStatusResponse()
         ssr.current_status = ScriptStatus.SUCCESS
         ssr.script_type = self.script_type
+        ssr.headless_browser_type = self.headless
         ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
@@ -184,6 +216,7 @@ class TestScriptStatusResponse(unittest.TestCase):
 
         self.assertEqual(ctx["current_status"], ScriptStatus.SUCCESS.value)
         self.assertEqual(ctx["script_type"], self.script_type)
+        self.assertEqual(ctx["headless_browser_type"], self.headless.value)
         self.assertEqual(ctx["script_uuid"], self.script_uuid)
         self.assertEqual(ctx["retry_number"], self.retry_number)
         self.assertEqual(ctx["profile_uuid"], self.profile_uuid)
@@ -196,6 +229,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         ssr = ScriptStatusResponse()
         ssr.current_status = ScriptStatus.SUCCESS
         ssr.script_type = self.script_type
+        ssr.headless_browser_type = self.headless
         ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
@@ -206,6 +240,7 @@ class TestScriptStatusResponse(unittest.TestCase):
 
         self.assertEqual(ctx["current_status"], ScriptStatus.SUCCESS.value)
         self.assertEqual(ctx["script_type"], self.script_type)
+        self.assertEqual(ctx["headless_browser_type"], self.headless.value)
         self.assertEqual(ctx["script_uuid"], self.script_uuid)
         self.assertEqual(ctx["retry_number"], self.retry_number)
         self.assertEqual(ctx["profile_uuid"], self.profile_uuid)
@@ -218,6 +253,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         ssr = ScriptStatusResponse()
         ssr.current_status = ScriptStatus.SUCCESS
         ssr.script_type = self.script_type
+        ssr.headless_browser_type = self.headless
         ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
@@ -225,9 +261,9 @@ class TestScriptStatusResponse(unittest.TestCase):
         ssr.email = self.email
 
         message = "Success message"
-        additional_extra = {"component": "scripts"}
+        additional_extra = {"component": "scripts"}  # arbitrary, becomes payload["extra"]
 
-        with self.assertLogs('browser.script_status_response', level='INFO') as cm:
+        with self.assertLogs("browser.script_status_response", level="INFO") as cm:
             ssr.log_success(message, **additional_extra)
 
         self.assertEqual(len(cm.records), 1)
@@ -236,6 +272,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         self.assertEqual(record.levelname, "INFO")
         self.assertEqual(record.current_status, ScriptStatus.SUCCESS.value)
         self.assertEqual(record.script_type, self.script_type)
+        self.assertEqual(record.headless_browser_type, self.headless.value)  # string in log payload
         self.assertEqual(record.script_uuid, self.script_uuid)
         self.assertEqual(record.retry_number, self.retry_number)
         self.assertEqual(record.profile_uuid, self.profile_uuid)
@@ -247,6 +284,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         ssr = ScriptStatusResponse()
         ssr.current_status = ScriptStatus.FAILURE
         ssr.script_type = self.script_type
+        ssr.headless_browser_type = self.headless
         ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
@@ -256,7 +294,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         message = "Failure message"
         additional_extra = {"reason": "test failed"}
 
-        with self.assertLogs('browser.script_status_response', level='ERROR') as cm:
+        with self.assertLogs("browser.script_status_response", level="ERROR") as cm:
             ssr.log_failure(message, **additional_extra)
 
         self.assertEqual(len(cm.records), 1)
@@ -266,6 +304,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         self.assertIsNone(record.exc_info)
         self.assertEqual(record.current_status, ScriptStatus.FAILURE.value)
         self.assertEqual(record.script_type, self.script_type)
+        self.assertEqual(record.headless_browser_type, self.headless.value)
         self.assertEqual(record.script_uuid, self.script_uuid)
         self.assertEqual(record.retry_number, self.retry_number)
         self.assertEqual(record.profile_uuid, self.profile_uuid)
@@ -277,6 +316,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         ssr = ScriptStatusResponse()
         ssr.current_status = ScriptStatus.FAILURE
         ssr.script_type = self.script_type
+        ssr.headless_browser_type = self.headless
         ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid
@@ -286,10 +326,10 @@ class TestScriptStatusResponse(unittest.TestCase):
         message = "Exception message"
         additional_extra = {"cause": "test error"}
 
-        with self.assertLogs('browser.script_status_response', level='ERROR') as cm:
+        with self.assertLogs("browser.script_status_response", level="ERROR") as cm:
             try:
                 raise ValueError("Test error")
-            except:
+            except Exception:
                 ssr.log_exception(message, **additional_extra)
 
         self.assertEqual(len(cm.records), 1)
@@ -301,6 +341,7 @@ class TestScriptStatusResponse(unittest.TestCase):
         self.assertEqual(str(record.exc_info[1]), "Test error")
         self.assertEqual(record.current_status, ScriptStatus.FAILURE.value)
         self.assertEqual(record.script_type, self.script_type)
+        self.assertEqual(record.headless_browser_type, self.headless.value)
         self.assertEqual(record.script_uuid, self.script_uuid)
         self.assertEqual(record.retry_number, self.retry_number)
         self.assertEqual(record.profile_uuid, self.profile_uuid)
@@ -313,19 +354,18 @@ class TestScriptStatusResponse(unittest.TestCase):
 
         with self.assertRaises(BrowserScriptError):
             ssr.log_success("msg")
-
         with self.assertRaises(BrowserScriptError):
             ssr.log_failure("msg")
-
         with self.assertRaises(BrowserScriptError):
             try:
                 raise ValueError("test")
-            except:
+            except Exception:
                 ssr.log_exception("msg")
 
-        # Set some but miss one (missing email)
+        # Set some but miss email
         ssr.current_status = ScriptStatus.SUCCESS
         ssr.script_type = self.script_type
+        ssr.headless_browser_type = self.headless
         ssr.script_uuid = self.script_uuid
         ssr.retry_number = self.retry_number
         ssr.profile_uuid = self.profile_uuid

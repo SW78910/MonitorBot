@@ -1,5 +1,5 @@
 import unittest
-from src.schemas.pydantic.proxy_utils import parse_proxy_to_choice
+from src.schemas.pydantic.kameleo.proxy_utils import parse_proxy_to_choice
 from src.error_handling.custom_errors.schema_validation_error import SchemaValidationError
 from kameleo.local_api_client.models import ProxyChoice, Server
 

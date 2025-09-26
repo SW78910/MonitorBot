@@ -3,7 +3,7 @@ from src.error_handling.custom_errors.schema_validation_error import SchemaValid
 from src.error_handling.logging.response_types.script_status_response import ScriptStatusResponse
 from src.schemas.mapping.browser_script_types import BrowserScriptTypes
 from src.schemas.mapping.headless_browser_type import HeadlessBrowserType
-from src.schemas.pydantic.script_schemas import (
+from src.schemas.pydantic.kameleo.script_schemas import (
     KameleoVGGLoginBody,
     KameleoVGGCheckoutBody,
 )

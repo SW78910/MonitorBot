@@ -1,8 +1,14 @@
 import unittest
 from pydantic import ValidationError, SecretStr
 import uuid
+
 from src.error_handling.custom_errors.schema_validation_error import SchemaValidationError
-from src.schemas.pydantic.script_schemas import ListingInfo, ScriptCommon, VGGLoginBody, VGGCheckoutBody
+from src.schemas.pydantic.kameleo.script_schemas import (
+    ListingInfo,
+    ScriptCommon,
+    KameleoVGGLoginBody,
+    KameleoVGGCheckoutBody,
+)
 
 
 class TestListingInfo(unittest.TestCase):
@@ -46,7 +52,7 @@ class TestListingInfo(unittest.TestCase):
                 url="https://example.com",
                 listing_id="123",
                 event_id="456",
-                min_price="-1",  # not numeric string per validator
+                min_price="-1",  # not a numeric string per validator
                 ticket_quantity="1",
             )
 
@@ -111,9 +117,9 @@ class TestScriptCommon(unittest.TestCase):
             )
 
 
-class TestVGGLoginBody(unittest.TestCase):
+class TestKameleoVGGLoginBody(unittest.TestCase):
     def test_valid(self):
-        lb = VGGLoginBody(
+        lb = KameleoVGGLoginBody(
             script_uuid=uuid.uuid4(),
             profile_uuid=uuid.uuid4(),
             email="test@example.com",
@@ -122,7 +128,7 @@ class TestVGGLoginBody(unittest.TestCase):
         self.assertEqual(lb.retries, 0)
 
     def test_valid_with_retries(self):
-        lb = VGGLoginBody(
+        lb = KameleoVGGLoginBody(
             script_uuid=uuid.uuid4(),
             profile_uuid=uuid.uuid4(),
             email="test@example.com",
@@ -132,7 +138,7 @@ class TestVGGLoginBody(unittest.TestCase):
         self.assertEqual(lb.retries, 2)
 
 
-class TestVGGCheckoutBody(unittest.TestCase):
+class TestKameleoVGGCheckoutBody(unittest.TestCase):
     def setUp(self):
         self.listing_info = ListingInfo(
             url="https://example.com/listing/10025730781",
@@ -143,7 +149,7 @@ class TestVGGCheckoutBody(unittest.TestCase):
         )
 
     def test_valid(self):
-        cb = VGGCheckoutBody(
+        cb = KameleoVGGCheckoutBody(
             script_uuid=uuid.uuid4(),
             profile_uuid=uuid.uuid4(),
             profile_name="test_profile",
@@ -159,7 +165,7 @@ class TestVGGCheckoutBody(unittest.TestCase):
         self.assertEqual(cb.retries, 0)
 
     def test_valid_with_retries(self):
-        cb = VGGCheckoutBody(
+        cb = KameleoVGGCheckoutBody(
             script_uuid=uuid.uuid4(),
             profile_uuid=uuid.uuid4(),
             profile_name="test_profile",
@@ -174,7 +180,7 @@ class TestVGGCheckoutBody(unittest.TestCase):
 
     def test_invalid_last_four_short(self):
         with self.assertRaises(ValidationError):
-            VGGCheckoutBody(
+            KameleoVGGCheckoutBody(
                 script_uuid=uuid.uuid4(),
                 profile_uuid=uuid.uuid4(),
                 profile_name="test_profile",
@@ -187,7 +193,7 @@ class TestVGGCheckoutBody(unittest.TestCase):
 
     def test_invalid_last_four_long(self):
         with self.assertRaises(ValidationError):
-            VGGCheckoutBody(
+            KameleoVGGCheckoutBody(
                 script_uuid=uuid.uuid4(),
                 profile_uuid=uuid.uuid4(),
                 profile_name="test_profile",
@@ -200,7 +206,7 @@ class TestVGGCheckoutBody(unittest.TestCase):
 
     def test_invalid_cvv_short(self):
         with self.assertRaises(ValidationError):
-            VGGCheckoutBody(
+            KameleoVGGCheckoutBody(
                 script_uuid=uuid.uuid4(),
                 profile_uuid=uuid.uuid4(),
                 profile_name="test_profile",
@@ -213,7 +219,7 @@ class TestVGGCheckoutBody(unittest.TestCase):
 
     def test_invalid_cvv_long(self):
         with self.assertRaises(ValidationError):
-            VGGCheckoutBody(
+            KameleoVGGCheckoutBody(
                 script_uuid=uuid.uuid4(),
                 profile_uuid=uuid.uuid4(),
                 profile_name="test_profile",
@@ -226,7 +232,7 @@ class TestVGGCheckoutBody(unittest.TestCase):
 
     def test_invalid_cvv_non_digit(self):
         with self.assertRaises(SchemaValidationError):
-            VGGCheckoutBody(
+            KameleoVGGCheckoutBody(
                 script_uuid=uuid.uuid4(),
                 profile_uuid=uuid.uuid4(),
                 profile_name="test_profile",
