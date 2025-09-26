@@ -2,7 +2,7 @@ from flask.views import MethodView
 from flask import request
 from src.error_handling.logging.core_logging.logging_config import setup_logger
 from src.error_handling.custom_errors.api_error_handling import handle_server_errors
-from src.schemas.pydantic.profile_schemas import UpdateBatchProxiesSchema
+from src.schemas.pydantic.profile_schemas import KameleoUpdateBatchProxiesSchema
 from src.core.kameleo_core.kameleo_profile_service import KameleoProfileService
 from src.config import LOG_LEVEL
 
@@ -17,7 +17,7 @@ class UpdateBatchProfilesProxyPost(MethodView):
     def post(self):
         data = request.json
         try:
-            schema = UpdateBatchProxiesSchema.model_validate(data)
+            schema = KameleoUpdateBatchProxiesSchema.model_validate(data)
         except Exception as e:
             log.exception(f"Validation of incoming batch proxy updates failed - {e}")
             return {"Error": f"Validation of incoming batch proxy updates failed - {e}"}, 404

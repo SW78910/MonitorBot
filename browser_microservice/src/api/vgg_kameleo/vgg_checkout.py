@@ -2,7 +2,7 @@ from flask.views import MethodView, request
 from pydantic import ValidationError
 from src.error_handling.logging.core_logging.logging_config import setup_logger
 from src.core.kameleo_core.script_task_manager import ScriptTaskManager
-from src.schemas.pydantic.script_schemas import VGGCheckoutBody
+from src.schemas.pydantic.script_schemas import KameleoVGGCheckoutBody
 from src.schemas.mapping.browser_script_types import BrowserScriptTypes
 from src.schemas.mapping.script_model_mapper import ScriptModelMapper
 from src.error_handling.custom_errors.api_error_handling import handle_server_errors
@@ -18,7 +18,7 @@ class VGGCheckoutPost(MethodView):
         """
         data = request.json
         try:
-            schema = VGGCheckoutBody.model_validate(data)
+            schema = KameleoVGGCheckoutBody.model_validate(data)
         except Exception as e:
             log.exception(f"Validation of vgg checkout post schema failed - {e}")
             return {"Error": f"Validation of vgg checkout post schema failed - {e}"}, 404

@@ -11,7 +11,7 @@ from src.config import KAMELEO_HTTP_ENDPOINT, KAMELEO_WS_ENDPOINT, FINGERPRINT_C
 from src.error_handling.custom_errors.browser_client_error import BrowserClientError
 from src.error_handling.logging.response_types.client_status_response import ClientStatusResponse, ClientState
 from src.schemas.mapping.headless_browser_type import HeadlessBrowserType
-from src.schemas.pydantic.profile_schemas import CreateProfileSchema
+from src.schemas.pydantic.profile_schemas import KameleoCreateProfileSchema
 from src.schemas.pydantic.kameleo_config_schemas import FingerprintConfig, SpoofingConfig
 
 
@@ -76,7 +76,7 @@ class KameleoProfileService:
 
     # ---------- Batch Profile Creation ----------
 
-    def create_profile(self, body: CreateProfileSchema, fingerprint: FingerprintPreview) -> ClientStatusResponse:
+    def create_profile(self, body: KameleoCreateProfileSchema, fingerprint: FingerprintPreview) -> ClientStatusResponse:
         """
         Creates a browser profile. We raise here because this is a helper method, 
         so we want errors to bubble up.
@@ -161,7 +161,7 @@ class KameleoProfileService:
             )
         raise BrowserClientError(f"Failed to create profile - {e}")
 
-    def create_batch_profiles(self, profiles_to_create: List[CreateProfileSchema]) -> List[Dict[str, Any]]:
+    def create_batch_profiles(self, profiles_to_create: List[KameleoCreateProfileSchema]) -> List[Dict[str, Any]]:
         """
         Create a batch of profiles using fingerprints fetched in batches, taking the first 10 newest from each search.
         """

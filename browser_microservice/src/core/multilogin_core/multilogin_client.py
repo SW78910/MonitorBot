@@ -1,6 +1,6 @@
 import hashlib
 from datetime import datetime, timezone
-from typing import Any, Dict, Optional, Sequence
+from typing import Any, Dict, Optional, Sequence, List, Literal
 import requests
 import uuid
 
@@ -9,7 +9,7 @@ from src.config import (
     MLX_LAUNCHER_BASE,
 )
 from src.error_handling.custom_errors.browser_client_error import BrowserClientError
-from src.core.multilogin_core.multilogin_config_schemas import MLXCreateProfileBody
+from src.schemas.pydantic.multilogin.profile_schemas import MLXCreateProfileBody
 
 
 # Set timeout to 60 seconds as default
@@ -28,7 +28,7 @@ class MultiloginClient:
 
     def __init__(self) -> None:
         self.session = requests.Session()
-        self.token: Optional[str] = token = None
+        self.token: Optional[str] = None
         self.token_creation_time: Optional[datetime] = None
         self.refresh_token: Optional[str] = None
 
@@ -68,7 +68,7 @@ class MultiloginClient:
 
     # ---------- auth ----------
 
-    def sign_in(self, email: str, password: str, *, md5_if_needed: bool = True) -> Dict[str, Any]
+    def sign_in(self, email: str, password: str, *, md5_if_needed: bool = True) -> Dict[str, Any]:
         """
         Sign in and persist bearer token. Multilogin examples accept MD5-hashed
         passwords in Python, while JS says MD5 isn't required. We hash when input
