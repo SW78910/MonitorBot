@@ -46,7 +46,7 @@ These scripts will write to files within the `./files/active` folder.
 - `./files/active/browser_profiles.json` (created/merged by create_profiles)
   - A JSON map keyed by kameleo_profile_uuid containing basic profile info.
   - After creation, proxy_str is filled from the proxy assigned to that profile.
-  - If the file exists, it’s merged; if not, it’s created.
+  - If the file exists, it’s merged, if not, it’s created.
 - `tmp_script_files/profile_proxies.txt` (overwritten by create_profiles)
   - Rewritten to contain only the remaining (unused) proxies after profile creation.
 - `./files/active/isp_profile_proxies_active.txt` (appended by create_profiles)

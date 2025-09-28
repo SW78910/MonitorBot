@@ -94,7 +94,7 @@ pub struct CalculatedComission {
 ## Proxy Notes
 So we don't need as many proxies as events to monitor. We use a round robin algo in our `spawn_monitor_tasks.rs` file to randomnly allocate proxies to the amount of events we need to monitor. We allow monitor requests to fail up to a threshold, then rotate the proxy at that point. If there are no new proxies to rotate to we end that task/monitor.
 
-If we need test ISPs for anything, the best place to look at is the`./browser_microservice/scripts/python_scripts/tmp_script_files/profile_proxies.txt` file. Or the `./browser_microservice/tests/integration_tests/test_isps.txt`. Of course the proxies in the `profile_proxies.txt` file will be used to create actual profiles, but that can be cleaned pretty easily.
+If we need test ISPs for anything, the best place to look at is the`./files/context/isp_proxy_list_unclipped` file. It should have signposted proxies we're using for testing right now.
 
 ## Proxy Spec
 In `./files/active` we of course store our proxies. This is both the monitor proxies within `./isp_monitor_proxes_active` and `isp_proxile_proxies_active.txt`. The main thing is that these need to be in full URL form. It's acceptable to call the python MS with a shorthand version of a proxy e.g. `82.26.15.218:6535:B1WgTh4RlM:z4ZXdqMXJh` because the proxy parsing logic will parse that into a Kameleo `ProxyChoice` object. However, this doesn't work with the monitor proxies. wreq expects a full **http** url such as `http://B1WgTh4RlM:z4ZXdqMXJh@82.26.9.254:7892`. https doesn't work.
@@ -103,9 +103,7 @@ In `./files/active` we of course store our proxies. This is both the monitor pro
 You must have docker installed on your machine. And you must spin up the necessary containers via `docker compose up -d`.
 
 ## Dal Files
-Our python setup scripts talked about in the python microservice section populate the `./files/active/browser_profiles.json` and the `./files/active/isp_profile_proxies_active.txt` files. But every other file needs to be manually managed. We need to set the vgg accounts, the isp monitor proxies and the vgg events to monitor. And we need to maintain index files for the proxies and accounts.
-
-See `./monitor/dal/files/test_files` for how these should look.
+See `./monitor/dal/files/test_files` for how our files should look.
 
 ## Env Variables
 You'll need to have a .env file which looks something like the below to run this the rust server.
