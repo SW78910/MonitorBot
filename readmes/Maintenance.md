@@ -1,5 +1,5 @@
 # Cheatsheet
-This is an overall cheatsheet which condenses the most important info from the other readmes into a simple to read complete guide to running and maintaining this bot.
+This is an overall cheatsheet which condenses the most important info from the other readmes into a simple to read complete guide to running and maintaining this bot. 
 
 ## Setup
 1. We first need to create profiles. See the setup readme for details on commands. But basically profile creation is where we populate `./browser_microservice/scripts/python_scripts/kameleo/tmp_script_files` and run the create profile script.
