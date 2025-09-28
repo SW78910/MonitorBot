@@ -9,7 +9,7 @@ This is an overall cheatsheet which condenses the most important info from the o
 3. We also have the login script, which is of course scheduled by crohn jobs. Before the login script runs `./files/active/vgg_accounts.json` must be populated as it will login those accounts. The login script will then overwrite the last logged in time of those accounts if successful. It will also append onto `./files/active/isp_profile_proxies_active.txt`.
 
 ## File management
-See `./monitor/dal/files/test_files` for how our active files should look.
+See `./monitor/dal/files/test_files` for how our active files should look. When we need to detect whether to bin stuff manually the only real way to do this is via logs.
 
 `monitored_vgg_events.json` is something we need to completely self manage. 
 
