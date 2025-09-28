@@ -1,166 +1,5 @@
-# MonitorBot
-## Intro
-So the way the readmes are structured is that all module specific notes and limitations are in the respective modules. But all project setup and script running information is here, for all modules.
-
-## Browser Microservice
-### Prerequisites
-You must have kameleo installed on the machine which is to run the browser microservice. More details can be found here `https://kameleo.io/downloads`.
-
-### Venv
-To create a new venv please navigate to `./browser_microservice` and run `sh scripts/bash_scripts/new_venv.sh`.
-
-Then to activate it please from the same location run `source venv/bin/activate`.
-
-### Env Variables
-So there are different env variables needed for different parts of this microservice. In order to run integration tests, you must set something which looks like the below as env variables.
-
-```
-PRODUCTION="FALSE"
-VGG_TEST_EMAIL="<email here>"
-VGG_TEST_PASSWORD="<password here>"
-VGG_TEST_LISTING_URL="https://www.viagogo.co.uk/Concert-Tickets/Alternative-and-Indie/Coldplay-Tickets/E-155467758?quantity=2&sortDirection=0&sortBy=NEWPRICE"
-VGG_TEST_LISTING_ID="10201959288"
-VGG_TEST_EVENT_ID="155467758"
-VGG_TEST_MIN_PRICE="250"
-VGG_TEST_TICKET_QUANTITY="2"
-VGG_TEST_CARD_LAST4="2162"
-VGG_TEST_CVV="470"
-```
-
-Then if we want to run our setup scripts which hit the microservice, our config file ensures all env variables have defaults. But if we didn't want to rely on defaults, and instead wanted to set all variables, we'd want a .env file which looks like the below. Here, LOG_LEVEL is the level of the logs which will be emitted from the script.
-
-```
-# --- helpers (for this file only) ---
-REPO_ROOT="/Users/you/projects/myrepo"
-SCRIPTS_DIR="${REPO_ROOT}/scripts"
-
-# ---------- Paths ----------
-CREATE_PROFILES_JSON="${SCRIPTS_DIR}/tmp_script_files/create_profiles.json"
-PROFILE_PROXIES_TXT="${SCRIPTS_DIR}/tmp_script_files/profile_proxies.txt"
-
-ACTIVE_DIR="${REPO_ROOT}/files/active"
-BROWSER_PROFILES_JSON="${ACTIVE_DIR}/browser_profiles.json"
-ISP_PROFILE_PROXIES_ACTIVE="${ACTIVE_DIR}/isp_profile_proxies_active.txt"
-VGG_ACCOUNTS_JSON="${ACTIVE_DIR}/vgg_accounts.json"
-
-KAMELEO_EXPORT_DIR="${SCRIPTS_DIR}/tmp/kameleo_exports"
-
-# ---------- Service URL / HTTP ----------
-BROWSER_MS_BASE_URL="http://localhost:5004"
-CREATE_BATCH_PATH="/v1/profiles/batch/create/post"
-VGG_LOGIN_PATH="/v1/vgg/login/post"
-
-HTTP_TIMEOUT_SECONDS="60"
-CONNECT_TIMEOUT_SECONDS="5"
-SCRIPT_TIMEOUT_SECONDS="600"
-
-# ---------- Kameleo Local API ----------
-KAMELEO_PORT="5050"
-KAMELEO_IP="localhost"
-KAMELEO_PROTOCOL="http"
-
-# ---------- Logging ----------
-LOG_LEVEL="INFO"
-
-# ---------- Script-specific ----------
-VGG_LOGIN_RETRIES="2"
-```
-
-Similarly for our main python app, our config file largely ensures defaults. But if we wanted to manually set all variables, we'd want a .env file which looks like the below. Here, LOG_LEVEL is the threshold - it decides which logs will be shown or not. The MLX_EMAIL and MLX_PASSWORD are the only two required env vars. These are necessary for MLX auth.
-
-```
-# -------------------- App --------------------
-PRODUCTION="FALSE"
-LOG_LEVEL="INFO"
-
-# -------------------- Script Config --------------------
-VGG_LOGIN_URL="https://www.viagogo.com"
-
-# -------------------- Kameleo Auth --------------------
-KAMELEO_PORT="5050"
-KAMELEO_IP="localhost"
-KAMELEO_PROTOCOL="http"
-
-# Optional: path to the Playwright bridge when using Firefox (or remove)
-# PW_BRIDGE_PATH="/absolute/path/to/pw_bridge"
-
-# -------------------- Multilogin Auth --------------------
-MLX_API_BASE="https://api.multilogin.com"
-MLX_LAUNCHER_BASE="https://launcher.mlx.yt:45001"
-MLX_EMAIL="your_email@example.com"
-MLX_PASSWORD="your_secure_password"
-```
-
-### Hardcoded Configs
-In the fingerprint hardcoded configs for both kameleo and MLX it's best to put the os type as the OS of the computer running the actual browser profiles.
-
-### Testing Setup
-All our kameleo tests also require you to set ISPs in our `./tests/integration_tests/test_isps.txt` file. The script tests require sensitive account info for the vgg account to be set in the env variables to run. See the env variable section above for more.
-
-### PYTHONPATH and Unittesting
-Before running the server, or running any tests, you need to set the pythonpath. To do this please navigate to `./browser_microservice` and run `source scripts/bash_scripts/set_pythonpath.sh`.
-
-To run all unnittests, please from the same location run `sh scripts/bash_scripts/run_unittests.sh`.
-
-### Server, Kameleo CLI and Integration Tests
-Before we run integration tests, we need to run the server as we normally would. The means starting the Kameleo CLI and running the server.
-
-Kameleo authentication requires starting the CLI with your Kameleo account credentials (email and password). This logs you into your account, validates your license, and starts the local API server (typically on http://localhost:5050).
-
-#### Kameleo Auth
-On Windows you do this with the below -
-1. `cd C:\Users\<YOUR_USERNAME>\AppData\Local\Programs\Kameleo`
-2. `Kameleo.CLI.exe email=<YOUR_EMAIL> password=<YOUR_PASSWORD>`
-
-On MacOS you can do the below instead - 
-1. `cd /Applications/Kameleo.app/Contents/Resources/CLI/`
-2. `./Kameleo.CLI email=<YOUR_EMAIL> password=<YOUR_PASSWORD>`
-
-#### Server Dev and Integration Tests
-To start the server in development please from `./browser_microservice` run `python3 src/app.py`.
-
-Then to run full integration tests please from the same location run `sh scripts/bash_scripts/run_integration_tests.sh`. Note, when running the checkout scripts we don't do the full checkout unless PRODUCTION=TRUE.
-
-### Running setup scripts
-Within our `./browser_microservice/scripts/python_scripts` folder we have various scripts we can run to setup kameleo profiles. We need our server running in the background, and the Kameleo CLI running too. See the env variable section for details on env variables. 
-
-#### Script Setup Files
-If we want to create profiles, we need to populate the setup files at `./browser_microservice/scripts/python_scripts/tmp_script_files`.
-
-The `tmp_script_files/create_profiles.json` file looks like the below.
-
-```json
-[
-  { "customer_name": "customer_1", "profile_email": "user1@example.com" },
-  { "customer_name": "customer_2", "profile_email": "user2@example.com" },
-  { "customer_name": "customer_3", "profile_email": "user3@example.com" }
-]
-```
-
-And the `tmp_script_files/profile_proxies.txt` file is just a text file of proxies.
-
-This script will write to files within the `./files/active` folder.
-
-#### Running Setup Scripts
-To create profiles, please from `./browser_microservice` run `python3 scripts/python_scripts/create_profiles.py`.
-
-There's also a utils script, which can do things like cleaning the workspace -
-
-`python3 scripts/python_scripts/kameleo_utils.py clean_workspace`
-
-Listing all profiles -
-
-`python3 scripts/python_scripts/kameleo_utils.py get_all_profiles_in_workspace`
-
-And checking a profile's status -
-
-`python3 scripts/python_scripts/kameleo_utils.py get_profile_status --profile-id <id>`
-
-### Server Production
-To start the server in production please from `./browser_microservice` run `gunicorn -c gunicorn.conf.py "src.app:app"`.
-
-## Rust Monitor
-### Input Event Data
+# Rust Monitor
+## Input Event Data
 Some notes on events which we monitor. Below is the VggEvent Struct -
 
 ```rust
@@ -187,7 +26,7 @@ Notes -
 - Per ticket tax % is the tax amount added onto the ticket price per ticket.
 - Per ticket fee % is the amount added onto the ticket price in fees per ticket.
 
-### Commission Calculation
+## Commission Calculation
 So although the commission struct contains both, really it's the buyer currency which sets the currency for all of the other data. This I believe VGG auto sets from the proxy, and it allows them to serve the buyer listing in their native currency.
 
 Also, when we calculate the price, and send info to the checkout endpoint, we do that by extracting the number from what's the original "price" field from vgg. This we store in our `ExtractedMonitorInfo` struct as `formatted_price_per_ticket`. It's initially shown as something like `£420` but we extract the integer from that.
@@ -252,23 +91,23 @@ pub struct CalculatedComission {
 }
 ```
 
-### Proxy Notes
+## Proxy Notes
 So we don't need as many proxies as events to monitor. We use a round robin algo in our `spawn_monitor_tasks.rs` file to randomnly allocate proxies to the amount of events we need to monitor. We allow monitor requests to fail up to a threshold, then rotate the proxy at that point. If there are no new proxies to rotate to we end that task/monitor.
 
 If we need test ISPs for anything, the best place to look at is the`./browser_microservice/scripts/python_scripts/tmp_script_files/profile_proxies.txt` file. Or the `./browser_microservice/tests/integration_tests/test_isps.txt`. Of course the proxies in the `profile_proxies.txt` file will be used to create actual profiles, but that can be cleaned pretty easily.
 
-### Proxy Spec
+## Proxy Spec
 In `./files/active` we of course store our proxies. This is both the monitor proxies within `./isp_monitor_proxes_active` and `isp_proxile_proxies_active.txt`. The main thing is that these need to be in full URL form. It's acceptable to call the python MS with a shorthand version of a proxy e.g. `82.26.15.218:6535:B1WgTh4RlM:z4ZXdqMXJh` because the proxy parsing logic will parse that into a Kameleo `ProxyChoice` object. However, this doesn't work with the monitor proxies. wreq expects a full **http** url such as `http://B1WgTh4RlM:z4ZXdqMXJh@82.26.9.254:7892`. https doesn't work.
 
-### Docker
+## Docker
 You must have docker installed on your machine. And you must spin up the necessary containers via `docker compose up -d`.
 
-### Dal Files
+## Dal Files
 Our python setup scripts talked about in the python microservice section populate the `./files/active/browser_profiles.json` and the `./files/active/isp_profile_proxies_active.txt` files. But every other file needs to be manually managed. We need to set the vgg accounts, the isp monitor proxies and the vgg events to monitor. And we need to maintain index files for the proxies and accounts.
 
 See `./monitor/dal/files/test_files` for how these should look.
 
-### Env Variables
+## Env Variables
 You'll need to have a .env file which looks something like the below to run this the rust server.
 
 All paths (e.g., BROWSER_PROFILES_PATH) should be absolute or relative to the working directory, pointing to valid JSON files with the expected structure as shown in the test fixtures.
@@ -338,14 +177,14 @@ INTEGRATION_TEST_POLL_INTERVAL_SECS=5
 INTEGRATION_TEST_DURATION_MINS=2 
 ```
 
-### Testing
+## Testing
 To run full unittests please run `sh ./bash_scripts/run_unittests.sh`. As a pre-requisite to this you just need to have the docker compose running.
 
 To run core integration tests please run `sh ./bash_scripts/run_integration_tests.sh`. As a pre-requisite to this you again just need to have docker compose running, but you do also need to have the integration testing .env variables discussed in the above section. This bash script starts the test with the `integration-test` feature which integration tests are gated behind. This allows us to test redis transactions, and the HTTP I/O operations. It basically allows us to test our trait operations.
 
 Then to run the long running integration tests please run `sh ./bash_scripts/run_long_running_integration_tests.sh`. We also need to have docker compose running, and the correct .env variables. This bash script starts the test with the `integration-test-long-running` feature which integration tests are gated behind. This tests long running benchmarking HTTP operations - for example continuously polling 2 urls with a proxy to look at rate limits.
 
-### Running Formatter and Server
+## Running Formatter and Server
 To run the rust formatter, please run `sh ./bash_sripts/rust_formatter.sh`.
 
 To run the server please run `sh ./bash_scripts/run_monitor.sh`.

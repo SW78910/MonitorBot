@@ -1,7 +1,7 @@
 from playwright.sync_api import Page, TimeoutError
 from src.error_handling.custom_errors.browser_script_error import BrowserScriptError
 from src.error_handling.logging.core_logging.logging_config import setup_logger
-import uuid, random, time, math
+import uuid, random, time, math, re
 from src.config import VGG_LOGIN_URL, LOG_LEVEL
 
 log = setup_logger("browser_scripts.vgg.login", LOG_LEVEL)
@@ -26,6 +26,10 @@ SCROLL_TICK_JITTER     = (-0.004, 0.004)
 
 VGG_PROFILE_URL = VGG_LOGIN_URL.replace("www.", "my.") + "/profile"
 VGG_HOME_URL = VGG_LOGIN_URL
+
+# Matching Constants
+PROFILE_TEXT_RE  = re.compile(r"\b(Profile|My Hub|Sign out)\b", re.I)
+PROFILE_LINK_CSS = 'a[href*="/profile"], a[href*="/myaccount"], a[href*="/secure/myaccount"]'
 
 def _sleep(a_b): time.sleep(random.uniform(*a_b))
 def _maybe(p: float) -> bool: return random.random() < p
@@ -166,27 +170,33 @@ class VggLoginScript:
 
     def check_if_logged_in(self) -> bool:
         log.debug("Checking login status",
-                 extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+                  extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
         try:
-            self.page.wait_for_selector(f'a[href="{VGG_PROFILE_URL}"]', timeout=6000)
-            log.debug("Already logged in",
-                     extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
-            return True
-        except TimeoutError:
-            pass
+            # Auth hints (quick, non-brittle; no scrolling)
+            auth_hint = self.page.locator(
+                'a[href*="/logout"], a:has-text("Sign out"), a[href*="/profile"]'
+            ).first
+            if auth_hint.is_visible() or self.page.get_by_text(re.compile(r"\bMy Hub\b", re.I)).first.is_visible():
+                log.debug("Already logged in (auth hint visible)",
+                          extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+                return True
 
-        try:
-            # Small orient look (now shorter & more varied)
-            self._human_scroll_sequence()
+            # Otherwise, lightly trigger sign-in if present
+            sign_in = self.page.get_by_role("link", name=re.compile(r"\b(Sign in|Log in)\b", re.I)).first
+            if not sign_in.is_visible():
+                sign_in = self.page.locator('a[href*="/secure/login"], a[href*="/signin"], a[href*="/login"]').first
 
-            sign_in_selector = 'a[href^="/secure/login"]'
-            self.page.wait_for_selector(sign_in_selector, timeout=6000)
-            self._wait_and_click(sign_in_selector, after_pause=SHORT)
-            log.debug("Clicked sign in",
-                     extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
-            return False
-        except TimeoutError as e:
-            raise BrowserScriptError(f"Neither sign in nor profile button found - {e}")
+            if sign_in.is_visible():
+                self._move_mouse_to(sign_in)
+                sign_in.click()
+                _sleep(SHORT)
+                log.debug("Clicked sign in",
+                          extra={"profile_uuid": self.profile_uuid, "script_uuid": self.script_uuid})
+                return False
+
+            raise BrowserScriptError("Could not determine login state or find a sign-in link")
+        except Exception as e:
+            raise BrowserScriptError(f"Login detection failed: {e}")
 
     def detect_login_flow(self) -> bool:
         try:

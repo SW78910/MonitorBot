@@ -16,8 +16,6 @@ log = setup_logger("browser_scripts.vgg.checkout", LOG_LEVEL)
 MICRO   = (0.02, 0.05)   # tiny jitter
 SHORT   = (0.06, 0.12)   # brief pause
 
-PROFILE_LINK_SELECTOR = ':is(a[href*="/secure/myaccount"], a[href$="/profile"], a[href*="/myaccount"])'
-
 def _sleep(a_b): time.sleep(random.uniform(*a_b))
 def _maybe(p: float) -> bool: return random.random() < p
 
@@ -242,15 +240,27 @@ class VggCheckoutScript:
 
     def ensure_logged_in_or_bail(self) -> None:
         """
-        Instant check: if the profile link isn't present, abort immediately.
-        No waits, no sleeps.
+        Instant login check: zero waits, zero side effects. Prefer presence over visibility.
         """
         extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
-        el = self.page.query_selector(f'a[href="{PROFILE_LINK_SELECTOR}"]')  # immediate DOM probe
-        if el is None:
-            # exit early with a clear message
+        log.debug("Ensuring logged-in state", extra=extra)
+        try:
+            # Stable signed-in markers anywhere in the DOM (absolute/relative variants)
+            auth_links = self.page.locator(
+                'a[href*="/loginregister/logout"], a[href*="/logout"], a[href*="/secure/myaccount"]'
+            )
+            if auth_links.count() > 0:
+                log.debug("Logged-in state confirmed (auth link present)", extra=extra)
+                return
+
+            # Lightweight text hint to cover nested labels (e.g., "My Hub", "Sign out", "Profile")
+            if self.page.get_by_text(re.compile(r"\b(My Hub|Sign out|Profile)\b", re.I)).count() > 0:
+                log.debug("Logged-in state confirmed (text hint present)", extra=extra)
+                return
+
             raise BrowserScriptError("Not logged in - aborting checkout early.")
-        log.debug("Login status OK (profile link present).", extra=extra)
+        except Exception as e:
+            raise BrowserScriptError(f"Login check failed: {e}")
 
     def select_listing(self) -> None:
         """
@@ -384,17 +394,27 @@ class VggCheckoutScript:
             raise BrowserScriptError(f"Failed to click start: {e}")
 
     def click_first_continue(self) -> None:
-        """Click the first 'Continue'."""
+        """Click 'Confirm Quantity' in the new flow."""
         extra = {"script_uuid": self.script_uuid, "profile_uuid": self.profile_uuid}
-        log.debug("Clicking first continue", extra=extra)
+        log.debug("Clicking confirm quantity", extra=extra)
         try:
             self.check_for_reminder_popup()
-            self._click_continue_generic()
-            log.debug("First continue clicked", extra=extra)
+
+            # Set desired quantity if the select exists (no waits, no side effects if absent)
+            qty = self.page.locator('select[aria-labelledby="number-tickets-label"]').first
+            if qty.count() > 0:
+                try:
+                    qty.select_option(self._ticket_quantity_str)
+                except Exception:
+                    pass
+
+            confirm = self._btn(r"^Confirm\s*Quantity$")
+            self._click_human(confirm, name_for_error="confirm quantity")
+            log.debug("Confirm quantity clicked", extra=extra)
         except Exception as e:
             if isinstance(e, TimeoutError):
-                raise BrowserScriptError(f"Timeout waiting for first continue: {e}")
-            raise BrowserScriptError(f"Failed to click first continue: {e}")
+                raise BrowserScriptError(f"Timeout waiting for confirm quantity: {e}")
+            raise BrowserScriptError(f"Failed to click confirm quantity: {e}")
 
     def click_second_continue(self) -> None:
         """Click the second 'Continue'."""
