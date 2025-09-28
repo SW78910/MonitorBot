@@ -21,7 +21,6 @@ When binning we also have to manually remove an entry from our active browser pr
 
 Lastly, we need to manually self manage monitor proxies. We need to populate the `./isp_monitor_proxies_active.json` file ourselves, and the index file too. These proxies must be full **http** urls. Then in terms of when a monitor proxy is rotated and needs to be binned, the only way to check that is via logs really.
 
-
 ## Env
 See the readmes for the required env. For the python MS the config defaults are generally fine, although we need MLX_EMAIL and MLX_PASSWORD when using multilogin. Also when testing we need to set test env vars.
 
