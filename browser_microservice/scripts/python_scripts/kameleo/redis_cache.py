@@ -1,10 +1,9 @@
 import json
 from typing import Any, Dict, Optional
-
 import redis
-from config import LOG_LEVEL, REDIS_URL, VGG_REDIS_TTL_SECS
-from logging_config import setup_logger
-from kameleo_setup_script_error import KameleoSetupScriptError
+from scripts.python_scripts.kameleo.config import LOG_LEVEL, REDIS_URL, VGG_REDIS_TTL_SECS
+from scripts.python_scripts.kameleo.logging_config import setup_logger
+from scripts.python_scripts.kameleo.kameleo_setup_script_error import KameleoSetupScriptError
 
 log = setup_logger("setup_scripts.redis_cache", LOG_LEVEL)
 

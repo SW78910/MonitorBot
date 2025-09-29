@@ -80,7 +80,7 @@ class TestClientStatusResponse(unittest.TestCase):
         out = csr.to_json()
 
         self.assertEqual(out["current_status"], ClientState.SUCCESS.value)
-        self.assertEqual(out["headless_browser_type"], self.headless)  # enum object, not .value
+        self.assertEqual(out["headless_browser_type"], self.headless.value)  # enum object, not .value
         self.assertEqual(out["action"], self.action)
         self.assertEqual(out["profile_uuid"], self.profile_uuid)
         self.assertEqual(out["profile_name"], self.profile_name)
@@ -95,7 +95,7 @@ class TestClientStatusResponse(unittest.TestCase):
         out = csr.to_json()
 
         self.assertEqual(out["current_status"], ClientState.PENDING.value)
-        self.assertEqual(out["headless_browser_type"], self.headless)
+        self.assertEqual(out["headless_browser_type"], self.headless.value)
         self.assertEqual(out["action"], self.action)
         self.assertIsNone(out["profile_uuid"])
         self.assertIsNone(out["profile_name"])
@@ -111,7 +111,7 @@ class TestClientStatusResponse(unittest.TestCase):
 
                 out = csr.to_json()
                 self.assertEqual(out["current_status"], status.value)
-                self.assertEqual(out["headless_browser_type"], self.headless)
+                self.assertEqual(out["headless_browser_type"], self.headless.value)
                 self.assertEqual(out["action"], self.action)
 
     def test_create_response_merges_extra(self):
@@ -127,7 +127,7 @@ class TestClientStatusResponse(unittest.TestCase):
         ctx = csr._create_response({"extra": extra})
 
         self.assertEqual(ctx["current_status"], ClientState.SUCCESS.value)
-        self.assertEqual(ctx["headless_browser_type"], self.headless)
+        self.assertEqual(ctx["headless_browser_type"], self.headless.value)
         self.assertEqual(ctx["action"], self.action)
         self.assertEqual(ctx["profile_uuid"], self.profile_uuid)
         self.assertEqual(ctx["profile_name"], self.profile_name)
@@ -143,7 +143,7 @@ class TestClientStatusResponse(unittest.TestCase):
         ctx = csr._create_response(None)
 
         self.assertEqual(ctx["current_status"], ClientState.SUCCESS.value)
-        self.assertEqual(ctx["headless_browser_type"], self.headless)
+        self.assertEqual(ctx["headless_browser_type"], self.headless.value)
         self.assertEqual(ctx["action"], self.action)
         self.assertIsNone(ctx["extra"])
         self.assertIsNone(csr.extra)
@@ -168,7 +168,7 @@ class TestClientStatusResponse(unittest.TestCase):
         self.assertEqual(record.msg, message)
         self.assertEqual(record.levelname, "INFO")
         self.assertEqual(record.current_status, ClientState.SUCCESS.value)
-        self.assertEqual(record.headless_browser_type, self.headless)
+        self.assertEqual(record.headless_browser_type, self.headless.value)
         self.assertEqual(record.action, self.action)
         self.assertEqual(record.profile_uuid, self.profile_uuid)
         self.assertEqual(record.profile_name, self.profile_name)
@@ -194,7 +194,7 @@ class TestClientStatusResponse(unittest.TestCase):
         self.assertEqual(record.levelname, "ERROR")
         self.assertIsNone(record.exc_info)
         self.assertEqual(record.current_status, ClientState.FAILURE.value)
-        self.assertEqual(record.headless_browser_type, self.headless)
+        self.assertEqual(record.headless_browser_type, self.headless.value)
         self.assertEqual(record.action, self.action)
         self.assertEqual(record.profile_uuid, self.profile_uuid)
         self.assertEqual(record.profile_name, self.profile_name)
@@ -225,7 +225,7 @@ class TestClientStatusResponse(unittest.TestCase):
         self.assertEqual(record.exc_info[0], ValueError)
         self.assertEqual(str(record.exc_info[1]), "Test error")
         self.assertEqual(record.current_status, ClientState.FAILURE.value)
-        self.assertEqual(record.headless_browser_type, self.headless)
+        self.assertEqual(record.headless_browser_type, self.headless.value)
         self.assertEqual(record.action, self.action)
         self.assertEqual(record.profile_uuid, self.profile_uuid)
         self.assertEqual(record.profile_name, self.profile_name)

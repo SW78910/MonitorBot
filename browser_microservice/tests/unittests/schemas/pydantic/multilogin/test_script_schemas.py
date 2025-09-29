@@ -70,7 +70,7 @@ class TestListingInfo(unittest.TestCase):
                 ticket_quantity="jkl"
             )
     
-        def test_min_price_with_commas_normalizes(self):
+    def test_min_price_with_commas_normalizes(self):
         li = ListingInfo(
             url="https://example.com",
             listing_id="123",

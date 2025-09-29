@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
-from config import (
+from scripts.python_scripts.kameleo.config import (
     LOG_LEVEL,
     KAMELEO_EXPORT_DIR,
     CREATE_PROFILES_JSON,
@@ -9,9 +9,9 @@ from config import (
     BROWSER_PROFILES_JSON,
     ISP_PROFILE_PROXIES_ACTIVE,
 )
-from logging_config import setup_logger
-from kameleo_setup_script_error import KameleoSetupScriptError
-from setup_scripts.ms_client import PythonMSClient
+from scripts.python_scripts.kameleo.logging_config import setup_logger
+from scripts.python_scripts.kameleo.kameleo_setup_script_error import KameleoSetupScriptError
+from scripts.python_scripts.kameleo.python_ms_client import PythonMSClient
 
 
 log = setup_logger("setup_scripts.create_profiles", LOG_LEVEL)

@@ -7,7 +7,7 @@ load_dotenv()
 
 # ---------- Paths ----------
 SCRIPTS_DIR: Path = Path(__file__).resolve().parent
-REPO_ROOT: Path = Path(__file__).resolve().parents[3]
+REPO_ROOT: Path = Path(__file__).resolve().parents[4]
 
 # Input JSON with profiles to create (list of objects with customer_name, profile_email)
 CREATE_PROFILES_JSON: Path = Path(os.getenv(

@@ -13,3 +13,6 @@ pydantic[email]
 kameleo.local-api-client>=4.1.0
 playwright
 python-dotenv
+
+# Cache
+redis>=5.0

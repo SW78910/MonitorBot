@@ -1,12 +1,17 @@
 import argparse
 import json
 import sys
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from config import LOG_LEVEL
-from logging_config import setup_logger
-from kameleo_setup_script_error import KameleoSetupScriptError
-from setup_scripts.ms_client import PythonMSClient
+from scripts.python_scripts.kameleo.config import (
+    LOG_LEVEL,
+    BROWSER_PROFILES_JSON,
+    ISP_PROFILE_PROXIES_ACTIVE,
+)
+from scripts.python_scripts.kameleo.logging_config import setup_logger
+from scripts.python_scripts.kameleo.kameleo_setup_script_error import KameleoSetupScriptError
+from scripts.python_scripts.kameleo.python_ms_client import PythonMSClient
 
 log = setup_logger("setup_scripts.kameleo_utils_ms", LOG_LEVEL)
 
@@ -28,12 +33,47 @@ def _summary(item: Dict[str, Any]) -> str:
     keep = {k: item[k] for k in ("profile_uuid","profile_id","status","running","name","browser","proxy","workspace","note") if k in item}
     return _pretty(keep or item)
 
+# --- small IO ---
+
+def _write_json_atomic(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with tmp.open("w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    tmp.replace(path)
+
+def _write_text_atomic(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with tmp.open("w", encoding="utf-8") as f:
+        f.write(text)
+    tmp.replace(path)
+
+def _reset_browser_profiles_file(path: Path) -> None:
+    try:
+        _write_json_atomic(path, {})
+        log.info(f"Reset file to {{}}: {path}")
+    except Exception as e:
+        log.warning(f"Could not reset {path}: {e}")
+
+def _wipe_text_file(path: Path) -> None:
+    try:
+        _write_text_atomic(path, "")
+        log.info(f"Wiped contents of: {path}")
+    except Exception as e:
+        log.warning(f"Could not wipe {path}: {e}")
+
 # --- ops ---
 
 def clean_workspace(client: PythonMSClient) -> None:
     body = client.profiles_clean_workspace()
     deleted = body["deleted_profiles"]
     log.info(f"Deleted {len(deleted)} profiles.")
+
+    # Keep files but wipe contents:
+    _reset_browser_profiles_file(BROWSER_PROFILES_JSON)      # -> {}
+    _wipe_text_file(ISP_PROFILE_PROXIES_ACTIVE)              # -> empty file
 
 def get_all_profiles_in_workspace(client: PythonMSClient) -> None:
     profiles = client.profiles_get_all()

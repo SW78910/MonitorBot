@@ -1,3 +1,4 @@
 [
-  { "customer_name": "sam_hillman", "profile_email": "sam.hillman399@gmail.com" }
+  { "customer_name": "sam_hillman", "profile_email": "sam.hillman399@gmail.com" },
+  { "customer_name": "test 2", "profile_email": "test-email@gmail.com" }
 ]

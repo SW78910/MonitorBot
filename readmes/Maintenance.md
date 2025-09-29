@@ -4,7 +4,7 @@ This is an overall cheatsheet which condenses the most important info from the o
 ## Setup
 1. We first need to create profiles. See the setup readme for details on commands. But basically profile creation is where we populate `./browser_microservice/scripts/python_scripts/kameleo/tmp_script_files` and run the create profile script.
 
-2. We then have utils scripts available, and if we hit clean workspace we need to ensure we update `./files/active/browser_profiles.json` and `./files/active/vgg_accounts.json` and `./files/active/isp_profile_proxies_active.txt` as the browser profiles being wiped affects these files.
+2. We then have utils scripts available, and if we hit clean workspace we need to ensure we update`./files/active/vgg_accounts.json` as the browser profiles being wiped affects these files. That being said, `./files/active/isp_profile_proxies_active.txt` and `./files/active/browser_profiles.json` are wiped automatically.
 
 3. We also have the login script, which is of course scheduled by crohn jobs. Before the login script runs `./files/active/vgg_accounts.json` must be populated as it will login those accounts. The login script will then overwrite the last logged in time of those accounts if successful. It will also append onto `./files/active/isp_profile_proxies_active.txt`.
 
@@ -19,7 +19,14 @@ If we do decide to bin a profile, vgg account, or a proxy, that's where we updat
 
 When binning we also have to manually remove an entry from our active browser profile file, vgg accounts/index file and our isp profile proxies active file.
 
-Lastly, we need to manually self manage monitor proxies. We need to populate the `./isp_monitor_proxies_active.json` file ourselves, and the index file too. These proxies must be full **http** urls. Then in terms of when a monitor proxy is rotated and needs to be binned, the only way to check that is via logs really.
+Lastly, we need to manually self manage monitor proxies. We need to populate the `./isp_monitor_proxies_active.json` file ourselves, and the index file too. These proxies must be full **http** urls. We can put as many monitor ISPs here as we want, they'll get allocated randomnly across the events to monitor, even if there's less proxies than monitored events. Then in terms of when a monitor proxy is rotated and needs to be binned, the only way to check that is via logs really.
+
+The only difference with this idea of manually managing browser profiles and the active isp proxies file is when you clean the workspace both these get wiped for you.
+
+## Proxy Formats
+As mentioned for monitor proxies use oxylabs ISPs in full http format. 
+
+For browser profile proxies, use oxylabs ISPs in the schemaless format - `<HOST>:<PORT>:<USERNAME>:<PASSWORD>`. However, http and https formats for oxylabs ISPs are also supported.
 
 ## Env
 See the readmes for the required env. For the python MS the config defaults are generally fine, although we need MLX_EMAIL and MLX_PASSWORD when using multilogin. Also when testing we need to set test env vars.

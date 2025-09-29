@@ -4,11 +4,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Tuple
 
-from config import LOG_LEVEL, VGG_ACCOUNTS_JSON, VGG_LOGIN_RETRIES
-from logging_config import setup_logger
-from kameleo_setup_script_error import KameleoSetupScriptError
-from setup_scripts.ms_client import PythonMSClient
-from setup_scripts.redis_cache import (
+from scripts.python_scripts.kameleo.config import LOG_LEVEL, VGG_ACCOUNTS_JSON, VGG_LOGIN_RETRIES
+from scripts.python_scripts.kameleo.logging_config import setup_logger
+from scripts.python_scripts.kameleo.kameleo_setup_script_error import KameleoSetupScriptError
+from scripts.python_scripts.kameleo.python_ms_client import PythonMSClient
+from scripts.python_scripts.kameleo.redis_cache import (
     get_redis_connection,
     get_vgg_account,
     cache_vgg_account,
@@ -89,8 +89,12 @@ def mark_running(r, account_id: str, acct: Dict[str, Any]) -> None:
 def release_running(r, account_id: str) -> None:
     try:
         delete_vgg_account(r, account_id)
-    except Exception as e:
-        log.error(f"Redis DEL failed for {account_id}: {e}")
+    except Exception as e1:
+        log.error(f"Redis DEL failed for {account_id}: {e1}; retrying once")
+        try:
+            delete_vgg_account(r, account_id)
+        except Exception as e2:
+            log.error(f"Redis DEL retry failed for {account_id}: {e2}")
 
 # ---------- Per-account flow ----------
 

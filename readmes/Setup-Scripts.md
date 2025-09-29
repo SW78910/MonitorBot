@@ -1,6 +1,8 @@
 # Intro
 Within our `./browser_microservice/scripts/python_scripts/kameleo` folder we have various scripts we can run to setup kameleo profiles. We need our server running in the background, and the Kameleo CLI running too. See the env variable section for details on env variables. 
 
+Before running all scripts we need to do the steps outlined in `Python-Ms.md` such as creating a venv, activating it, setting the pythonpath, running docker (for the login script) etc.
+
 ## Script Setup Files
 If we want to create profiles, we need to populate the setup files at `./browser_microservice/scripts/python_scripts/kameleo/tmp_script_files`.
 
@@ -25,7 +27,7 @@ Listing all profiles - `python3 scripts/python_scripts/kameleo/kameleo_utils.py 
 
 And checking a profile's status - `python3 scripts/python_scripts/kameleo/kameleo_utils.py get_profile_status --profile-id <id>`.
 
-To login profiles, please from `./browser_microservice` run `python3 scripts/python_scripts/kameleo/vgg_login.py`.
+To login profiles, please from `./browser_microservice` run `python3 scripts/python_scripts/kameleo/vgg_login.py`. Because this relies on redis, you'll need to run `docker compose up -d` from `./` before running the login script.
 
 ## File Writing
 These scripts will write to files within the `./files/active` folder.
@@ -34,9 +36,11 @@ These scripts will write to files within the `./files/active` folder.
 - `tmp_script_files/create_profiles.json`
   - Used by create_profiles.
   - Must contain a list of profiles with fields: customer_name, profile_email.
+
 - `tmp_script_files/profile_proxies.txt`
   - Used by create_profiles.
   - One proxy per line; blank lines are ignored. Order matters (paired in order with profiles).
+
 - `./files/active/vgg_accounts.json`
   - Used by vgg_login.
   - Each account will be logged in, with the last logged in field updated.
@@ -47,13 +51,22 @@ These scripts will write to files within the `./files/active` folder.
   - A JSON map keyed by kameleo_profile_uuid containing basic profile info.
   - After creation, proxy_str is filled from the proxy assigned to that profile.
   - If the file exists, it’s merged, if not, it’s created.
+
 - `tmp_script_files/profile_proxies.txt` (overwritten by create_profiles)
   - Rewritten to contain only the remaining (unused) proxies after profile creation.
+
 - `./files/active/isp_profile_proxies_active.txt` (appended by create_profiles)
   - Appended with the proxies that were just used to create profiles (one per line). File is created if missing.
+  
 - `./files/active/vgg_acounts.json` (updated by vgg_login)
   - For each successful login, the entry’s last_logged_in_vgg is set to the current UTC time (naive ISO).
   - The file is written after each success (and once again at the end if there were changes).
+
+- `./files/active/browser_profiles.json` (wiped by clean_workspace)
+  - The clean_workspace kameleo_utils script wipes this.
+
+- `./files/active/isp_profile_proxies_active.txt` (wiped by clean_workspace)
+  - The clean_workspace kameleo_utils script wipes this.
 
 **Other Dirs**
 - KAMELEO_EXPORT_DIR (ensured by create_profiles)

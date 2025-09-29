@@ -1,9 +1,9 @@
 import json
 from typing import Any, Dict, Iterable, List, Optional
 import requests
-from config import LOG_LEVEL, BROWSER_MS_BASE_URL, HTTP_TIMEOUT_SECONDS
-from logging_config import setup_logger
-from kameleo_setup_script_error import KameleoSetupScriptError
+from scripts.python_scripts.kameleo.config import LOG_LEVEL, BROWSER_MS_BASE_URL, HTTP_TIMEOUT_SECONDS
+from scripts.python_scripts.kameleo.logging_config import setup_logger
+from scripts.python_scripts.kameleo.kameleo_setup_script_error import KameleoSetupScriptError
 
 log = setup_logger("setup_scripts.ms_client", LOG_LEVEL)
 

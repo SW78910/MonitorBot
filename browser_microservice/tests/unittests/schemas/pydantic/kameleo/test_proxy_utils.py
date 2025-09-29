@@ -31,7 +31,7 @@ class TestParseProxyToChoice(unittest.TestCase):
 
     def test_dict_form(self):
         d = {
-            "value": "socks5",
+            "value": "http",
             "extra": {
                 "host": "proxy.example.com",
                 "port": 1080,
@@ -40,25 +40,9 @@ class TestParseProxyToChoice(unittest.TestCase):
             }
         }
         pc = parse_proxy_to_choice(d)
-        self.assertEqual(pc.value, "socks5")
+        self.assertEqual(pc.value, "http")
         self.assertEqual(pc.extra.host, "proxy.example.com")
         self.assertEqual(pc.extra.port, 1080)
-        self.assertEqual(pc.extra.id, "user")
-        self.assertEqual(pc.extra.secret, "pass")
-
-    def test_socks_scheme(self):
-        pc = parse_proxy_to_choice("socks5://user:pass@127.0.0.1:1080")
-        self.assertEqual(pc.value, "socks5")
-        self.assertEqual(pc.extra.host, "127.0.0.1")
-        self.assertEqual(pc.extra.port, 1080)
-        self.assertEqual(pc.extra.id, "user")
-        self.assertEqual(pc.extra.secret, "pass")
-
-    def test_ssh_scheme(self):
-        pc = parse_proxy_to_choice("ssh://user:pass@127.0.0.1:22")
-        self.assertEqual(pc.value, "ssh")
-        self.assertEqual(pc.extra.host, "127.0.0.1")
-        self.assertEqual(pc.extra.port, 22)
         self.assertEqual(pc.extra.id, "user")
         self.assertEqual(pc.extra.secret, "pass")
 
@@ -66,10 +50,23 @@ class TestParseProxyToChoice(unittest.TestCase):
         pc = parse_proxy_to_choice("https://user:pass@127.0.0.1:8080")
         self.assertEqual(pc.value, "http")
 
-    def test_socks_norm_to_socks5(self):
-        pc = parse_proxy_to_choice("socks://user:pass@127.0.0.1:1080")
-        self.assertEqual(pc.value, "socks5")
+    # --- Unsupported schemes must raise ---
+    def test_invalid_socks_scheme_url(self):
+        with self.assertRaises(SchemaValidationError) as cm:
+            parse_proxy_to_choice("socks5://user:pass@127.0.0.1:1080")
+        self.assertIn("scheme must be one of", str(cm.exception))
 
+    def test_invalid_socks_scheme_alias(self):
+        with self.assertRaises(SchemaValidationError) as cm:
+            parse_proxy_to_choice("socks://user:pass@127.0.0.1:1080")
+        self.assertIn("scheme must be one of", str(cm.exception))
+
+    def test_invalid_ssh_scheme_url(self):
+        with self.assertRaises(SchemaValidationError) as cm:
+            parse_proxy_to_choice("ssh://user:pass@127.0.0.1:22")
+        self.assertIn("scheme must be one of", str(cm.exception))
+
+    # --- Invalids ---
     def test_invalid_no_creds(self):
         with self.assertRaises(SchemaValidationError) as cm:
             parse_proxy_to_choice("http://127.0.0.1:8080")
@@ -130,6 +127,7 @@ class TestParseProxyToChoice(unittest.TestCase):
         self.assertIn("proxy.value must be one of", str(cm.exception))
 
     def test_invalid_colon_style_too_few_parts(self):
+        # 3-part colon style should NOT be accepted, and should raise our validation error
         with self.assertRaises(SchemaValidationError):
             parse_proxy_to_choice("127.0.0.1:8080:user")
 
@@ -148,7 +146,8 @@ class TestParseProxyToChoice(unittest.TestCase):
         self.assertEqual(pc.value, "http")
 
     def test_invalid_non_digit_port_colon_style(self):
-        with self.assertRaises(ValueError):  # Since int(port_s) fails
+        # Non-digit port in colon style should raise SchemaValidationError via URL path fallback
+        with self.assertRaises(SchemaValidationError):
             parse_proxy_to_choice("127.0.0.1:abc:user:pass")
 
 
