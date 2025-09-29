@@ -72,9 +72,10 @@ def missing_required(acct: Dict[str, Any]) -> Tuple[str, ...]:
 def is_marked_running(r, account_id: str) -> bool:
     try:
         return get_vgg_account(r, account_id) is not None
-    except Exception as e:
-        log.error(f"Redis GET failed for {account_id}: {e}")
-        return True  # treat as busy to avoid double-running when Redis is flaky
+    except Exception:
+        log.exception(f"Redis GET failed for {account_id}")
+        # Treat as busy to avoid double-running when Redis is flaky
+        return True
 
 def mark_running(r, account_id: str, acct: Dict[str, Any]) -> None:
     try:
@@ -84,17 +85,18 @@ def mark_running(r, account_id: str, acct: Dict[str, Any]) -> None:
             {"email": acct["email"], "profile_uuid": acct["kameleo_profile_uuid"], "started_at": now_iso_naive_utc()},
         )
     except Exception as e:
-        raise KameleoSetupScriptError(f"Redis SET failed for {account_id}: {e}")
+        # Keep behavior: escalate as domain error
+        raise KameleoSetupScriptError(f"Redis SET failed for {account_id}: {e}") from e
 
 def release_running(r, account_id: str) -> None:
-    try:
-        delete_vgg_account(r, account_id)
-    except Exception as e1:
-        log.error(f"Redis DEL failed for {account_id}: {e1}; retrying once")
+    # keep 2 attempts, but simplify the logging (use exception in handlers)
+    for attempt in (1, 2):
         try:
             delete_vgg_account(r, account_id)
-        except Exception as e2:
-            log.error(f"Redis DEL retry failed for {account_id}: {e2}")
+            return
+        except Exception:
+            log.exception(f"Redis DEL attempt {attempt} failed for {account_id}")
+    # After two failures, proceed (non-fatal, mirrors original intent)
 
 # ---------- Per-account flow ----------
 
@@ -117,11 +119,13 @@ def login_one_account(ms: PythonMSClient, r, account_id: str, acct: Dict[str, An
             acct["last_logged_in_vgg"] = now_iso_naive_utc()
             log.info(f"Success: acct={account_id}, last_logged_in_vgg={acct['last_logged_in_vgg']}")
             return True
+
         hint = body.get("script_success_message") or body.get("error") or str(body)[:200]
         log.error(f"Failed: acct={account_id} status={hint}")
         return False
-    except Exception as e:
-        log.error(f"Login error for {account_id}: {e}")
+
+    except Exception:
+        log.exception(f"Login error for {account_id}")
         return False
     finally:
         release_running(r, account_id)
@@ -161,5 +165,5 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as e:
-        log.exception(str(e))
+        log.exception("Unhandled error in VGG login runner")
         raise KameleoSetupScriptError(str(e))
