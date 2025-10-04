@@ -18,4 +18,6 @@ Cargo.lock
 .idea/
 
 # Logs
-/logs/**/*.log
+logs/**/*.log
+logs/journal_exports/** 
+systemd/env/**
