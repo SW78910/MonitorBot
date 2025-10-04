@@ -1,4 +1,3 @@
-# file: systemd/user/vgg-login@.timer
 [Unit]
 Description=Run VGG login every %i
 

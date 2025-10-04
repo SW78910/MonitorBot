@@ -45,6 +45,10 @@ where
              NanoServiceErrorStatus::BadRequest,
         ));
     }
+    tracing::warn!(
+        event_count = %events.len(),
+        "Preparing to monitor events"
+    );
 
     // New logic is we allow (much) less proxies than events 
     // Use round robin to evenly distribute proxies to events

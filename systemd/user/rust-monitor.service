@@ -1,14 +1,24 @@
-# file: systemd/user/rust-monitor.service
 [Unit]
 Description=Rust Monitor service
-After=network-online.target docker.service
 Wants=network-online.target
+After=network-online.target
 
 [Service]
 Type=simple
+# Your app still runs from the monitor subdir:
 WorkingDirectory=/home/samhillman/Documents/PersonalProjects/MonitorBot/MonitorBot/monitor
 EnvironmentFile=/home/samhillman/Documents/PersonalProjects/MonitorBot/MonitorBot/systemd/env/rust-monitor.env
+
+# Wait until Docker is usable
+ExecStartPre=/usr/bin/env bash -lc 'until [ -S /var/run/docker.sock ] && docker info >/dev/null 2>&1; do sleep 1; done'
+
+# Compose lives at repo root — use absolute path
+Environment=COMPOSE_PROJECT_NAME=monitorbot
+ExecStartPre=/usr/bin/docker compose -f /home/samhillman/Documents/PersonalProjects/MonitorBot/MonitorBot/docker-compose.yml up -d
+
+# Start your Rust app
 ExecStart=/usr/bin/env bash ./bash_scripts/run_monitor.sh
+
 Restart=on-failure
 RestartSec=3s
 SyslogIdentifier=rust-monitor

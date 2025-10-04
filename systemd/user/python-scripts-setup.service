@@ -1,0 +1,17 @@
+[Unit]
+Description=Provision venv and Python deps for VGG
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/samhillman/Documents/PersonalProjects/MonitorBot/MonitorBot/browser_microservice
+
+# EITHER: safe, idempotent provisioning
+ExecStart=/usr/bin/env bash -lc 'test -d venv || python3 -m venv venv'
+ExecStart=/usr/bin/env bash -lc './venv/bin/python -m pip install -U pip pip-tools'
+ExecStart=/usr/bin/env bash -lc '[ -f src/requirements.txt ] && [ src/requirements.in -nt src/requirements.txt ] || [ ! -f src/requirements.txt ] && ./venv/bin/pip-compile src/requirements.in || true'
+ExecStart=/usr/bin/env bash -lc './venv/bin/pip-sync src/requirements.txt || ./venv/bin/pip install -r src/requirements.txt'
+
+# OR: your rebuild script (nukes venv every time)
+# ExecStart=/usr/bin/env bash -lc './scripts/bash_scripts/new_venv.sh'
