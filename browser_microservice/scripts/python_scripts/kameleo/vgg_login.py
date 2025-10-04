@@ -107,21 +107,22 @@ def login_one_account(ms: PythonMSClient, r, account_id: str, acct: Dict[str, An
         return False
 
     if is_marked_running(r, account_id):
-        log.info(f"Busy: skipping {account_id}")
+        log.info(f"Busy - skipping {account_id}")
         return False
 
     mark_running(r, account_id, acct)
     try:
         payload = build_login_payload(acct, retries=VGG_LOGIN_RETRIES)
-        log.info(f"Login: acct={account_id} email={acct['email']} profile_uuid={acct['kameleo_profile_uuid']}")
+        log.debug(f"Logging In - acct={account_id} email={acct['email']} profile_uuid={acct['kameleo_profile_uuid']}")
         body = ms.vgg_login(payload)
+        
         if is_success(body):
             acct["last_logged_in_vgg"] = now_iso_naive_utc()
-            log.info(f"Success: acct={account_id}, last_logged_in_vgg={acct['last_logged_in_vgg']}")
+            log.info(f"Success - acct={account_id}, last_logged_in_vgg={acct['last_logged_in_vgg']}")
             return True
 
         hint = body.get("script_success_message") or body.get("error") or str(body)[:200]
-        log.error(f"Failed: acct={account_id} status={hint}")
+        log.error(f"Failed - acct={account_id} status={hint}")
         return False
 
     except Exception:
@@ -154,7 +155,7 @@ def run_login() -> None:
     if updated:
         write_json_atomic(accounts_path, accounts)
 
-    log.info(f"VGG login complete: total={total} ok={successes} failed={total - successes}")
+    log.info(f"VGG login complete - total={total} ok={successes} failed={total - successes}")
 
 # ---------- CLI ----------
 

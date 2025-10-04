@@ -36,4 +36,6 @@ For the setup scripts, the config defaults will be fine.
 For the rust, we need full env setup - see the readme for details there.
 
 ## Logs and Commission
-TO DO
+We log to different folders within the `./logs` directory. We have one folder for each of our apps (setup scripts, browser microservice and rust monitor). And we simply log to the folder for each app.
+
+Then in terms of filtering those logs, we just write to file the same log level as we write to stdout. This is set by the `LOG_LEVEL` env variable. We could look to make this filtering system more refined in the future.
