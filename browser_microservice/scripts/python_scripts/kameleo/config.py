@@ -51,6 +51,9 @@ CONNECT_TIMEOUT_SECONDS: float = float(os.getenv("CONNECT_TIMEOUT_SECONDS", "5")
 
 # ---------- Logging ----------
 LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
+SETUP_SCRIPTS_LOG_DIR: str = os.getenv("SETUP_SCRIPTS_LOG_DIR") or str(
+    (REPO_ROOT / "logs" / "setup_script_logs").resolve()
+)
 
 # ---------- Script-specific defaults ----------
 VGG_LOGIN_RETRIES: int = int(os.getenv("VGG_LOGIN_RETRIES", "2"))

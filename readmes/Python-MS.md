@@ -23,12 +23,13 @@ VGG_TEST_CARD_LAST4="2162"
 VGG_TEST_CVV="470"
 ```
 
-Similarly for our main python app, our config file largely ensures defaults. But if we wanted to manually set all variables, we'd want a .env file which looks like the below. Here, LOG_LEVEL is the threshold - it decides which logs will be shown or not. The MLX_EMAIL and MLX_PASSWORD are the only two required env vars. These are necessary for MLX auth.
+Similarly for our main python app, our config file largely ensures defaults. But if we wanted to manually set all variables, we'd want a .env file which looks like the below. Here, LOG_LEVEL is the threshold - it decides which logs will be shown/written to file or not. The MLX_EMAIL and MLX_PASSWORD are the only two required env vars. These are necessary for MLX auth.
 
 ```
 # -------------------- App --------------------
 PRODUCTION="FALSE"
 LOG_LEVEL="INFO"
+BROWSER_MICROSERVICE_LOG_DIR="<path to log dir>"
 
 # -------------------- Script Config --------------------
 VGG_LOGIN_URL="https://www.viagogo.com"

@@ -1,0 +1,18 @@
+# file: systemd/user/kameleo-setup@.service
+[Unit]
+Description=Run Kameleo setup script: %i.py
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/samhillman/Documents/PersonalProjects/MonitorBot/MonitorBot/browser_microservice
+EnvironmentFile=/home/samhillman/Documents/PersonalProjects/MonitorBot/MonitorBot/systemd/env/kameleo-scripts.env
+Environment=PYTHONPATH=/home/samhillman/Documents/PersonalProjects/MonitorBot/MonitorBot/browser_microservice
+ExecStart=/home/samhillman/Documents/PersonalProjects/MonitorBot/MonitorBot/browser_microservice/venv/bin/python3 scripts/python_scripts/kameleo/%i.py
+SyslogIdentifier=kameleo-setup
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

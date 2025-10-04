@@ -6,6 +6,7 @@ environment. Use these constants directly anywhere in the app.
 """
 
 import os
+from pathlib import Path
 from typing import Dict, List, Optional
 from dotenv import load_dotenv
 
@@ -15,6 +16,11 @@ load_dotenv()
 # -------------------- App --------------------
 PRODUCTION: bool = os.getenv("PRODUCTION", "FALSE")
 LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").upper()
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+BROWSER_MICROSERVICE_LOG_DIR: str = os.getenv("BROWSER_MICROSERVICE_LOG_DIR") or str(
+    (_REPO_ROOT / "logs" / "browser_microservice_logs").resolve()
+)
 
 # -------------------- Script Config --------------------
 VGG_LOGIN_URL: str = os.getenv("VGG_LOGIN_URL", "https://www.viagogo.com")

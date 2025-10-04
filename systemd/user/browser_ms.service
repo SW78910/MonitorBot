@@ -1,0 +1,20 @@
+# file: systemd/user/browser-ms.service
+[Unit]
+Description=Browser Microservice (Flask/Gunicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/samhillman/Documents/PersonalProjects/MonitorBot/MonitorBot/browser_microservice
+EnvironmentFile=/home/samhillman/Documents/PersonalProjects/MonitorBot/MonitorBot/systemd/env/python-ms.env
+Environment=PYTHONPATH=/home/samhillman/Documents/PersonalProjects/MonitorBot/MonitorBot/browser_microservice
+ExecStart=/home/samhillman/Documents/PersonalProjects/MonitorBot/MonitorBot/browser_microservice/venv/bin/gunicorn -c gunicorn.conf.py "src.app:app"
+Restart=on-failure
+RestartSec=5s
+SyslogIdentifier=browser-ms
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

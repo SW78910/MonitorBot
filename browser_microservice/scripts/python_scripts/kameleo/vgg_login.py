@@ -15,7 +15,7 @@ from scripts.python_scripts.kameleo.redis_cache import (
     delete_vgg_account,
 )
 
-log = setup_logger("setup_scripts.vgg_login", LOG_LEVEL)
+log = setup_logger("setup_scripts.vgg_login", LOG_LEVEL, True)
 
 """
 VGG login runner (clean + modular)

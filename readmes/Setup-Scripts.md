@@ -101,6 +101,7 @@ CONNECT_TIMEOUT_SECONDS="5"
 
 # ---------- Logging ----------
 LOG_LEVEL="INFO"
+SETUP_SCRIPTS_LOG_DIR="<path to setup scripts log dir>"
 
 # ---------- Script-specific defaults ----------
 VGG_LOGIN_RETRIES="2"

@@ -1,4 +1,12 @@
 # Rust Monitor
+## Prerequisites
+Please run the following to install the wreq prerequisites -
+
+```bash
+sudo apt-get install build-essential cmake perl pkg-config libclang-dev musl-tools git -y
+cargo build --release
+```
+
 ## Input Event Data
 Some notes on events which we monitor. Below is the VggEvent Struct -
 
@@ -154,6 +162,9 @@ VGG_WREQ_ERROR_THRESHOLD=5
 
 # Logging level for run script (e.g., info, debug, trace)
 LOG_LEVEL=info
+
+# Output directory for writing logs to file
+RUST_MONITOR_LOG_DIR=<absolute path to log dir e.g. "/home/samhillman/Documents/PersonalProjects/MonitorBot/MonitorBot/logs/rust_monitor_logs">
 ```
 
 Then for integration testing we need further env variables. For basic integration tests we want the below `.env` file.
@@ -176,13 +187,13 @@ INTEGRATION_TEST_DURATION_MINS=2
 ```
 
 ## Testing
-To run full unittests please run `sh ./bash_scripts/run_unittests.sh`. As a pre-requisite to this you just need to have the docker compose running.
+To run full unittests please run `sh ./monitor/bash_scripts/run_unittests.sh`. As a pre-requisite to this you just need to have the docker compose running.
 
-To run core integration tests please run `sh ./bash_scripts/run_integration_tests.sh`. As a pre-requisite to this you again just need to have docker compose running, but you do also need to have the integration testing .env variables discussed in the above section. This bash script starts the test with the `integration-test` feature which integration tests are gated behind. This allows us to test redis transactions, and the HTTP I/O operations. It basically allows us to test our trait operations.
+To run core integration tests please run `sh ./monitor/bash_scripts/run_integration_tests.sh`. As a pre-requisite to this you again just need to have docker compose running, but you do also need to have the integration testing .env variables discussed in the above section. This bash script starts the test with the `integration-test` feature which integration tests are gated behind. This allows us to test redis transactions, and the HTTP I/O operations. It basically allows us to test our trait operations.
 
-Then to run the long running integration tests please run `sh ./bash_scripts/run_long_running_integration_tests.sh`. We also need to have docker compose running, and the correct .env variables. This bash script starts the test with the `integration-test-long-running` feature which integration tests are gated behind. This tests long running benchmarking HTTP operations - for example continuously polling 2 urls with a proxy to look at rate limits.
+Then to run the long running integration tests please run `sh ./monitor/bash_scripts/run_long_running_integration_tests.sh`. We also need to have docker compose running, and the correct .env variables. This bash script starts the test with the `integration-test-long-running` feature which integration tests are gated behind. This tests long running benchmarking HTTP operations - for example continuously polling 2 urls with a proxy to look at rate limits.
 
 ## Running Formatter and Server
-To run the rust formatter, please run `sh ./bash_sripts/rust_formatter.sh`.
+To run the rust formatter, please run `sh ./monitor/bash_sripts/rust_formatter.sh`.
 
-To run the server please run `sh ./bash_scripts/run_monitor.sh`.
+To run the server please run `sh ./monitor/bash_scripts/run_monitor.sh`.

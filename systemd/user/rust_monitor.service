@@ -1,0 +1,19 @@
+# file: systemd/user/rust-monitor.service
+[Unit]
+Description=Rust Monitor service
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/samhillman/Documents/PersonalProjects/MonitorBot/MonitorBot/monitor
+EnvironmentFile=/home/samhillman/Documents/PersonalProjects/MonitorBot/MonitorBot/systemd/env/rust-monitor.env
+ExecStart=/usr/bin/env bash ./bash_scripts/run_monitor.sh
+Restart=on-failure
+RestartSec=3s
+SyslogIdentifier=rust-monitor
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

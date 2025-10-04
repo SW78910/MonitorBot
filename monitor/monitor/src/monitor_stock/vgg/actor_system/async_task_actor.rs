@@ -97,7 +97,7 @@ where
                         let new_proxy = get_monitor_proxy::<Y>(&new_proxy_id)?;
                         bump_proxy_tracker();
 
-                        tracing::info!(
+                        tracing::error!(
                             error_wreq_state = ?wreq_state,
                             new_proxy_id = new_proxy_id,
                             new_proxy = new_proxy,
