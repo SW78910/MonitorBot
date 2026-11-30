@@ -1,6 +1,12 @@
 # MonitorBot
-## Intro
-So the way the readmes are structured is that all module specific notes and limitations are in the respective modules. But all project setup and script running information is here, for all modules.
+## About
+This was a bot I built for monitoring for different events on VGG (Viagogo), and spinning up headless browsers to checkout via different accounts. At the time of building this back in late 2025 it worked and would bypass antibot protection. 
+
+The monitor was built with pure Rust and just rotating proxies and HTTP fingerprints. The headless browser part required much higher levels of antibot protection and serious fingerprinting approaches. To do this I used the Kameleo headless browser, which is a 3rd party company built solely allowing users to spin up headless browsers which evade antibot protection. 
+
+Kameleos APIs have changed drastically since building this, so it no longer works. But the code structure is still quite nice I think. 
+
+Because this was really just automation software to buy tickets, this is completely legal. This kind of thing is only illegal if you're using fake aliases to purchase whatever you're botting. But monitoring a website and spinning up automated browsers to checkout using real information you load into the bot is fully legal. 
 
 ## Browser Microservice
 ### Prerequisites
