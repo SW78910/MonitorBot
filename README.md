@@ -1,8 +1,8 @@
 # MonitorBot
 ## About
-This was a bot I built for monitoring for different events on VGG (Viagogo), and spinning up headless browsers to checkout via different accounts. At the time of building this back in late 2025 it worked and would bypass antibot protection. 
+This was a bot I built which monitored for different events on VGG (Viagogo), and spun up headless browsers to checkout via accounts you loaded into the bot. At the time of building this back in late 2025 it worked and would bypass antibot protection. But of course this kind of thing is a cat and mouse game so things have likely changed since then.
 
-The monitor was built with pure Rust and just rotating proxies and HTTP fingerprints. The headless browser part required much higher levels of antibot protection and serious fingerprinting approaches. To do this I used the Kameleo headless browser, which is a 3rd party company built solely allowing users to spin up headless browsers which evade antibot protection. 
+The monitor part was built with pure Rust and just rotating proxies and HTTP fingerprints. The headless browser part required much higher levels of antibot evasion and serious fingerprinting considerations. To do this I used the Kameleo headless browser, which is a 3rd party company built solely allowing users to spin up headless browsers which have unique fingerpirnts. 
 
 Kameleos APIs have changed drastically since building this, so it no longer works. But the code structure is still quite nice I think. 
 
